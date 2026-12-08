@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    
+    <clipPath id="hex-clip">
+      <path d="M 244.4 38.7
+               Q 256 32 267.6 38.7
+               L 417.6 125.3
+               Q 429.2 132 429.2 145.4
+               L 429.2 318.6
+               Q 429.2 332 417.6 338.7
+               L 267.6 425.3
+               Q 256 432 244.4 425.3
+               L 94.4 338.7
+               Q 82.8 332 82.8 318.6
+               L 82.8 145.4
+               Q 82.8 132 94.4 125.3 Z" />
+    </clipPath>
+
+    
+    <linearGradient id="ribbon-left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3777BD" />
+      <stop offset="28%" stop-color="#4A8ED8" />
+      <stop offset="100%" stop-color="#4A8ED8" />
+    </linearGradient>
+
+    <linearGradient id="ribbon-right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#114887" />
+      <stop offset="28%" stop-color="#1E62B5" />
+      <stop offset="100%" stop-color="#1E62B5" />
+    </linearGradient>
+  </defs>
+
+  
+  
+  <polygon points="168,312 222,343 176,472 150,446 112,456" fill="url(#ribbon-left)" />
+  
+  <polygon points="344,312 290,343 336,472 362,446 400,456" fill="url(#ribbon-right)" />
+
+  
+  <g clip-path="url(#hex-clip)">
+    
+    <rect x="0" y="0" width="512" height="512" fill="#5D96D2" />
+
+    
+    <polygon points="256,232 460,350 460,460 52,460 52,350" fill="#004482" />
+
+    
+    <polygon points="256,232 460,114 460,350" fill="#00599C" />
+  </g>
+
+  
+  <path d="M 358.2 173
+           A 118 118 0 1 0 358.2 291
+           L 308 262
+           A 60 60 0 1 1 308 202 Z" fill="#FFFFFF" />
+
+  
+  <g fill="#FFFFFF">
+    
+    <rect x="331" y="213" width="12" height="38" />
+    <rect x="318" y="226" width="38" height="12" />
+    
+    <rect x="379" y="213" width="12" height="38" />
+    <rect x="366" y="226" width="38" height="12" />
+  </g>
+</svg>

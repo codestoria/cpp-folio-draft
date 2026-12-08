@@ -1,0 +1,9 @@
+# Local environments and generated site
+/.venv/
+/node_modules/
+/site/
+/ebooks/
+
+# Python bytecode
+__pycache__/
+*.py[cod]

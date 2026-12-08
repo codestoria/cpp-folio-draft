@@ -1,0 +1,95 @@
+site_name: C++ Folio
+site_url: https://codestoria.github.io/cpp-folio/
+repo_url: https://github.com/codestoria/cpp-folio
+repo_name: codestoria/cpp-folio
+edit_uri: edit/main/docs/
+site_description: Practical bilingual tutorials on C++ fundamentals, OOP, STL, modern C++ (C++11 – C++23), concurrency, and systems programming.
+copyright: 'Copyright © {year} <a href="https://github.com/codestoria">codestoria</a>. All rights reserved.'
+extra:
+  generator: false
+hooks:
+  - hooks/copyright_year.py
+  - hooks/ebook_links.py
+  - hooks/nav_translations.py
+  - hooks/tag_translations.py
+watch:
+  - translations
+exclude_docs: |
+  **/SUMMARY.md
+  **/draft-*.md
+theme:
+  name: material
+  custom_dir: overrides
+  language: en
+  logo: assets/images/cpp-logo.svg
+  favicon: assets/images/cpp-logo.svg
+  font:
+    text: Inter
+    code: JetBrains Mono
+  palette:
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+plugins:
+  - search
+  - tags
+  - i18n:
+      docs_structure: suffix
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: zh
+          name: 简体中文
+          build: true
+          theme:
+            language: zh
+  - git-revision-date-localized:
+      type: date
+      fallback_to_build_date: true
+      strict: false
+  - literate-nav
+markdown_extensions:
+  - abbr
+  - footnotes
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.inlinehilite
+  - toc:
+      permalink: true
+extra_css:
+  - stylesheets/extra.css
+nav:
+  - Home: index.md
+  - C++ Fundamentals: fundamentals/
+  - OOP: oop/
+  - STL: stl/
+  - Modern C++: modern-features/
+  - Interview Questions: interview/
