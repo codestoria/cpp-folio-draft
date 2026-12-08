@@ -5,21 +5,17 @@
 <h1 align="center">C++ Folio</h1>
 
 <p align="center">
-  <strong>English</strong> | <a href="README.zh.md">简体中文</a>
-</p>
-
-<p align="center">
   <a href="https://github.com/codestoria/cpp-folio/actions/workflows/deploy.yml">
-    <img src="https://github.com/codestoria/cpp-folio/actions/workflows/deploy.yml/badge.svg?branch=main" alt="Deploy documentation" />
+    <img src="https://github.com/codestoria/cpp-folio/actions/workflows/deploy.yml/badge.svg?branch=main" alt="部署文档" />
   </a>
   <br />
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12" />
   <img src="https://img.shields.io/badge/MkDocs-Material-526CFE" alt="MkDocs Material" />
-  <img src="https://img.shields.io/badge/Languages-English%20%7C%20%E4%B8%AD%E6%96%87-00897B" alt="Languages" />
+  <img src="https://img.shields.io/badge/Languages-English%20%7C%20%E4%B8%AD%E6%96%87-00897B" alt="语言" />
 </p>
 
 <p align="center">
-  A bilingual C++ learning site built with MkDocs Material.
+  使用 MkDocs Material 构建的中英双语 C++ 学习网站。
 </p>
 
 <p align="center">
@@ -30,49 +26,49 @@
 
 ---
 
-## Overview
+## 内容概览
 
-This collection covers:
+本项目涵盖：
 
-- C++ fundamentals
-- Object-oriented programming
-- Modern C++ features
-- The STL
-- Common interview questions
+- C++ 基础
+- 面向对象编程
+- 现代 C++ 特性
+- 标准模板库（STL）
+- 常见面试题
 
-## Run Locally
+## 本地运行
 
-This project requires Python 3.12. We use `uv` to manage the environment.
+项目需要 Python 3.12，使用 `uv` 管理环境。
 
-1. Install [uv](https://docs.astral.sh/uv/getting-started/installation/).
-2. Sync dependencies and start the dev server:
+1. 安装 [uv](https://docs.astral.sh/uv/getting-started/installation/)。
+2. 安装依赖并启动本地开发服务器：
 
 ```bash
 uv sync --locked
 uv run --locked mkdocs serve
 ```
 
-Open the local address printed in the terminal.
+在浏览器中打开终端显示的本地地址。
 
-Build static site output:
+构建静态站点：
 
 ```bash
 uv run --locked mkdocs build --strict
 ```
 
-Generated files are written to `site/`. If deploying elsewhere, update `site_url` in `mkdocs.yml` to match the public URL and base path.
+生成的文件位于 `site/`。如果部署到其他位置，请将 `mkdocs.yml` 中的 `site_url` 改为对应的公开地址和基础路径。
 
-Run the test suite:
+运行测试：
 
 ```bash
 uv run --locked python -m unittest discover -s tests -v
 ```
 
-## PDF Ebooks
+## PDF 电子书
 
-Download the English or Chinese ebook from the [site's PDF download page](https://codestoria.github.io/cpp-folio/ebook/).
+可以从[站点的 PDF 下载页面](https://codestoria.github.io/cpp-folio/zh/ebook/)下载中英文电子书。
 
-To generate both PDFs locally, install Node.js and npm, along with the system libraries required by WeasyPrint and a Chinese font such as Noto Sans CJK. Then run:
+如需在本地生成两种语言的 PDF，请安装 Node.js、npm、WeasyPrint 所需的系统库，以及 Noto Sans CJK 等中文字体，然后运行：
 
 ```bash
 npm ci
@@ -80,56 +76,55 @@ uv sync --locked
 uv run --locked python scripts/build_pdf.py
 ```
 
-The script rebuilds the site in strict mode, then writes the PDFs to both `ebooks/` and `site/ebooks/`. The PDF script uses Mermaid CLI from `node_modules` to render diagrams, and GitHub Actions runs the same build for deployment. A subsequent plain `mkdocs build` or `mkdocs serve` rebuilds the site without the PDFs; rerun the PDF script to prepare a static site with downloads.
+脚本会先以严格模式重新构建站点，然后将 PDF 输出到 `ebooks/` 和 `site/ebooks/`。脚本使用 `node_modules` 中的 Mermaid CLI 渲染图表，GitHub Actions 部署时也使用同一构建流程。之后单独运行 `mkdocs build` 或 `mkdocs serve` 会重新构建站点，站点中不再包含 PDF；重新运行 PDF 脚本即可生成带下载文件的静态站点。
 
-## Maintain Content
+## 维护内容
 
-Site content lives under `docs/`.
+站点内容位于 `docs/`。
 
-| Language | Convention | Route |
+| 语言 | 文件命名 | 路由 |
 | --- | --- | --- |
-| English | `index.md`, `article.md` | root path |
-| Chinese | `index.zh.md`, `article.zh.md` | `/zh/` |
+| 英文 | `index.md`、`article.md` | 根路径 |
+| 中文 | `index.zh.md`、`article.zh.md` | `/zh/` |
 
-Pages missing a Chinese translation automatically fall back to the English version.
+页面缺少中文翻译时，会自动回退到英文版本。
 
-Navigation rules:
+导航规则：
 
-- The top-level section list is defined in `mkdocs.yml`.
-- Each section's `SUMMARY.md` controls page ordering and subsections.
-- Navigation entries use English titles and paths without language suffixes.
-- Chinese display labels are placed in YAML files under `translations/zh/`.
-- Tag translations are stored in `translations/tags/zh.yml`.
+- 顶层章节列表在 `mkdocs.yml` 中定义。
+- 各章节的 `SUMMARY.md` 控制页面顺序和子章节。
+- 导航条目使用英文标题和不带语言后缀的路径。
+- 中文导航标题保存在 `translations/zh/` 下的 YAML 文件中。
+- 标签翻译保存在 `translations/tags/zh.yml` 中。
 
-Example workflow for a new article:
+新增文章示例：
 
-1. Add `- [New article](new-article.md)` to `docs/fundamentals/SUMMARY.md`.
-2. Write English content in `docs/fundamentals/new-article.md`.
-3. Write Chinese content in `docs/fundamentals/new-article.zh.md`.
-4. Add the navigation title's Chinese translation to a YAML file in `translations/zh/`.
+1. 在 `docs/fundamentals/SUMMARY.md` 中添加 `- [New article](new-article.md)`。
+2. 在 `docs/fundamentals/new-article.md` 中编写英文内容。
+3. 在 `docs/fundamentals/new-article.zh.md` 中编写中文内容。
+4. 在 `translations/zh/` 下的 YAML 文件中添加导航标题的中文翻译。
 
-For new subsections: link the directory from the parent `SUMMARY.md`, then add a `SUMMARY.md` inside that directory.
-New top-level sections also need an entry in `mkdocs.yml`.
+新增子章节时，在父级 `SUMMARY.md` 中链接对应目录，然后在该目录下添加 `SUMMARY.md`。新增顶层章节时，还需要在 `mkdocs.yml` 中添加条目。
 
-## Formatting
+## 格式化
 
-With `uv` and Node.js / npm available, run the formatter from the project root:
+安装 `uv`、Node.js 和 npm 后，在项目根目录运行：
 
 ```bash
 python3 scripts/format.py
 ```
 
-Dry-run (check only, no file modification):
+仅检查格式，不修改文件：
 
 ```bash
 python3 scripts/format.py --check
 ```
 
-The formatter uses pinned tool versions. It may fetch dependencies on its first run.
+格式化脚本使用固定版本的工具，首次运行时可能需要下载依赖。
 
-Excluded from formatting:
+以下内容不会被格式化：
 
-- Markdown files
-- Images
-- Lock files
-- Generated directories
+- Markdown 文件
+- 图片
+- 锁文件
+- 生成目录
