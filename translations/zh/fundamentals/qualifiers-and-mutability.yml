@@ -1,6 +1,6 @@
 Qualifiers and Mutability: 类型限定符与可变性
 Top-Level and Low-Level const: 顶层 const 与底层 const
-const-pointers-and-references: const 指针与引用
-const-in-functions-and-returns: 函数参数与返回类型中的 const
-member-const-and-shallow-constness: const 成员函数与浅层常量性
-member-ref-qualifiers: 成员函数引用限定符
+Const Pointers and References: const 指针与引用
+Const in Function Parameters and Return Types: 函数参数与返回类型中的 const
+Const Member Functions and Shallow Constness: const 成员函数与浅层常量性
+Member Function Ref-Qualifiers: 成员函数引用限定符
