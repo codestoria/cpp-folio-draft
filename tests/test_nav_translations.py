@@ -61,7 +61,9 @@ class NavigationTranslationsTests(unittest.TestCase):
             nested.mkdir()
             (root / "common.yml").write_text("Home: 首页\n", encoding="utf-8")
             (nested / "titles.yml").write_text("Home: 主页\n", encoding="utf-8")
-            with self.assertRaisesRegex(ConfigurationError, "Duplicate navigation translation"):
+            with self.assertRaisesRegex(
+                ConfigurationError, "Duplicate navigation translation"
+            ):
                 load_translations(root)
 
     def test_rejects_duplicate_titles_in_one_file(self):
