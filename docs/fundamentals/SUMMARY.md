@@ -1,2 +1,0 @@
-- [Introduction](index.md)
-- [Types, Qualifiers, and Casts](types-qualifiers-and-casts/)
