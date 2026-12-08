@@ -1,4 +1,3 @@
-- [Overview](index.md)
 - [Top-Level and Low-Level const](top-level-and-low-level-const.md)
 - [Const Pointers and References](const-pointers-and-references.md)
 - [Const in Function Parameters and Return Types](const-in-functions-and-returns.md)
