@@ -438,7 +438,9 @@ int main() {
 }
 ```
 
-The local object in `broken` is destroyed when the function exits. Using the returned reference to access that destroyed object would be UB. Adding `const` cannot keep the object alive.
+!!! warning "A local object cannot outlive its function"
+
+    The local object in `broken` is destroyed when the function exits. Using the returned reference to access that destroyed object would be UB. Adding `const` cannot keep the object alive.
 
 Returning by value expresses ownership correctly. Named return value optimization (NRVO) may eliminate the copy or move in `make_report`; if NRVO is not performed, the eligible local string can be moved.
 

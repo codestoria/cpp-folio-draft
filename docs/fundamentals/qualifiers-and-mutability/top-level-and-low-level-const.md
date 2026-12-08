@@ -103,10 +103,10 @@ int main() {
     read_only = &y;
     *fixed = 40;
 
-    // *read_only = 50;    // Compile-time error
-    // fixed = &y;         // Compile-time error
-    // *fixed_read_only = 50; // Compile-time error
-    // fixed_read_only = &y; // Compile-time error
+    // *read_only = 50;        // Compile-time error
+    // fixed = &y;             // Compile-time error
+    // *fixed_read_only = 50;  // Compile-time error
+    // fixed_read_only = &y;   // Compile-time error
 
     std::cout << *p << ' ' << *read_only << '\n';
     std::cout << *fixed << ' ' << *fixed_read_only << '\n';

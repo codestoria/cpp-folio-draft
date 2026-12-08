@@ -292,7 +292,9 @@ The mutable rvalue overload moves the internal string into an independent result
 
 Inside `text() &&`, the expression `text_` is an lvalue. That is why `std::move(text_)` is needed to request a move from the member. After extraction, `doc` remains alive and its string is valid but in an unspecified state.
 
-Do not replace the value return type with `std::string&&`: that would return another reference to the internal member rather than an independent owning result.
+!!! warning "Return an owning value"
+
+    Do not replace the value return type with `std::string&&`: that would return another reference to the internal member rather than an independent owning result.
 
 ## 6. Common Pitfalls
 
