@@ -2,12 +2,14 @@
 title: "Const Pointers and References"
 description: "Understand pointer constness, read-only references, temporary lifetime extension, and safe parameter passing in modern C++."
 tags:
-  - C++
-  - Const Correctness
-  - References
+  - const
+  - references
 ---
 
 # Const Pointers and References
+
+**Standard baseline:** C++17 / C++20\
+**Prerequisites:** Basic pointer and reference syntax, top-level and low-level `const`, and the distinction between lvalues and rvalues.
 
 Consider these two declarations (a non-runnable excerpt):
 
@@ -20,8 +22,6 @@ int* const fixed = &value;
 You can redirect `reader` but cannot write through it. You can write through `fixed` but cannot redirect it. Both point to the same object, yet they enforce different restrictions.
 
 The key is to distinguish **changing an access path** from **changing the object reached through that path**.
-
-**Standard baseline:** C++17 and C++20. You should already know basic pointer and reference syntax, top-level and low-level `const`, and the distinction between lvalues and rvalues.
 
 By the end of this article, you will be able to:
 

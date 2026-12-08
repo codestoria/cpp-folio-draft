@@ -1,6 +1,16 @@
+---
+title: "Member Function Ref-Qualifiers"
+description: "Use member function ref-qualifiers to control calls on lvalues and rvalues and prevent dangling references."
+tags:
+  - const
+  - functions
+  - references
+  - move semantics
+---
+
 # Member Function Ref-Qualifiers: Controlling Calls on Lvalues and Rvalues
 
-**Standard baseline:** C++17 / C++20  
+**Standard baseline:** C++17 / C++20\
 **Prerequisites:** Value categories, temporary object lifetime, references, and `const` member functions.
 
 ## What You'll Learn

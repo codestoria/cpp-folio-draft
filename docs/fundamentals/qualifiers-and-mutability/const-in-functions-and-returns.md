@@ -2,19 +2,19 @@
 title: "Const in Function Parameters and Return Types"
 description: "Understand parameter constness, overload resolution, return types, move semantics, and read-only API contracts in modern C++."
 tags:
-  - C++
   - const
-  - Functions
-  - Move Semantics
+  - functions
+  - move semantics
 ---
 
 # Const in Function Parameters and Return Types
 
+**Standard baseline:** C++17 / C++20\
+**Prerequisites:** Pointers, references, overloads, and basic move semantics.
+
 Why can you declare `void process(int)` and define it as `void process(const int)`, but overload `void process(int*)` with `void process(const int*)`? And why can adding `const` to a return type make an otherwise efficient move operation fall back to copying?
 
 These puzzles share a theme: where you place `const` determines which operations are permitted, which types participate in overload resolution, and which guarantees an API communicates.
-
-**Standard baseline:** C++17 / C++20. Familiarity with pointers, references, overloads, and basic move semantics is assumed.
 
 ## What You'll Learn
 

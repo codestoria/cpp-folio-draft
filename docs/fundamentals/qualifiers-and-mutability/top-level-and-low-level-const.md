@@ -8,6 +8,9 @@ tags:
 
 # Top-Level and Low-Level `const`
 
+**Standard baseline:** C++17 / C++20\
+**Prerequisites:** Variable declarations, pointers, references, and initialization.
+
 Why can you copy a `const int` into an ordinary `int`, but not a `const int*` into an ordinary `int*`?
 
 ```cpp
@@ -19,8 +22,6 @@ const int* ptr = &value;
 ```
 
 Both operations copy something. The difference is what gets copied: an integer value in the first case and a pointer value in the second. Copying an integer creates an independent object; copying a pointer preserves access to the same target.
-
-**Baseline:** C++17 and C++20. You should already be comfortable with variable declarations, pointers, references, and initialization.
 
 By the end of this article, you will be able to:
 

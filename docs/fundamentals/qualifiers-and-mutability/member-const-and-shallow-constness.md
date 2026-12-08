@@ -1,6 +1,15 @@
+---
+title: "Const Member Functions and Shallow Constness"
+description: "Understand const member functions, shallow constness, and safe access to object state in C++."
+tags:
+  - const
+  - pointers
+  - functions
+---
+
 # Const Member Functions and Shallow Constness
 
-**Standard baseline:** C++17 / C++20  
+**Standard baseline:** C++17 / C++20\
 **Prerequisites:** Classes, member functions, pointers, references, and top-level versus low-level `const`.
 
 A function named `inspect()` should probably not change the value it inspects. Yet the following program compiles, and the value changes even though the object is declared `const`.
