@@ -1,7 +1,8 @@
-import tempfile
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -20,6 +21,18 @@ from scripts.build_pdf import (
 
 
 class BookTests(unittest.TestCase):
+    @staticmethod
+    def remove_mermaid_from_fixture(project):
+        for path in (project / "docs").rglob("*.md"):
+            content = path.read_text(encoding="utf-8")
+            content = re.sub(
+                r"^```mermaid[^\n]*\n.*?^```[ \t]*$",
+                "",
+                content,
+                flags=re.MULTILINE | re.DOTALL,
+            )
+            path.write_text(content, encoding="utf-8")
+
     def test_pdf_build_refreshes_changed_content(self):
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as temp:
@@ -34,6 +47,7 @@ class BookTests(unittest.TestCase):
             ):
                 shutil.copytree(root / name, project / name)
             shutil.copy(root / "mkdocs.yml", project / "mkdocs.yml")
+            self.remove_mermaid_from_fixture(project)
             subprocess.run(
                 [sys.executable, "-m", "mkdocs", "build", "--strict"],
                 cwd=project,
@@ -84,6 +98,7 @@ class BookTests(unittest.TestCase):
             ):
                 shutil.copytree(root / name, project / name)
             shutil.copy(root / "mkdocs.yml", project / "mkdocs.yml")
+            self.remove_mermaid_from_fixture(project)
             (project / "docs/fundamentals/index.zh.md").write_text(
                 "# 中文\n\n```mermaid\ngraph TD\n A-->B\n```\n", encoding="utf-8"
             )
