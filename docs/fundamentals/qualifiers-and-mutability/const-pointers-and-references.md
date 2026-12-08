@@ -8,8 +8,10 @@ tags:
 
 # Const Pointers and References
 
-**Standard baseline:** C++17 / C++20\
-**Prerequisites:** Basic pointer and reference syntax, top-level and low-level `const`, and the distinction between lvalues and rvalues.
+!!! info "Before you begin"
+
+    - **Standard baseline:** C++17 / C++20
+    - **Prerequisites:** Basic pointer and reference syntax, top-level and low-level `const`, and the distinction between lvalues and rvalues.
 
 Consider these two declarations (a non-runnable excerpt):
 

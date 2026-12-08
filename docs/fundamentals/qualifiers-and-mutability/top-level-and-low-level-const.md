@@ -8,8 +8,10 @@ tags:
 
 # Top-Level and Low-Level `const`
 
-**Standard baseline:** C++17 / C++20\
-**Prerequisites:** Variable declarations, pointers, references, and initialization.
+!!! info "Before you begin"
+
+    - **Standard baseline:** C++17 / C++20
+    - **Prerequisites:** Variable declarations, pointers, references, and initialization.
 
 Why can you copy a `const int` into an ordinary `int`, but not a `const int*` into an ordinary `int*`?
 
