@@ -32,7 +32,7 @@ UniqueKeyLoader.add_constructor(
 def load_translations(directory):
     merged = {}
     sources = {}
-    for path in sorted(directory.glob("*.yml")):
+    for path in sorted(directory.rglob("*.yml")):
         try:
             data = yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
         except (yaml.YAMLError, ConfigurationError) as exc:

@@ -45,6 +45,25 @@ class NavigationTranslationsTests(unittest.TestCase):
             ):
                 load_translations(root)
 
+    def test_loads_nested_translation_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            nested = root / "fundamentals" / "qualifiers"
+            nested.mkdir(parents=True)
+            (root / "common.yml").write_text("Home: 首页\n", encoding="utf-8")
+            (nested / "titles.yml").write_text("const: 常量\n", encoding="utf-8")
+            self.assertEqual(load_translations(root), {"Home": "首页", "const": "常量"})
+
+    def test_rejects_duplicate_titles_in_nested_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            nested = root / "fundamentals"
+            nested.mkdir()
+            (root / "common.yml").write_text("Home: 首页\n", encoding="utf-8")
+            (nested / "titles.yml").write_text("Home: 主页\n", encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "Duplicate navigation translation"):
+                load_translations(root)
+
     def test_rejects_duplicate_titles_in_one_file(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
