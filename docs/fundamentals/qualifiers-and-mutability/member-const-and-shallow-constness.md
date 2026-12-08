@@ -3,8 +3,8 @@ title: "Const Member Functions and Shallow Constness"
 description: "Understand const member functions, shallow constness, and safe access to object state in C++."
 tags:
   - const
-  - pointers
   - functions
+  - pointers
 ---
 
 # Const Member Functions and Shallow Constness

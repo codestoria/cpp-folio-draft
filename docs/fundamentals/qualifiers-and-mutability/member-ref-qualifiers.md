@@ -4,8 +4,8 @@ description: "Use member function ref-qualifiers to control calls on lvalues and
 tags:
   - const
   - functions
-  - references
   - move semantics
+  - references
 ---
 
 # Member Function Ref-Qualifiers: Controlling Calls on Lvalues and Rvalues
