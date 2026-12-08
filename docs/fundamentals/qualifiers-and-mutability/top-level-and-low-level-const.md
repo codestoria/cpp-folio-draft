@@ -25,7 +25,7 @@ const int* ptr = &value;
 
 Both operations copy something. The difference is what gets copied: an integer value in the first case and a pointer value in the second. Copying an integer creates an independent object; copying a pointer preserves access to the same target.
 
-By the end of this article, you will be able to:
+By the end of this tutorial, you will be able to:
 
 - Distinguish top-level `const` from low-level `const`.
 - Predict whether a copy, assignment, or reference binding is valid.
