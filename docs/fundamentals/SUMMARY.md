@@ -1,2 +1,2 @@
 - [Overview](index.md)
-- [Qualifiers and Mutability](./qualifiers-and-mutability)
+- [Qualifiers and Mutability](qualifiers-and-mutability/)
