@@ -3,7 +3,7 @@ title: "Top-Level and Low-Level const"
 description: "Read const-qualified C++ declarations, understand copy semantics, and avoid unsafe qualification conversions."
 tags:
   - const
-  - Pointers
+  - pointers
 ---
 
 # Top-Level and Low-Level `const`
