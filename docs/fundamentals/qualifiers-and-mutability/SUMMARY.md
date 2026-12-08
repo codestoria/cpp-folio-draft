@@ -3,3 +3,4 @@
 - [const-pointers-and-references](const-pointers-and-references.md)
 - [const-in-functions-and-returns](const-in-functions-and-returns.md)
 - [member-const-and-shallow-constness](member-const-and-shallow-constness.md)
+- [member-ref-qualifiers](member-ref-qualifiers.md)
