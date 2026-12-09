@@ -45,7 +45,8 @@ class ResourceLinksTests(unittest.TestCase):
                     targets = {
                         urlsplit(
                             urljoin(
-                                "https://example.com/cpp-folio-draft/" + page, link["href"]
+                                "https://example.com/cpp-folio-draft/" + page,
+                                link["href"],
                             )
                         ).path
                         for link in soup.select("article a[href$='.pdf']")
