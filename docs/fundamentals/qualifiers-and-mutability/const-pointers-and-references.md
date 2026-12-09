@@ -25,7 +25,7 @@ You can redirect `reader` but cannot write through it. You can write through `fi
 
 The key is to distinguish **changing an access path** from **changing the object reached through that path**.
 
-By the end of this article, you will be able to:
+By the end of this tutorial, you will be able to:
 
 - Read all four single-level pointer constness combinations.
 - Explain what `const T&` permits and what it does not guarantee.
