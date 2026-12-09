@@ -277,7 +277,7 @@ int main() {
     std::cout << safe << '\n';
 
     const std::string& dangling = identity(std::string{"hello"});
-    // std::cout << dangling << '\n'; // UB if executed.
+    // std::cout << dangling << '\n';  // UB if executed.
 }
 ```
 
