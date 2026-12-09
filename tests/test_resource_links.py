@@ -45,7 +45,7 @@ class ResourceLinksTests(unittest.TestCase):
                     targets = {
                         urlsplit(
                             urljoin(
-                                "https://example.com/cpp-folio/" + page, link["href"]
+                                "https://example.com/cpp-folio-draft/" + page, link["href"]
                             )
                         ).path
                         for link in soup.select("article a[href$='.pdf']")
@@ -53,8 +53,8 @@ class ResourceLinksTests(unittest.TestCase):
                     self.assertEqual(
                         targets,
                         {
-                            "/cpp-folio/ebooks/cpp-folio-en.pdf",
-                            "/cpp-folio/ebooks/cpp-folio-zh.pdf",
+                            "/cpp-folio-draft/ebooks/cpp-folio-en.pdf",
+                            "/cpp-folio-draft/ebooks/cpp-folio-zh.pdf",
                         },
                     )
                 error = BeautifulSoup((site / "404.html").read_text(), "html.parser")
@@ -65,12 +65,12 @@ class ResourceLinksTests(unittest.TestCase):
                 }
                 self.assertEqual(set(homes), {"en", "zh"})
                 for locale, expected in (
-                    ("en", "/cpp-folio/"),
-                    ("zh", "/cpp-folio/zh/"),
+                    ("en", "/cpp-folio-draft/"),
+                    ("zh", "/cpp-folio-draft/zh/"),
                 ):
                     target = urlsplit(
                         urljoin(
-                            "https://codestoria.github.io/cpp-folio/404.html",
+                            "https://codestoria.github.io/cpp-folio-draft/404.html",
                             homes[locale],
                         )
                     ).path
@@ -97,13 +97,13 @@ class ResourceLinksTests(unittest.TestCase):
                         )
                         for link in switches:
                             url = urljoin(
-                                "https://codestoria.github.io/cpp-folio/"
+                                "https://codestoria.github.io/cpp-folio-draft/"
                                 + locale
                                 + page,
                                 link["href"],
                             )
                             target = site / urlsplit(url).path.removeprefix(
-                                "/cpp-folio/"
+                                "/cpp-folio-draft/"
                             )
                             if target.is_dir():
                                 target /= "index.html"
@@ -115,13 +115,13 @@ class ResourceLinksTests(unittest.TestCase):
                         self.assertEqual(len(links), 2)
                         for link in links:
                             url = urljoin(
-                                "https://codestoria.github.io/cpp-folio/"
+                                "https://codestoria.github.io/cpp-folio-draft/"
                                 + locale
                                 + page,
                                 link["href"],
                             )
                             target = site / urlsplit(url).path.removeprefix(
-                                "/cpp-folio/"
+                                "/cpp-folio-draft/"
                             )
                             if target.is_dir():
                                 target /= "index.html"

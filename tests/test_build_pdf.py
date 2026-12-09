@@ -250,7 +250,7 @@ class BookTests(unittest.TestCase):
         page, url = routes[Path("fundamentals/index.md")]
         self.assertEqual(page, root / "custom-site/zh/fundamentals/index.html")
         self.assertEqual(
-            url, "https://codestoria.github.io/cpp-folio/zh/fundamentals/index.html"
+            url, "https://codestoria.github.io/cpp-folio-draft/zh/fundamentals/index.html"
         )
 
     def test_index_html_link_to_book_chapter_is_internal(self):
