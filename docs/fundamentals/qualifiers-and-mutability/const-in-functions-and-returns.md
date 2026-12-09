@@ -61,7 +61,7 @@ The following complete program demonstrates both rules.
 void process(int value);
 
 void process(const int value) {
-    // ++value; // Ill-formed: the local parameter is const.
+    // ++value;  // Ill-formed: the local parameter is const.
     std::cout << value << '\n';
 }
 
@@ -91,7 +91,7 @@ This is an intentionally ill-formed, non-runnable excerpt:
 
 ```cpp
 void update(int value) {}
-void update(const int value) {} // Error: redefinition.
+void update(const int value) {}  // Error: redefinition.
 ```
 
 Two declarations without bodies would be legal redeclarations. Two definitions in the same translation unit are not legal because they define the same function twice.
@@ -331,9 +331,9 @@ int main() {
     std::cout << name << '\n';
     std::cout << *ptr << '\n';
 
-    // name += "!"; // Ill-formed: read-only access.
-    // *ptr = "Grace"; // Ill-formed: read-only access.
-    // Profile{}.name(); // Ill-formed: deleted rvalue overload.
+    // name += "!";       // Ill-formed: read-only access.
+    // *ptr = "Grace";    // Ill-formed: read-only access.
+    // Profile{}.name();  // Ill-formed: deleted rvalue overload.
 }
 ```
 

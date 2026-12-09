@@ -83,7 +83,7 @@ int main() {
 
     const Counter fixed;
     std::cout << fixed.value() << '\n';
-    // fixed.increment(); // Error: non-const member function.
+    // fixed.increment();  // Error: non-const member function.
 }
 ```
 
@@ -186,7 +186,7 @@ int main() {
 
     const Slot fixed;
     std::cout << fixed.value() << '\n';
-    // view.value() = 30; // Error: assignment through const reference.
+    // view.value() = 30;  // Error: assignment through const reference.
 }
 ```
 
@@ -231,10 +231,10 @@ public:
         : pointer_(&first), reference_(second) {}
 
     void update() const {
-        // local_ = 2;       // Error: const subobject.
-        // pointer_ = nullptr; // Error: const pointer subobject.
-        *pointer_ = 20;      // OK: modifies the pointee.
-        reference_ = 30;     // OK: modifies the referent.
+        // local_ = 2;          // Error: const subobject.
+        // pointer_ = nullptr;  // Error: const pointer subobject.
+        *pointer_ = 20;         // OK: modifies the pointee.
+        reference_ = 30;        // OK: modifies the referent.
     }
 };
 
@@ -297,7 +297,7 @@ int main() {
     const auto owner = std::make_unique<int>(10);
     *owner = 50;
     std::cout << *owner << '\n';
-    // owner.reset(); // Error: reset is non-const.
+    // owner.reset();  // Error: reset is non-const.
 }
 ```
 
@@ -376,7 +376,7 @@ int main() {
 
     const Box& view = box;
     std::cout << view.get() << '\n';
-    // view.get() = 50; // Error: read-only access.
+    // view.get() = 50;  // Error: read-only access.
 }
 ```
 
@@ -619,10 +619,10 @@ struct State {
     mutable int hits = 0;
 
     void test() const {
-        // p = nullptr; // A
-        // *p = 7;      // B
-        // n = 8;       // C
-        // ++hits;      // D
+        // p = nullptr;  // A
+        // *p = 7;       // B
+        // n = 8;        // C
+        // ++hits;       // D
     }
 };
 
@@ -671,7 +671,7 @@ int main() {
         Handle handle(value);
         handle.get() = 9;
         const Handle& view = handle;
-        // view.get() = 10; // Error: read-only reference.
+        // view.get() = 10;  // Error: read-only reference.
     }
     ```
 

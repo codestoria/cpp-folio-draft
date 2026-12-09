@@ -83,10 +83,10 @@ int main() {
     // *reader = 30;  // Ill-formed: read-only access.
 
     *fixed = 15;
-    // fixed = &y;   // Ill-formed: const pointer.
+    // fixed = &y;  // Ill-formed: const pointer.
 
-    // fixed_reader = &y;  // Ill-formed.
-    // *fixed_reader = 30; // Ill-formed.
+    // fixed_reader = &y;   // Ill-formed.
+    // *fixed_reader = 30;  // Ill-formed.
 
     std::cout << *p << '\n';
     std::cout << *reader << '\n';
@@ -120,10 +120,10 @@ int main() {
     int* writable = &value;
     const int* readable = writable;
 
-    // int* invalid = readable; // Ill-formed: discards const.
+    // int* invalid = readable;  // Ill-formed: discards const.
 
     int* const fixed = writable;
-    int* copy = fixed; // OK: copies the pointer value.
+    int* copy = fixed;  // OK: copies the pointer value.
     *copy = 50;
 
     return *readable == 50 ? 0 : 1;
@@ -154,8 +154,8 @@ int main() {
     int& alias = x;
     const int& reader = x;
 
-    alias = y; // Assigns y's value to x; does not rebind alias.
-    // reader = y; // Ill-formed: cannot assign through reader.
+    alias = y;  // Assigns y's value to x; does not rebind alias.
+    // reader = y;  // Ill-formed: cannot assign through reader.
 
     y = 30;
     std::cout << x << ' ' << reader << '\n';
@@ -305,8 +305,8 @@ The following is a non-runnable excerpt containing an intentionally ill-formed d
 
 ```cpp
 int value = 10;
-int& const invalid = value; // Ill-formed.
-const int& valid = value;   // Reference to const int.
+int& const invalid = value;  // Ill-formed.
+const int& valid = value;    // Reference to const int.
 ```
 
 There is a subtle exception in type construction: cv-qualifiers introduced through a type alias, template type parameter, or `decltype` that denotes a reference type are ignored rather than making the reference const-qualified.
@@ -320,7 +320,7 @@ int main() {
 
     int value = 10;
     const Ref ref = value;
-    ref = 20; // OK: ref is still int&.
+    ref = 20;  // OK: ref is still int&.
 }
 ```
 
@@ -365,8 +365,8 @@ int main() {
     name += " Lovelace";
     std::cout << view << '\n';
 
-    // std::as_const(std::string{"temporary"}); // Ill-formed: deleted overload.
-    // std::as_const(std::move(name));          // Ill-formed: deleted overload.
+    // std::as_const(std::string{"temporary"});  // Ill-formed: deleted overload.
+    // std::as_const(std::move(name));           // Ill-formed: deleted overload.
 }
 ```
 
@@ -468,11 +468,11 @@ int y = 2;
 const int* p = &x;
 int* const q = &x;
 
-p = &y;       // 1
-*p = 3;       // 2
-*q = 4;       // 3
-q = &y;       // 4
-const int* r = q; // 5
+p = &y;            // 1
+*p = 3;            // 2
+*q = 4;            // 3
+q = &y;            // 4
+const int* r = q;  // 5
 ```
 
 ??? note "Solution"

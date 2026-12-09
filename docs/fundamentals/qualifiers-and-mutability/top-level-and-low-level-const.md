@@ -18,9 +18,9 @@ Why can you copy a `const int` into an ordinary `int`, but not a `const int*` in
 ```cpp
 // Declaration excerpt (not a standalone program).
 const int value = 42;
-int copy = value;          // OK
+int copy = value;       // OK
 const int* ptr = &value;
-// int* other = ptr;       // Compile-time error
+// int* other = ptr;    // Compile-time error
 ```
 
 Both operations copy something. The difference is what gets copied: an integer value in the first case and a pointer value in the second. Copying an integer creates an independent object; copying a pointer preserves access to the same target.
@@ -32,7 +32,7 @@ By the end of this tutorial, you will be able to:
 - Read declarations containing multiple pointer levels.
 - Recognize unsafe qualification conversions during code review.
 
-## 1. What exactly is const?
+## What exactly is const?
 
 Start with two questions whenever you encounter a `const` declaration:
 
@@ -73,7 +73,7 @@ A useful mental model is a read-only handle: a handle may restrict what you can 
 
     A reference cannot be reseated after initialization, regardless of `const`. In `const int& r`, `const` qualifies the referred-to integer type, not the reference itself. References do not have top-level cv-qualification.
 
-## 2. The four basic pointer forms
+## The four basic pointer forms
 
 | Declaration | Top-level `const` | Low-level `const` | Reassign pointer? | Assign through `*p`? |
 | --- | --- | --- | --- | --- |
@@ -122,7 +122,7 @@ Expected output:
 
 The two pointers to `const int` observe changes made through mutable access paths. Read-only access is not a snapshot.
 
-## 3. Copying and assigning const-qualified types
+## Copying and assigning const-qualified types
 
 ### Copying a value does not preserve top-level const
 
@@ -224,7 +224,7 @@ Expected output:
 
 Binding a reference does not copy the target. A mutable lvalue reference of type `int&` cannot bind to a `const int` object. A `const int&` can bind to either a mutable or const integer.
 
-## 4. Reading complex declarations
+## Reading complex declarations
 
 ### East const and west const
 
@@ -269,7 +269,7 @@ const IntPtr p = &x;
 
 `p` has type `int* const`, not `const int*`. The alias represents the entire pointer type, so applying `const` qualifies that pointer.
 
-## 5. Why multiple pointer levels need extra care
+## Why multiple pointer levels need extra care
 
 Adding `const` is not universally safe at arbitrary pointer depths. For example, `int**` cannot implicitly convert to `const int**`.
 
@@ -281,7 +281,7 @@ int main() {
     int* p = &x;
     int** pp = &p;
 
-    // const int** unsafe = pp; // Compile-time error
+    // const int** unsafe = pp;  // Compile-time error
     const int* const* safe = pp;
 
     std::cout << **safe << '\n';
@@ -298,7 +298,7 @@ If the rejected conversion were allowed, code could store the address of a genui
 
 The accepted conversion adds `const` to the intermediate pointer as well, preventing that reassignment through `safe`. This is an example of C++ qualification conversion rules, not an exception to const correctness.
 
-## 6. Common pitfalls and engineering habits
+## Common pitfalls and engineering habits
 
 - **Confusing pointer stability with target immutability:** `int* const` fixes the pointer value, not the integer it points to.
 - **Assuming read-only access means immutable storage:** a `const int*` can point to a mutable integer that changes elsewhere.
@@ -308,7 +308,7 @@ The accepted conversion adds `const` to the intermediate pointer as well, preven
 
 For a function that only reads an integer through a pointer, prefer a parameter of type `const int*` over `int* const`. The former restricts modification through the parameter; the latter only prevents reassignment of the local pointer parameter. Top-level qualification of a by-value parameter is not part of the function type.
 
-## 7. Self-check
+## Self-check
 
 ### Exercise 1: Which operations compile?
 
@@ -370,7 +370,7 @@ int* const p = &x;
 
     The pointer can now be reassigned, but assigning through `*p` is ill-formed.
 
-## 8. Quick reference
+## Quick reference
 
 | Type | How to read it |
 | --- | --- |

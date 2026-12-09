@@ -150,7 +150,7 @@ int main() {
     config.set_timeout(30);
     std::cout << config.timeout() << '\n';
 
-    // Config{}.set_timeout(30); // Compile-time error: deleted overload.
+    // Config{}.set_timeout(30);  // Compile-time error: deleted overload.
 }
 ```
 
@@ -187,7 +187,7 @@ int main() {
     std::cout << user.name() << '\n';
 
     // const std::string& bad = User{"Bob"}.name();
-    // std::cout << bad; // UB if executed with the declaration above.
+    // std::cout << bad;  // UB if executed with the declaration above.
 }
 ```
 
@@ -221,8 +221,8 @@ int main() {
     const User& view = user;
     std::cout << view.name() << '\n';
 
-    // User{"Eve"}.name(); // Compile-time error.
-    // std::move(view).name(); // Compile-time error.
+    // User{"Eve"}.name();      // Compile-time error.
+    // std::move(view).name();  // Compile-time error.
 }
 ```
 
@@ -311,7 +311,7 @@ For example, the following declaration-only excerpt is ill-formed:
 ```cpp
 struct Invalid {
     void run();
-    void run() &&; // Compile-time error.
+    void run() &&;  // Compile-time error.
 };
 ```
 
