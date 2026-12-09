@@ -1,7 +1,7 @@
 site_name: C++ Folio
-site_url: https://codestoria.github.io/cpp-folio/
-repo_url: https://github.com/codestoria/cpp-folio
-repo_name: codestoria/cpp-folio
+site_url: https://codestoria.github.io/cpp-folio-draft/
+repo_url: https://github.com/codestoria/cpp-folio-draft
+repo_name: codestoria/cpp-folio-draft
 edit_uri: edit/main/docs/
 site_description: Practical bilingual tutorials on C++ fundamentals, OOP, STL, modern C++ (C++11 – C++23), concurrency, and systems programming.
 copyright: 'Copyright © {year} <a href="https://github.com/codestoria">codestoria</a>. All rights reserved.'
