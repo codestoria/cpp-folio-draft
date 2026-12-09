@@ -241,14 +241,14 @@ East const makes the position of each qualifier visually consistent. West const 
 
 ### Read outward from the identifier
 
-For ordinary pointer declarations, start at the identifier and work outward. Read each `*` as “pointer to” and each `const` according to the type level it qualifies.
+For ordinary pointer declarations, start at the identifier and work outward (which reads from right to left for plain declarators). Read each `*` as “pointer to” and each `const` according to the type level it qualifies.
 
 ```cpp
 // Declaration excerpt.
 int const* const* p = nullptr;
 ```
 
-Read `p` from right to left:
+Working outward from `p` (from right to left):
 
 1. `p` is a pointer (`*`).
 2. It points to a const pointer (`* const`).
@@ -379,7 +379,7 @@ int* const p = &x;
 | `const T*` | Pointer to const `T` |
 | `const T* const` | Const pointer to const `T` |
 | `const T&` | Reference to const `T` |
-| `const T* const*` | Pointer to const pointer to const `T` |
+| `const T* const*` | Pointer to (const pointer to const `T`) |
 
 In this table, assume `T` is an unqualified, non-pointer object type.
 
