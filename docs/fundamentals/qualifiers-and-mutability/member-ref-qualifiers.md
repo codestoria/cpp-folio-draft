@@ -15,7 +15,7 @@ tags:
     - **Standard baseline:** C++17 / C++20
     - **Prerequisites:** Value categories, temporary object lifetime, references, and `const` member functions.
 
-## What You'll Learn
+## What you'll learn
 
 - How `&`, `&&`, `const &`, and `const &&` constrain member function calls.
 - How ref-qualified overloads distinguish persistent objects from temporary objects.
@@ -34,7 +34,7 @@ The problem is not missing `const`. It is that the interface allows borrowing fr
 
 Member function ref-qualifiers give an interface a way to distinguish these calls at compile time. Focus first on safe borrowing and overload resolution; move-aware APIs can follow once you understand move semantics.
 
-## 1. The Mental Model
+## 1. The mental model
 
 A non-static member function has an implicit object argument: the object on which it is called. Its cv-qualifiers and ref-qualifier determine how that argument can bind to the implicit object parameter.
 
@@ -79,7 +79,7 @@ Inside an `&&`-qualified member function, `this` is still a pointer and `*this` 
 
 Likewise, a named rvalue-reference variable is an lvalue expression when used by name. Use `std::move` when you intentionally need an xvalue.
 
-## 2. Overload Resolution in Practice
+## 2. Overload resolution in practice
 
 The following complete program demonstrates all four combinations.
 
@@ -123,7 +123,7 @@ When all four overloads are available, the best match preserves the receiver's c
 
 `std::move` does not move an object by itself. It casts its argument to an rvalue reference, enabling rvalue-oriented overload resolution. In this example, no resources are transferred.
 
-## 3. Restricting Mutation to Lvalues
+## 3. Restricting mutation to lvalues
 
 Some operations make sense only when the caller has an object it can continue using. A configuration setter is one example.
 
@@ -164,7 +164,7 @@ The `&` qualifier already prevents the setter from being called on a temporary. 
 
 This is an API design choice, not a universal safety rule. Mutating a temporary is not inherently undefined behavior. Builders and fluent interfaces often support it deliberately.
 
-## 4. Preventing Dangling References
+## 4. Preventing dangling references
 
 ### The unsafe accessor
 
@@ -240,7 +240,7 @@ For an accessor that exposes only read-only borrowing, `const T& get() const &` 
 
     Ref-qualifiers do not make references lifetime-safe in general. A reference obtained from an lvalue can still dangle when its owner is destroyed or when an operation invalidates the referenced storage. The same concern applies to pointers, iterators, `std::string_view`, and `std::span` (C++20).
 
-## 5. Borrow from Lvalues, Return Values from Rvalues
+## 5. Borrow from lvalues, return values from rvalues
 
 Instead of rejecting temporary receivers, an accessor can return an owning value from them. This is useful when a caller wants to extract a resource from an object it no longer needs.
 
@@ -296,7 +296,7 @@ Inside `text() &&`, the expression `text_` is an lvalue. That is why `std::move(
 
     Do not replace the value return type with `std::string&&`: that would return another reference to the internal member rather than an independent owning result.
 
-## 6. Common Pitfalls
+## 6. Common pitfalls
 
 | Mistake | Correction |
 | --- | --- |
@@ -317,7 +317,7 @@ struct Invalid {
 
 An unqualified member function is not equivalent to an `&`-qualified function: an unqualified non-const member function has a special binding allowance for rvalue receivers.
 
-## 7. Self-Check
+## 7. Self-check
 
 ### Exercise 1: Which calls compile?
 
@@ -405,7 +405,7 @@ How would you reject temporary receivers without removing read-only access for l
     }
     ```
 
-## 8. Takeaways and Cheat Sheet
+## 8. Takeaways and cheat sheet
 
 Choose qualifiers according to the lifetime and ownership contract of the API, not as decoration on every member function.
 

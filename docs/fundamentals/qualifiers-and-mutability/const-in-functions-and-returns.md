@@ -18,7 +18,7 @@ Why can you declare `void process(int)` and define it as `void process(const int
 
 These puzzles share a theme: where you place `const` determines which operations are permitted, which types participate in overload resolution, and which guarantees an API communicates.
 
-## What You'll Learn
+## What you'll learn
 
 - Distinguish parameter constness from the function's parameter type list.
 - Predict overload resolution for mutable and read-only access paths.
@@ -27,7 +27,7 @@ These puzzles share a theme: where you place `const` determines which operations
 
 Focus on parameter rules and lifetime safety first. The finer details of copy elision become especially useful when reviewing resource-owning classes and performance-sensitive APIs.
 
-## The Mental Model: Local Restrictions vs. Interface Contracts
+## The mental model: local restrictions vs. interface contracts
 
 Think of a by-value parameter as a local working copy. Marking that copy `const` is a restriction on the implementation, not a new way for callers to invoke the function. In contrast, a pointer or reference to `const` restricts access to an object through that handle.
 
@@ -46,7 +46,7 @@ The working-copy analogy has limits: a parameter may be initialized by moving or
 
 The table assumes an ordinary non-`const` object type `T`. A read-only access path does not imply that the underlying object is immutable; other valid aliases may still modify it. Class features such as `mutable` also permit certain changes through const-qualified access.
 
-## Top-Level Const in Function Parameters
+## Top-level const in function parameters
 
 ### Declarations and definitions describe the same function
 
@@ -102,7 +102,7 @@ The same rule applies to `T*` and `T* const`. Making the local pointer non-reass
 
     Omit redundant top-level `const` from public by-value parameter declarations. In definitions, use it when preventing accidental reassignment improves clarity. It is an implementation choice, not an interface requirement.
 
-## Low-Level Const and Overload Resolution
+## Low-level const and overload resolution
 
 Unlike top-level parameter constness, the constness of a pointee or referred-to object remains part of the parameter type. This permits separate mutable and read-only overloads.
 
@@ -163,7 +163,7 @@ The final call selects the read-only pointer overload even though `x` itself is 
 
     With both `inspect(int*)` and `inspect(const int*)` available, `inspect(nullptr)` is ambiguous: neither null pointer conversion is better. If null is meaningful, design an explicit null-handling policy or provide an appropriate overload. The example above requires non-null pointers.
 
-## Returning Const by Value
+## Returning const by value
 
 ### Why const can interfere with moving
 
@@ -298,7 +298,7 @@ For scalar prvalues such as `int`, top-level constness is discarded from the exp
 
 Functions also cannot be overloaded solely by return type, whether the difference is constness or an entirely different type.
 
-## Returning Const References and Pointers
+## Returning const references and pointers
 
 Returning `const T&` or `const T*` is useful when a function exposes an existing object without granting ordinary mutable access through the returned handle. Unlike returning `const T` by value, this expresses a meaningful access contract.
 
@@ -387,7 +387,7 @@ Binding a caller-side reference to the result of `bad_name()` does not extend th
 
 Raw pointers do not encode ownership by themselves. For a borrowing API, document that the caller must not delete the pointee. Use a reference when the result must denote an existing object, or a pointer when absence is a meaningful result.
 
-## Common Pitfalls and Code Review Guidelines
+## Common pitfalls and code review guidelines
 
 - Do not attempt to overload functions using only top-level parameter constness.
 - Do not confuse `T* const` with `const T*`: the former restricts pointer reassignment, while the latter restricts pointee access.
@@ -396,7 +396,7 @@ Raw pointers do not encode ownership by themselves. For a borrowing API, documen
 - Do not use `return std::move(local);` as a routine optimization. For an eligible named local, `return local;` permits NRVO and implicit move; the explicit cast can prevent NRVO under the stated standards.
 - Treat read-only access, ownership, lifetime, and thread safety as separate API properties. Constness alone does not guarantee any of the latter three.
 
-## Self-Check
+## Self-check
 
 ### Exercise 1: Redeclaration or overload?
 
@@ -509,7 +509,7 @@ const std::string& greeting() {
     }
     ```
 
-## Quick Reference
+## Quick reference
 
 | Question | Rule |
 | --- | --- |

@@ -56,7 +56,7 @@ No cast, compiler extension, or undefined behavior is involved. The function can
 
 Focus on overload resolution and indirect mutation first. The `const_cast` reuse pattern is useful when maintaining existing classes, but it is not required for every accessor.
 
-## What a Const Member Function Promises
+## What a const member function promises
 
 A trailing `const` qualifies a non-static member function. It restricts how that function accesses the object on which it was called.
 
@@ -96,7 +96,7 @@ Output:
 
 The `const` after `value()` is unrelated to its return type. The function returns an ordinary `int` by value, but accesses its receiver through a const-qualified path.
 
-### The Type of `this`
+### The type of `this`
 
 Inside an ordinary non-static member function of class `T`, the type of the expression `this` depends on the function's cv-qualification.
 
@@ -137,7 +137,7 @@ This program compiles and produces no output.
 
     The type of `this` in a const member function is `const T*`, not `const T* const`. The expression `this` is a pointer prvalue, not a modifiable pointer variable. Assigning to `this` is ill-formed in either kind of member function.
 
-### Which Operations Are Allowed?
+### Which operations are allowed?
 
 Within a const member function, ordinary non-mutable data members cannot be modified through `this`. The same restriction applies when calling another non-static member function on the current object: that function must be callable on a const receiver.
 
@@ -155,7 +155,7 @@ A useful mental model is a read-only access path to the receiver. Its boundary m
 
 A static member function cannot have a trailing `const`: it has no `this` pointer.
 
-## Const and Non-Const Overloads
+## Const and non-const overloads
 
 Two non-static member functions can have identical names and parameter lists but different const qualifications. This differs from top-level `const` on a by-value parameter, which does not distinguish overloads.
 
@@ -214,7 +214,7 @@ The return types express the desired access policy, but they are not what makes 
 
     `view` refers to the same object as `slot`. Changes made through `slot` remain visible through `view`. Const qualification restricts the access path, not every alias to the object.
 
-## Shallow Constness Across Indirection
+## Shallow constness across indirection
 
 Consider a class with an ordinary integer, a pointer, and a reference member. A const receiver restricts direct modification of its ordinary subobjects, but pointer and reference members can lead to other objects.
 
@@ -266,7 +266,7 @@ The pointer subobject is read-only through the const receiver. The pointee is no
 
 A reference member is different from a pointer subobject: a reference is not an object and cannot be reseated in the first place. Const qualification of the containing object does not add const qualification to its referent.
 
-### Compare Member Declarations
+### Compare member declarations
 
 Assume each pointer is valid and each writable target is actually non-const.
 
@@ -285,7 +285,7 @@ The first row is the classic shallow constness case. Through a const receiver, t
 
     A const member function can still dereference a null or dangling pointer. Such invalid accesses can cause undefined behavior. The examples use live external objects to isolate the constness rules.
 
-### Smart Pointers Do Not Automatically Propagate Constness
+### Smart pointers do not automatically propagate constness
 
 Ownership and constness are separate concerns. A const `std::unique_ptr<int>` cannot transfer ownership or reset itself, but it can still provide writable access to its integer.
 
@@ -309,13 +309,13 @@ Output:
 
 `std::shared_ptr<T>` has a similar distinction. If the target must be read-only through the smart pointer, use an appropriate pointer-to-const type, such as `std::unique_ptr<const T>` or `std::shared_ptr<const T>`. Other writable aliases may still exist where the underlying object is non-const.
 
-## Designing a Read-Only Interface
+## Designing a read-only interface
 
 The compiler enforces language-level constness. The class designer decides what callers should be able to observe or modify.
 
 Logical constness means that an operation preserves the object's abstract, externally meaningful state. For an owning container, changing an element usually changes that state. For a non-owning handle, modifying an external resource may be an intentional part of the contract.
 
-### Avoid Leaking Writable Access
+### Avoid leaking writable access
 
 A const member function can legally return a writable reference to an external object. The following example demonstrates a potentially misleading interface.
 
@@ -349,7 +349,7 @@ Output:
 
 This is well-defined. Whether it is a bug depends on whether a const `Handle` is intended to provide read-only access to the target.
 
-### Propagate Constness at the Interface
+### Propagate constness at the interface
 
 If read-only access is part of the contract, provide paired accessors.
 
@@ -390,7 +390,7 @@ The smart pointer manages ownership, while the accessor overloads enforce the pu
 
 If an interface should never provide writable access, a single const accessor returning `const T&` or `const T*` may be sufficient. Returning by value is another option when copying is appropriate and the returned value does not itself expose shared mutable state.
 
-### `mutable` and Logical Constness
+### `mutable` and logical constness
 
 Sometimes a read-only operation needs to update implementation details, such as a cache. The `mutable` specifier permits a non-static data member to be modified even through a genuinely const object.
 
@@ -433,7 +433,7 @@ For the demonstrated input, the cache changes but the logical measurement does n
 
     Concurrent calls to `doubled()` on the same object can race when initializing the cache. Use appropriate synchronization when sharing mutable state across threads. A trailing `const` provides no automatic synchronization.
 
-## Reusing the Const Overload
+## Reusing the const overload
 
 Paired accessors often need identical bounds checks, searches, or validation. Duplicating that logic creates a maintenance risk: one version may be fixed while the other retains a bug.
 
@@ -494,7 +494,7 @@ The delegation works in three steps:
 
 For an ordinary call on a non-const `Buffer`, the returned reference identifies an actual non-const element of `data_`. Restoring writable access is therefore valid.
 
-### When Is the Cast Safe?
+### When is the cast safe?
 
 The non-const overload alone is not proof that the returned object is writable. The const overload must return a reference to an underlying object that is actually non-const whenever the writable accessor is used.
 
@@ -520,7 +520,7 @@ The class definition is well-formed, but writing through the non-const overload'
 
     Having the const overload cast away the receiver's constness and invoke a mutating non-const implementation risks undefined behavior when the receiver is genuinely const. Prefer const-to-read-only lookup logic, and restore writable access only where the underlying object permits it.
 
-### A Cast-Free Alternative
+### A cast-free alternative
 
 When the shared logic can be separated from the final access, a private helper is often easier to review.
 
@@ -566,7 +566,7 @@ Output:
 
 Both overloads reuse the bounds check while allowing the compiler to enforce the correct reference type. Prefer this approach when the shared logic can be extracted cleanly. C++23 explicit object parameters offer another way to reduce overload duplication, but are outside this tutorial's baseline.
 
-## Common Pitfalls
+## Common pitfalls
 
 | Mistake | Consequence | Better approach |
 | --- | --- | --- |
@@ -577,9 +577,9 @@ Both overloads reuse the bounds check while allowing the compiler to enforce the
 | Casting away constness without checking the target | Possible undefined behavior on modification | Verify the actual target or avoid the cast |
 | Treating const as a lifetime or concurrency guarantee | Dangling references or data races | Manage lifetime and synchronization separately |
 
-## Self-Check
+## Self-check
 
-### Exercise 1: Which Overload Wins?
+### Exercise 1: Which overload wins?
 
 Predict the output.
 
@@ -608,7 +608,7 @@ int main() {
 
     The first call uses a non-const receiver. The second uses a const reference, even though both calls refer to the same underlying object.
 
-### Exercise 2: Compile or Not?
+### Exercise 2: Compile or not?
 
 Which commented statements can be uncommented independently?
 
@@ -637,7 +637,7 @@ int main() {
 
     B and D compile and execute with defined behavior for this program. B modifies the live external integer, and D modifies a `mutable` member. A and C are ill-formed because they attempt to modify ordinary subobjects through a const receiver.
 
-### Exercise 3: Fix the Interface
+### Exercise 3: Fix the interface
 
 The following runnable program allows modification through a const handle. Change the interface so that non-const handles provide writable access and const handles provide read-only access.
 
@@ -677,7 +677,7 @@ int main() {
 
     Making the pointer private is also important: otherwise callers could bypass the accessor and write through the public pointer member. The external integer remains writable through its original name.
 
-### Exercise 4: Is the Cast Safe?
+### Exercise 4: Is the cast safe?
 
 Consider this non-runnable excerpt. What happens if a caller executes `object.get() = 2;` on a non-const `Example`?
 
@@ -699,7 +699,7 @@ public:
 
     The assignment is well-formed but causes undefined behavior. The member `value_` is declared const even when the enclosing `Example` is non-const. Remove the writable overload if the member must remain immutable, or change the member's declaration if writable access is genuinely part of the design.
 
-## Takeaways and Cheat Sheet
+## Takeaways and cheat sheet
 
 - A trailing `const` restricts access through the implicit object argument.
 - Constness does not automatically propagate through pointers, references, or smart pointers.
