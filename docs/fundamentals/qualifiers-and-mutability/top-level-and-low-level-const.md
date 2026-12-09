@@ -379,7 +379,7 @@ int* const p = &x;
 | `const T*` | Pointer to const `T` |
 | `const T* const` | Const pointer to const `T` |
 | `const T&` | Reference to const `T` |
-| `const T* const*` | Pointer to (const pointer to const `T`) |
+| `const T* const*` | Pointer to const pointer to const `T` (outermost pointer mutable) |
 
 In this table, assume `T` is an unqualified, non-pointer object type.
 
