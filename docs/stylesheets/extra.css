@@ -4,15 +4,17 @@
   --md-text-font: "Inter", "Noto Sans SC";
   --md-primary-fg-color: #3157b7;
   --md-accent-fg-color: #b84265;
-  --inline-code-fg: #71304f;
-  --inline-code-bg: #f6eaf0;
+  --inline-code-fg: #1e1b4b;
+  --inline-code-bg: #eef2ff;
+  --inline-code-border: #c7d2fe;
 }
 [data-md-color-scheme="slate"] {
   --md-primary-fg-color: #263b85;
   --md-accent-fg-color: #ffb3c6;
   --md-typeset-a-color: #a9c7ff;
-  --inline-code-fg: #ffd1df;
-  --inline-code-bg: #493344;
+  --inline-code-fg: #e0e7ff;
+  --inline-code-bg: #292b50;
+  --inline-code-border: #515b91;
 }
 .md-header {
   box-shadow: none;
@@ -28,6 +30,7 @@
   background-color: var(--inline-code-bg);
   font-weight: 500;
   border-radius: 0.2em;
+  box-shadow: inset 0 0 0 1px var(--inline-code-border);
 }
 .md-typeset h1,
 .md-typeset h2 {
