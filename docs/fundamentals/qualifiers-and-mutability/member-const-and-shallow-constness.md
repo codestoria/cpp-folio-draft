@@ -46,7 +46,7 @@ Output:
 
 No cast, compiler extension, or undefined behavior is involved. The function cannot change the stored pointer, but it can change the non-const object reached through that pointer.
 
-By the end of this tutorial, you will be able to:
+## What You'll Learn
 
 - Explain what a trailing `const` means for a member function and its `this` pointer.
 - Predict which member function overload is selected for a const or non-const object.
