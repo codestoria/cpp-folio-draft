@@ -18,9 +18,9 @@ Why can you copy a `const int` into an ordinary `int`, but not a `const int*` in
 ```cpp
 // Declaration excerpt (not a standalone program).
 const int value = 42;
-int copy = value;       // OK
+int copy = value;  // OK
 const int* ptr = &value;
-// int* other = ptr;    // Compile-time error
+// int* other = ptr;  // Compile-time error
 ```
 
 Both operations copy something. The difference is what gets copied: an integer value in the first case and a pointer value in the second. Copying an integer creates an independent object; copying a pointer preserves access to the same target.
@@ -32,7 +32,7 @@ By the end of this tutorial, you will be able to:
 - Read declarations containing multiple pointer levels.
 - Recognize unsafe qualification conversions during code review.
 
-## What exactly is const?
+## What exactly is `const`?
 
 Start with two questions whenever you encounter a `const` declaration:
 
@@ -41,7 +41,7 @@ Start with two questions whenever you encounter a `const` declaration:
 
 Top-level `const` answers the first question. Low-level `const` describes qualification below the outermost level of a type, such as the type pointed to by a pointer or the type referred to by a reference.
 
-### Top-level const
+### Top-level `const`
 
 A top-level `const` qualifies the object itself. A `const int` cannot be assigned a new value, and a `const` pointer cannot be reassigned to point elsewhere.
 
@@ -54,7 +54,7 @@ int* const p = &x;
 
 Here, `n` is a const-qualified integer object. The object `p` is a const-qualified pointer to a mutable integer. Although `p` cannot be reassigned, `*p` can be modified.
 
-### Low-level const
+### Low-level `const`
 
 A pointer to `const int` provides read-only access to an integer through that pointer. The pointer itself can still be reassigned unless it also has top-level `const`.
 
@@ -269,7 +269,7 @@ const IntPtr p = &x;
 
 `p` has type `int* const`, not `const int*`. The alias represents the entire pointer type, so applying `const` qualifies that pointer.
 
-## Why multiple pointer levels need extra care
+## Why multiple pointer levels need extra care?
 
 Adding `const` is not universally safe at arbitrary pointer depths. For example, `int**` cannot implicitly convert to `const int**`.
 
