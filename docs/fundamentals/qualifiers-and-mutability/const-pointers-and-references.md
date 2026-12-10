@@ -3,7 +3,6 @@ title: "Const References and Temporary Lifetimes"
 description: "Understand const reference binding, temporary lifetime extension, and dangling references in modern C++."
 tags:
   - const
-  - pointers
   - references
 ---
 
