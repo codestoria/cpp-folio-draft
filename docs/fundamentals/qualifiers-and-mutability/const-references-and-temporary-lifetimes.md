@@ -396,4 +396,7 @@ int main() {
 
 Reference members, `new` initializers, and other contexts have additional rules. Check the initializer and its context before relying on lifetime extension.
 
-Keep two questions separate: **what object does this reference denote, and will that object still be alive when it is used?**
+Keep two questions separate:
+
+- what object does this reference denote?
+- will that object still be alive when it is used?
