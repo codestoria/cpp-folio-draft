@@ -86,6 +86,10 @@ A useful mental model is a read-only handle[^handle-model]: a handle may restric
 
 The declarations in the table describe types, not complete initialized definitions. The modification column assumes that the pointer designates a live, valid object of the appropriate type.
 
+The diagram illustrates these two independent restrictions: redirecting the pointer and writing through it.
+
+![Four pointer constness combinations: pointer reassignment and modification through the pointer](../../assets/figures/fundamentals/qualifiers-and-mutability/top-level-and-low-level-const/cpp-pointer-constness.jpg)
+
 ### Try all four forms
 
 ```cpp
