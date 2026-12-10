@@ -267,6 +267,7 @@ The outermost pointer is mutable. Both inner qualifications are low-level relati
 For declarations involving arrays, functions, and parentheses, the clockwise / spiral rule can be a useful reading aid. It is not a substitute for the declaration grammar: postfix array and function declarators bind more tightly than prefix pointer declarators unless parentheses change the grouping.
 
 ??? info "Declarator grouping examples"
+
     - `int* p[3]`: array of 3 pointers to `int` (`[3]` binds before `*`).
     - `int (*p)[3]`: pointer to an array of 3 `int`s (parentheses bind `*` first).
     - `int* f()`: function taking no parameters and returning `int*` (`()` binds before `*`).
