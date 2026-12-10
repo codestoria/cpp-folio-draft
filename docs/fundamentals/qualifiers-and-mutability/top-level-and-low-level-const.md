@@ -392,4 +392,7 @@ Keep three rules in mind during code review:
 - Check qualification conversions at every pointer level rather than assuming that adding `const` is always valid.
 
 
-[^handle-model]: **Handle mental model (for static access rules):** (1) Viewing pointers and references as "handles" is an analogy — like file descriptors or sockets in broader computing, they act as access paths rather than the target object itself. (2) In C++, `const` is a compile-time type restriction rather than a runtime permission system; access limits apply to *that access path*, while modifying an object originally defined as `const` through any path is undefined behavior. (3) Different access paths to the same underlying object (such as `int*`, `const int*`, and `int&`) can expose different write capabilities.
+[^handle-model]: **Handle mental model (for static access rules):**
+    (1) Viewing pointers and references as "handles" is an analogy — like file descriptors or sockets in broader computing, they act as access paths rather than the target object itself.
+    (2) In C++, `const` is a compile-time type restriction rather than a runtime permission system; access limits apply to *that access path*, while modifying an object originally defined as `const` through any path is undefined behavior.
+    (3) Different access paths to the same underlying object (such as `int*`, `const int*`, and `int&`) can expose different write capabilities.
