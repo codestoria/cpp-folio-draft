@@ -1,143 +1,41 @@
 ---
-title: "Const Pointers and References"
-description: "Understand pointer constness, read-only references, temporary lifetime extension, and safe parameter passing in modern C++."
+title: "Const References and Temporary Lifetimes"
+description: "Understand const reference binding, temporary lifetime extension, and dangling references in modern C++."
 tags:
   - const
   - pointers
   - references
 ---
 
-# Const Pointers and References
+# Const References and Temporary Lifetimes
 
 !!! info "Before you begin"
 
     - **Standard baseline:** C++17 / C++20
     - **Prerequisites:** Basic pointer and reference syntax, top-level and low-level `const`, and the distinction between lvalues and rvalues.
 
-Consider these two declarations (a non-runnable excerpt):
+A `const` reference can bind to an existing object or to a temporary. The declarations may look similar, but the reference's validity depends on which object it denotes and how long that object lives.
 
 ```cpp
+// Declaration excerpt.
 int value = 10;
-const int* reader = &value;
-int* const fixed = &value;
+const int& existing = value;
+const int& temporary = value + 1;
 ```
 
-You can redirect `reader` but cannot write through it. You can write through `fixed` but cannot redirect it. Both point to the same object, yet they enforce different restrictions.
-
-The key is to distinguish **changing an access path** from **changing the object reached through that path**.
+`existing` aliases `value`; `temporary` refers to a separate temporary `int` initialized with the result of the addition. This lesson follows those objects and their lifetimes.
 
 ## What you'll learn
 
-- Read all four single-level pointer constness combinations.
-- Explain what `const T&` permits and what it does not guarantee.
-- Identify when binding a reference extends a temporary object's lifetime.
-- Understand why `T& const` is invalid and why `const T&&` is useful in deleted overloads.
-- Choose safe, practical parameter and return types.
+- Distinguish binding to an existing object from binding to a converted or expression temporary.
+- Identify when reference binding extends a temporary object's lifetime.
+- Explain why lifetime extension does not pass through a function call.
+- Read const-qualified reference types and recognize a deleted rvalue overload.
+- Avoid dangling references when borrowing objects.
 
-## Pointer constness
+## Recall: const access paths
 
-### Two independent restrictions
-
-A pointer is an object that stores a pointer value. Its own constness and the constness of its pointed-to type are independent.
-
-Think of a pointer as an adjustable route to an object: one restriction locks the route, while another prohibits writing through it. The analogy stops at access permissions: `const` is a type-system restriction, not a runtime lock, a synchronization mechanism, or a guarantee that the underlying memory never changes.
-
-| Declaration | Redirect pointer? | Modify pointee through pointer? |
-| --- | --- | --- |
-| `T* p` | Yes | Yes |
-| `const T* p` | Yes | No |
-| `T* const p` | No | Yes |
-| `const T* const p` | No | No |
-
-The table assumes a non-const scalar `T`, a valid pointer, and a live pointee. Class types may have additional restrictions or `mutable` members.
-
-`const T*` and `T const*` are equivalent. Both declare a pointer to const-qualified `T`.
-
-![C++ Pointer Constness: Mutability & Access Paths](../../assets/figures/fundamentals/qualifiers-and-mutability/const-pointers-and-references/cpp-pointer-constness.jpg)
-
-### Read the declaration from the name
-
-For these single-level declarations, start at `p` and read toward the base type:
-
-- `const int* p`: `p` is a pointer to `const int`.
-- `int* const p`: `p` is a const pointer to `int`.
-- `const int* const p`: `p` is a const pointer to `const int`.
-
-The `const` qualifying the pointer itself is top-level `const`. The `const` qualifying its pointed-to type is low-level `const` relative to the pointer.
-
-### All four combinations in action
-
-```cpp
-#include <iostream>
-
-int main() {
-    int x = 10;
-    int y = 20;
-
-    int* p = &x;
-    const int* reader = &x;
-    int* const fixed = &x;
-    const int* const fixed_reader = &x;
-
-    p = &y;
-    *p = 25;
-
-    reader = &y;
-    // *reader = 30;  // Ill-formed: read-only access.
-
-    *fixed = 15;
-    // fixed = &y;  // Ill-formed: const pointer.
-
-    // fixed_reader = &y;   // Ill-formed.
-    // *fixed_reader = 30;  // Ill-formed.
-
-    std::cout << *p << '\n';
-    std::cout << *reader << '\n';
-    std::cout << *fixed << '\n';
-    std::cout << *fixed_reader << '\n';
-}
-```
-
-Output:
-
-```text
-25
-25
-15
-15
-```
-
-Notice that `fixed_reader` observes the change made through `fixed`. A pointer to const does not necessarily point to an object originally declared const.
-
-!!! tip "Constness belongs to the access path"
-
-    A `const int*` can point to either an `int` or a `const int`. It prevents modification through that pointer, but another valid, writable access path may still modify a non-const object.
-
-### Qualification conversions
-
-The following complete program demonstrates an implicit conversion that adds constness to the pointed-to type:
-
-```cpp
-int main() {
-    int value = 42;
-    int* writable = &value;
-    const int* readable = writable;
-
-    // int* invalid = readable;  // Ill-formed: discards const.
-
-    int* const fixed = writable;
-    int* copy = fixed;  // OK: copies the pointer value.
-    *copy = 50;
-
-    return *readable == 50 ? 0 : 1;
-}
-```
-
-Adding pointee constness is permitted here because it restricts access. Removing it implicitly is not permitted, even when the original object happens to be non-const.
-
-Copying `fixed` into `copy` is different: the new pointer is a separate object, so the source pointer's top-level `const` does not make the destination const.
-
-Multi-level pointers have additional qualification-conversion rules. Do not generalize `T*` to `const T*` into a rule that permits `T**` to `const T**`.
+The preceding lesson, [Top-Level and Low-Level `const`](top-level-and-low-level-const.md), explains pointer forms, qualification conversions, and basic reference binding. A `const` access path restricts modification through that path; it does not guarantee that a mutable object cannot change through another path. It also does not ensure that the object stays alive.
 
 ## Const lvalue references
 
@@ -387,75 +285,16 @@ Ada Lovelace
 
 ## Engineering guidelines
 
-### Choose parameter types by intent
+### Borrow only while the object is alive
 
-| Parameter type | Typical intent |
-| --- | --- |
-| `T value` | Work with an independent value; often best for small scalar types |
-| `const T& value` | Borrow a potentially expensive-to-copy object for read-only access |
-| `T& value` | Borrow a required object for modification |
-| `const T* value` | Borrow a potentially absent object for read-only access |
-| `T* value` | Borrow a potentially absent object for modification |
+A `const T&` parameter is useful for read-only access to an existing object without copying it. A temporary passed as an argument remains alive through the full-expression containing the call, so the function can use it during that call. The function must not retain a reference beyond the object's lifetime.
 
-For pointers, whether `nullptr` is permitted depends on the API contract. A reference normally expresses a required object, but neither a pointer nor a reference guarantees that the caller has kept the object alive.
-
-```cpp
-#include <iostream>
-#include <string>
-
-void print_count(int count) {
-    std::cout << count << '\n';
-}
-
-void print_name(const std::string& name) {
-    std::cout << name << '\n';
-}
-
-int main() {
-    print_count(42);
-    print_name("Ada");
-}
-```
-
-Passing an `int` by value is usually inexpensive. Passing an existing `std::string` by const reference avoids copying it, although a call with a string literal can still construct a temporary `std::string`.
-
-If the function needs to own or retain a value beyond the call, consider taking or storing it by value instead of retaining a borrowed reference. For string-like read-only input, `std::string_view` may also be appropriate, subject to its own lifetime constraints.
-
-### Never return a reference to a local object
-
-This complete program contains a broken function for inspection. It does not call that function and is safe to run as written; compilers may warn about the return statement.
-
-```cpp
-#include <iostream>
-#include <string>
-
-const std::string& broken() {
-    std::string result = "report";
-    return result;
-}
-
-std::string make_report() {
-    std::string result = "report";
-    return result;
-}
-
-int main() {
-    std::string report = make_report();
-    std::cout << report << '\n';
-}
-```
-
-!!! warning "A local object cannot outlive its function"
-
-    The local object in `broken` is destroyed when the function exits. Using the returned reference to access that destroyed object would be UB. Adding `const` cannot keep the object alive.
-
-Returning by value expresses ownership correctly. Named return value optimization (NRVO) may eliminate the copy or move in `make_report`; if NRVO is not performed, the eligible local string can be moved.
+For example, a local object is destroyed when its function exits; returning a reference to it leaves a dangling reference. Return an owned value when the caller needs an independent result. See [Const in Function Parameters and Return Types](const-in-functions-and-returns.md) for parameter and return type design.
 
 ## Common pitfalls
 
 | Mistake | Consequence | Better approach |
 | --- | --- | --- |
-| Confusing `const T*` with `T* const` | Wrong write or reseating permissions | Identify which type is const-qualified |
 | Assuming `const T&` creates a snapshot | Changes through another alias remain visible | Copy by value when a snapshot is required |
 | Assuming every const reference extends lifetime | Dangling references and possible UB | Trace the initializer and original object's lifetime |
 | Returning a reference to a local object | Dangling reference | Return by value |
@@ -465,26 +304,24 @@ Constness is also not automatically deep or transitive through pointer members, 
 
 ## Self-check
 
-### Exercise 1: Which statements compile?
-
-This is an intentionally non-runnable excerpt. Evaluate each numbered statement independently.
+### Exercise 1: What does each reference bind to?
 
 ```cpp
-int x = 1;
-int y = 2;
-const int* p = &x;
-int* const q = &x;
-
-p = &y;            // 1
-*p = 3;            // 2
-*q = 4;            // 3
-q = &y;            // 4
-const int* r = q;  // 5
+// Exercise excerpt.
+int x = 7;
+double price = 3.5;
+const int& a = x;
+const int& b = x + 1;
+const int& c = price;
+x = 10;
+price = 8.5;
 ```
+
+Which references alias an existing variable, and what values do they observe after the assignments?
 
 ??? note "Solution"
 
-    Statements 1, 3, and 5 compile. Statement 2 attempts to modify an `int` through a pointer to const. Statement 4 attempts to reseat a const pointer. Both are ill-formed.
+    `a` aliases `x` and observes `10`. `b` binds to a temporary `int` containing `8`; `c` binds to a temporary `int` containing `3`, produced by converting `price`. Both temporaries live as long as their respective local references. Changing `x` or `price` later does not change those temporary values.
 
 ### Exercise 2: Predict the output
 
@@ -550,22 +387,14 @@ int main() {
 
 ## Quick reference
 
-| Syntax | Meaning |
-| --- | --- |
-| `T*` | Reseatable pointer to non-const `T` |
-| `const T*` / `T const*` | Reseatable pointer to const `T` |
-| `T* const` | Non-reseatable pointer to non-const `T` |
-| `const T* const` | Non-reseatable pointer to const `T` |
-| `T&` | Lvalue reference to non-const `T` |
-| `const T&` | Lvalue reference to const `T` |
-| `T&&` | Rvalue reference for a fixed non-reference `T` |
-| `const T&&` | Rvalue reference to const `T` |
-| `T& const` | Ill-formed direct declaration |
+| Initialization or use | Object referred to | Lifetime boundary |
+| --- | --- | --- |
+| `const T& r = object;` | Existing compatible object | Determined by `object`; the reference does not extend it |
+| `const T& r = T{};` (local variable) | Materialized temporary | Until `r` reaches the end of its lifetime |
+| `const int& r = double_value;` (local variable) | Temporary `int` created by conversion | Until `r` reaches the end of its lifetime |
+| `consume(T{})` (reference parameter) | Temporary passed to the function | End of the full-expression containing the call |
+| Reference returned from a call | Object denoted by the returned reference | Its existing lifetime is not extended again |
 
-Keep three questions separate during code review:
+Reference members, `new` initializers, and other contexts have additional rules. Check the initializer and its context before relying on lifetime extension.
 
-- Can this access path be redirected?
-- Can it modify the target?
-- Will the target remain alive long enough?
-
-The first two are largely type-system questions; the third requires lifetime reasoning.
+Keep two questions separate: **what object does this reference denote, and will that object still be alive when it is used?**

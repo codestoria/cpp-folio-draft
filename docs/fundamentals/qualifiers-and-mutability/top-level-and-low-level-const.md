@@ -226,6 +226,8 @@ Expected output:
 
 Binding a reference does not copy the target. A mutable lvalue reference of type `int&` cannot bind to a `const int` object. A `const int&` can bind to either a mutable or const integer.
 
+For which object a reference binds to, including temporary objects, and how long that object remains alive, continue with [Const References and Temporary Lifetimes](const-pointers-and-references.md).
+
 ## Reading complex declarations
 
 ### East const and west const
