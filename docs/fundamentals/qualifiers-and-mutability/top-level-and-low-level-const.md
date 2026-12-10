@@ -258,7 +258,6 @@ Working outward from `p` (from right to left):
 
 The outermost pointer is mutable. Both inner qualifications are low-level relative to `p`.
 
-
 For declarations involving arrays, functions, and parentheses, the clockwise / spiral rule can be a useful reading aid. It is not a substitute for the declaration grammar: postfix array and function declarators bind more tightly than prefix pointer declarators unless parentheses change the grouping.
 
 ??? info "Declarator grouping examples"
@@ -266,9 +265,6 @@ For declarations involving arrays, functions, and parentheses, the clockwise / s
     - `int (*p)[3]`: pointer to an array of 3 `int`s (parentheses bind `*` first).
     - `int* f()`: function taking no parameters and returning `int*` (`()` binds before `*`).
     - `int (*f)()`: pointer to a function taking no parameters and returning `int`.
-
-
-
 
 ### Type aliases can hide pointer levels
 
