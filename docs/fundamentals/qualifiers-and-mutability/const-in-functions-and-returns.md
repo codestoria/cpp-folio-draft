@@ -98,6 +98,8 @@ The same rule applies to `T*` and `T* const`. Making the local pointer non-reass
 
 Unlike top-level parameter constness, the constness of a pointee or referred-to object remains part of the parameter type. This permits separate mutable and read-only overloads.
 
+![Top-level vs. low-level const in C++ function parameters and overload resolution](images/const-param-overload-resolution.png)
+
 ```cpp
 #include <iostream>
 
@@ -164,6 +166,8 @@ A conventional move constructor accepts `T&&`, and a conventional move assignmen
 `std::move` does not remove `const`. It casts its argument to an rvalue reference type, preserving cv-qualification. A `const T` object therefore becomes `const T&&` when passed to `std::move`.
 
 A copy operation accepting `const T&` may remain viable. If no suitable copy or other overload exists, the operation may fail to compile instead.
+
+![Returning const T by value inhibits move semantics and falls back to copy](images/const-return-value-blocks-move.png)
 
 ### A reproducible copy and move experiment
 
@@ -345,6 +349,8 @@ Member function cv- and ref-qualification deserves its own treatment; here it se
 As discussed in [Const References and Temporary Lifetimes](const-references-and-temporary-lifetimes.md), returning a reference does not extend the referent's lifetime.
 
 For a function returning `const T&` or `const T*`, document which object owns the result and which operations invalidate it. For example, destroying the owner or reallocating a container can invalidate a previously returned handle. `const` restricts access through the handle; it does not keep the object alive.
+
+![Returning const T& grants read-only borrowed access without extending object lifetime](images/const-ref-return-lifetime-safety.png)
 
 ### Choosing a return type
 
