@@ -27,24 +27,16 @@ These puzzles share a theme: where you place `const` determines which operations
 
 Focus on parameter rules and lifetime safety first. The finer details of copy elision become especially useful when reviewing resource-owning classes and performance-sensitive APIs.
 
-## The mental model: local restrictions vs. interface contracts
+## Recall: const at the function boundary
 
-Think of a by-value parameter as a local working copy. Marking that copy `const` is a restriction on the implementation, not a new way for callers to invoke the function. In contrast, a pointer or reference to `const` restricts access to an object through that handle.
+The earlier lessons distinguish [top-level and low-level `const`](top-level-and-low-level-const.md) and explain [reference binding and temporary lifetimes](const-references-and-temporary-lifetimes.md).
 
-The working-copy analogy has limits: a parameter may be initialized by moving or directly constructing an object rather than copying it. Copying a pointer also does not copy its pointee. These are compile-time type and access rules, not runtime memory protection.
+This lesson applies those distinctions to functions:
 
-| Parameter declaration | What the function cannot modify through this name | Affects function parameter type? |
-| --- | --- | --- |
-| `T value` | No additional restriction | Baseline |
-| `const T value` | The local parameter object | No |
-| `T* p` | No additional restriction | Baseline |
-| `T* const p` | The local pointer value | No |
-| `const T* p` | The pointee through `p` | Yes |
-| `const T* const p` | Both the pointer and the pointee through it | Only pointee constness |
-| `T& r` | No additional restriction | Baseline |
-| `const T& r` | The referred-to object through `r` | Yes |
+- Top-level `const` on a by-value parameter restricts the local parameter object.
+- Pointee or referred-to `const` remains part of the parameter type and can affect overload resolution.
 
-The table assumes an ordinary non-`const` object type `T`. A read-only access path does not imply that the underlying object is immutable; other valid aliases may still modify it. Class features such as `mutable` also permit certain changes through const-qualified access.
+A by-value parameter is a separate object, though it may be copied, moved, or constructed directly. A pointer parameter does not copy its pointee.
 
 ## Top-level const in function parameters
 
@@ -348,31 +340,11 @@ The leading `const` qualifies the returned access path. The trailing `const` qua
 
 Member function cv- and ref-qualification deserves its own treatment; here it serves to make the lifetime contract explicit.
 
-### Const does not extend the owner's lifetime
+### Document the lifetime of a borrowed result
 
-Consider this intentionally unsafe, non-runnable excerpt:
+As discussed in [Const References and Temporary Lifetimes](const-references-and-temporary-lifetimes.md), returning a reference does not extend the referent's lifetime.
 
-```cpp
-#include <string>
-
-const std::string& bad_name() {
-    std::string local = "Ada";
-    return local;
-}
-
-const int* bad_pointer() {
-    int local = 42;
-    return &local;
-}
-```
-
-Both functions return handles to objects whose lifetimes end when the functions return. Compilers may diagnose these mistakes, but constness does not make the returned handles safe. Accessing the destroyed objects through those handles is undefined behavior.
-
-Binding a caller-side reference to the result of `bad_name()` does not extend the local object's lifetime. Lifetime extension is not transitive through a function returning a reference.
-
-!!! danger "Read-only is not lifetime-safe"
-
-    A borrowed handle must not outlive its referent. Destruction of the owner, container reallocation, or other invalidating operations can make a const reference or pointer unusable. Document invalidation rules alongside read-only access guarantees.
+For a function returning `const T&` or `const T*`, document which object owns the result and which operations invalidate it. For example, destroying the owner or reallocating a container can invalidate a previously returned handle. `const` restricts access through the handle; it does not keep the object alive.
 
 ### Choosing a return type
 
@@ -390,7 +362,6 @@ Raw pointers do not encode ownership by themselves. For a borrowing API, documen
 ## Common pitfalls and code review guidelines
 
 - Do not attempt to overload functions using only top-level parameter constness.
-- Do not confuse `T* const` with `const T*`: the former restricts pointer reassignment, while the latter restricts pointee access.
 - Do not add `const` to a by-value return type to protect the caller's future object. The caller controls the destination object's constness.
 - Avoid const-qualified local values when you intend to move from them. `std::move` preserves constness.
 - Do not use `return std::move(local);` as a routine optimization. For an eligible named local, `return local;` permits NRVO and implicit move; the explicit cast can prevent NRVO under the stated standards.
@@ -480,34 +451,13 @@ int main() {
     }
     ```
 
-### Exercise 4: Fix the dangling reference
+### Exercise 4: Choose a return type
 
-This non-runnable excerpt has a lifetime bug:
-
-```cpp
-#include <string>
-
-const std::string& greeting() {
-    return std::string{"Hello"};
-}
-```
+A function computes a new report. Another function exposes an existing report owned by a long-lived object. Which return type would you choose for each, and what lifetime contract should the second function document?
 
 ??? note "Solution"
 
-    Under C++17 and C++20, the temporary in the return statement is destroyed at the end of the return expression. Returning a const reference does not extend its lifetime into the caller. Return an independent value instead:
-
-    ```cpp
-    #include <iostream>
-    #include <string>
-
-    std::string greeting() {
-        return std::string{"Hello"};
-    }
-
-    int main() {
-        std::cout << greeting() << '\n';
-    }
-    ```
+    Return `std::string` for the newly computed report so the caller receives an independent value. A read-only accessor may return `const std::string&` for the existing report, provided the owner and report remain alive throughout its use. Document which operations can invalidate the reference.
 
 ## Quick reference
 
