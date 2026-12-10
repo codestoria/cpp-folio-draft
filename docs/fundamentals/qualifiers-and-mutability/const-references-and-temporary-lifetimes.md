@@ -34,7 +34,7 @@ const int& temporary = value + 1;
 
 ## Recall: const access paths
 
-The preceding lesson, [Top-Level and Low-Level `const`](top-level-and-low-level-const.md), explains pointer forms, qualification conversions, and basic reference binding. A `const` access path restricts modification through that path; it does not guarantee that a mutable object cannot change through another path. It also does not ensure that the object stays alive.
+An earlier article, [Top-Level and Low-Level `const`](top-level-and-low-level-const.md), explains pointer forms, qualification conversions, and basic reference binding. A `const` access path restricts modification through that path; it does not guarantee that a mutable object cannot change through another path. It also does not ensure that the object stays alive.
 
 ## Const lvalue references
 
