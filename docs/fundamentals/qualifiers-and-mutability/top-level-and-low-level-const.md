@@ -258,7 +258,9 @@ Working outward from `p` (from right to left):
 
 The outermost pointer is mutable. Both inner qualifications are low-level relative to `p`.
 
-For declarations involving arrays, functions, and parentheses, the clockwise/spiral rule can be a useful reading aid. It is not a substitute for the declaration grammar: postfix array and function declarators bind more tightly than prefix pointer declarators unless parentheses change the grouping.
+For declarations involving arrays, functions, and parentheses, the clockwise/spiral rule can be a useful reading aid. It is not a substitute for the declaration grammar: postfix array and function declarators bind more tightly than prefix pointer declarators unless parentheses change the grouping.[^declarator-grouping]
+
+[^declarator-grouping]: The clockwise/spiral rule is a mnemonic rather than a formal grammar rule, and it can break down on complex declarators (such as cv-qualifiers, array size expressions, references, pointers to members, or nested parameter lists). In the C++ declarator grammar, postfix array (`[]`) and function (`()`) declarators bind before prefix pointer (`*`) declarators unless grouped with parentheses `()`. For example, `int* p[3]` declares an array of 3 pointers to `int` (`[3]` binds before `*`), whereas `int (*p)[3]` declares a pointer to an array of 3 `int`s. Similarly, `int* f()` declares a function returning `int*`, whereas `int (*f)()` declares a pointer to a function returning `int`.
 
 ### Type aliases can hide pointer levels
 
