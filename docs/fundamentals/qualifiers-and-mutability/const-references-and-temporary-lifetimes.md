@@ -399,4 +399,4 @@ Reference members, `new` initializers, and other contexts have additional rules.
 Keep two questions separate:
 
 - what object does this reference denote?
-- will that object still be alive when it is used?
+- Will that object still be alive when it is used?
