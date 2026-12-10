@@ -69,7 +69,7 @@ const int& r = x;
 
 Neither `*p` nor `r` permits ordinary modification of the integer. However, `x` remains mutable and can be modified directly.
 
-A useful mental model is a read-only handle: a handle may restrict what you can do to a target without making the target immutable everywhere. The analogy stops at compile-time type checking. C++ does not implement `const` as a runtime permission system, and it does not guarantee that a target will remain unchanged through other access paths.
+A useful mental model is a read-only handle[^handle-model]: a handle may restrict what you can do to a target without making the target immutable everywhere. The analogy stops at compile-time type checking. C++ does not implement `const` as a runtime permission system, and it does not guarantee that a target will remain unchanged through other access paths.
 
 !!! note "References are not objects"
 
@@ -390,3 +390,6 @@ Keep three rules in mind during code review:
 - Identify which type level each `const` qualifies.
 - Distinguish copying an object from preserving access to another object.
 - Check qualification conversions at every pointer level rather than assuming that adding `const` is always valid.
+
+
+[^handle-model]: **Core traits of a handle in computing:** (1) A handle is not the underlying object itself—it is an indirection; pointers, references, file descriptors, and socket handles all act as handles. (2) Permissions attach to the handle rather than the underlying resource. (3) Different handles to the same underlying target can carry completely different permissions (as seen in the code examples where `x` is accessed via `int*`, `const int*`, and `int&` with different write capabilities).
