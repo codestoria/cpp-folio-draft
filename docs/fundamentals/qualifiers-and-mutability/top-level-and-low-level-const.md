@@ -34,7 +34,7 @@ Both operations copy something. The difference is what gets copied: an integer v
 
 ## What exactly is `const`?
 
-![C++ Top-Level vs. Low-Level const: The Anatomy of Access Restrictions](../../assets/figures/fundamentals/qualifiers-and-mutability/top-level-vs-low-level-const.jpeg)
+![C++ Top-Level vs. Low-Level const: Where does the const restriction apply?](../../assets/figures/fundamentals/qualifiers-and-mutability/top-level-vs-low-level-const.jpeg)
 
 Start with two questions whenever you encounter a `const` declaration:
 
@@ -275,8 +275,6 @@ const IntPtr p = &x;
 
 Adding `const` is not universally safe at arbitrary pointer depths. For example, `int**` cannot implicitly convert to `const int**`.
 
-![Why C++ Prohibits Implicit int** to const int** Conversion (Backdoor Vulnerability vs. Safe Solution)](../../assets/figures/fundamentals/qualifiers-and-mutability/implicit-double-pointer-const-conversion-safety.jpeg)
-
 ```cpp
 #include <iostream>
 
@@ -298,9 +296,9 @@ Expected output:
 10
 ```
 
-If the rejected conversion were allowed, code could store the address of a genuinely const integer into `p` through the converted pointer. The original `int*` would then appear to provide writable access to that const object.
+If `const int** unsafe = pp;` were allowed, `unsafe` and `pp` would both point to `p`. Assigning the address of a `const int` object `c` to `*unsafe` (`*unsafe = &c;`) would update `p` to point to `c`. Because `p` has type `int*`, writing `*p = 99;` would then attempt to modify a const object, resulting in undefined behavior.
 
-The accepted conversion adds `const` to the intermediate pointer as well, preventing that reassignment through `safe`. This is an example of C++ qualification conversion rules, not an exception to const correctness.
+Adding `const` to the intermediate pointer (`const int* const* safe = pp;`) closes this loophole: `*safe` is itself a const pointer, so reassigning it through `safe` is rejected at compile time. This follows C++ qualification conversion rules, which require `const` at each intermediate pointer level between the outermost pointer and the newly qualified type.
 
 ## Common pitfalls and engineering habits
 
