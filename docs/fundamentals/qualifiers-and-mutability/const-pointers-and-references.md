@@ -3,6 +3,7 @@ title: "Const Pointers and References"
 description: "Understand pointer constness, read-only references, temporary lifetime extension, and safe parameter passing in modern C++."
 tags:
   - const
+  - pointers
   - references
 ---
 
