@@ -29,9 +29,9 @@ Focus on parameter rules and lifetime safety first. The finer details of copy el
 
 ## Recall: const at the function boundary
 
-The earlier lessons distinguish [top-level and low-level `const`](top-level-and-low-level-const.md) and explain [reference binding and temporary lifetimes](const-references-and-temporary-lifetimes.md).
+The earlier articles distinguish [top-level and low-level `const`](top-level-and-low-level-const.md) and explain [reference binding and temporary lifetimes](const-references-and-temporary-lifetimes.md).
 
-This lesson applies those distinctions to functions:
+This tutorial applies those distinctions to functions:
 
 - Top-level `const` on a by-value parameter restricts the local parameter object.
 - Pointee or referred-to `const` remains part of the parameter type and can affect overload resolution.
