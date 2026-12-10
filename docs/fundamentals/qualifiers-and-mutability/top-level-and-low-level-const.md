@@ -34,7 +34,7 @@ Both operations copy something. The difference is what gets copied: an integer v
 
 ## What exactly is `const`?
 
-![C++ Top-Level vs. Low-Level const: Where does the const restriction apply?](../../assets/figures/fundamentals/qualifiers-and-mutability/top-level-and-low-level-const/top-level-vs-low-level-const.jpg)
+![C++ Top-Level vs. Low-Level const: Where does the const restriction apply?](../../assets/figures/fundamentals/qualifiers-and-mutability/top-level-and-low-level-const/cpp-top-level-vs-low-level-const.jpg)
 
 Start with two questions whenever you encounter a `const` declaration:
 
