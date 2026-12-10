@@ -21,22 +21,4 @@
 
 
 
-
-### excerpt
-> 英 /ˈeksɜːpt/  美 /ˈeksɜːrpt/
-> n. 摘录；节选；片段  v. 摘录；引用
-- ✅ 特点：从文章、书籍、录音里摘取的一小段
-- an excerpt from the novel 小说节选
-- excerpt from speech 演讲片段
-- excerpt a paragraph 摘录一个段落
-
-
-### preserve
-> 英 /prɪˈzɜːv/  美 /prɪˈzɜːrv/
-> v. 保护；保存；维护；腌制  n. 保护区；腌制品
-- ✅ 特点：维持原状、防止损坏或变质
-- preserve cultural heritage 保护文化遗产
-- preserve food 保存/腌制食物
-- nature preserve 自然保护区
-
 bandwidth

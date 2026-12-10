@@ -34,6 +34,8 @@ Both operations copy something. The difference is what gets copied: an integer v
 
 ## What exactly is `const`?
 
+![C++ Top-Level vs. Low-Level const: The Anatomy of Access Restrictions](../../assets/figures/fundamentals/qualifiers-and-mutability/top-level-vs-low-level-const.jpeg)
+
 Start with two questions whenever you encounter a `const` declaration:
 
 1. Can I modify the declared object itself?
@@ -272,6 +274,8 @@ const IntPtr p = &x;
 ## Why multiple pointer levels need extra care?
 
 Adding `const` is not universally safe at arbitrary pointer depths. For example, `int**` cannot implicitly convert to `const int**`.
+
+![Why C++ Prohibits Implicit int** to const int** Conversion (Backdoor Vulnerability vs. Safe Solution)](../../assets/figures/fundamentals/qualifiers-and-mutability/implicit-double-pointer-const-conversion-safety.jpeg)
 
 ```cpp
 #include <iostream>
