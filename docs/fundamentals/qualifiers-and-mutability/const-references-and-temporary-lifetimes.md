@@ -42,7 +42,7 @@ An earlier article, [Top-Level and Low-Level `const`](top-level-and-low-level-co
 
 A reference is an entity that aliases an object or function; it is not itself an object. Once initialized, it cannot be reseated.
 
-`const T&` declares an lvalue reference to const-qualified `T`. For an ordinary scalar, it provides read-only access to the referenced object.
+Intuitively, think of `const T&` as a non-reseatable read-only alias label attached to a target rather than a separate pointer object with its own address or target-swapping slot. Under the hood, `const T&` declares an lvalue reference to const-qualified `T` with low-level constness: it restricts modification through that reference path, not by creating a snapshot or locking the underlying object everywhere. For an ordinary scalar, it provides read-only access to the referenced object.
 
 ```cpp
 #include <iostream>
@@ -112,7 +112,7 @@ Output:
 100 20 42 11 9
 ```
 
-`a` aliases `x`. In contrast, `e` binds to a temporary `int` produced by converting `price`; it does not alias the `double` object. Changing `price` therefore has no effect on `e`.
+`a` aliases `x`. In contrast, `e` binds to a temporary `int` produced by converting `price`; it does not alias the `double` object. Because `e` is a local const lvalue reference directly bound to this converted temporary, the temporary's lifetime extends with `e`, and changing `price` therefore has no effect on `e`.
 
 Implicit conversions must be valid, and not every possible type can bind to every `const T&`.
 
