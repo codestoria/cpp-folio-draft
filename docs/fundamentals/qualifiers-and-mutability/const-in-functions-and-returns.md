@@ -98,7 +98,7 @@ The same rule applies to `T*` and `T* const`. Making the local pointer non-reass
 
 Unlike top-level parameter constness, the constness of a pointee or referred-to object remains part of the parameter type. This permits separate mutable and read-only overloads.
 
-![Top-level vs. low-level const in C++ function parameters and overload resolution](images/const-param-overload-resolution.png)
+![Top-level vs. low-level const in C++ function parameters and overload resolution](../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-param-overload-resolution.jpg)
 
 ```cpp
 #include <iostream>
@@ -167,7 +167,7 @@ A conventional move constructor accepts `T&&`, and a conventional move assignmen
 
 A copy operation accepting `const T&` may remain viable. If no suitable copy or other overload exists, the operation may fail to compile instead.
 
-![Returning const T by value inhibits move semantics and falls back to copy](images/const-return-value-blocks-move.png)
+![Returning const T by value inhibits move semantics and falls back to copy](../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-return-value-blocks-move.jpg)
 
 ### A reproducible copy and move experiment
 
@@ -350,7 +350,7 @@ As discussed in [Const References and Temporary Lifetimes](const-references-and-
 
 For a function returning `const T&` or `const T*`, document which object owns the result and which operations invalidate it. For example, destroying the owner or reallocating a container can invalidate a previously returned handle. `const` restricts access through the handle; it does not keep the object alive.
 
-![Returning const T& grants read-only borrowed access without extending object lifetime](images/const-ref-return-lifetime-safety.png)
+![Returning const T& grants read-only borrowed access without extending object lifetime](../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-ref-return-lifetime-safety.jpg)
 
 ### Choosing a return type
 
