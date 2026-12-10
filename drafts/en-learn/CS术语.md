@@ -39,3 +39,4 @@
 - preserve food 保存/腌制食物
 - nature preserve 自然保护区
 
+bandwidth
