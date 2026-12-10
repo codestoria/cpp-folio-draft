@@ -296,9 +296,9 @@ Expected output:
 10
 ```
 
-If `const int** unsafe = pp;` were allowed, `unsafe` and `pp` would both point to `p`. Assigning the address of a `const int` object `c` to `*unsafe` (`*unsafe = &c;`) would update `p` to point to `c`. Because `p` has type `int*`, writing `*p = 99;` would then attempt to modify a const object, resulting in undefined behavior.
+If `const int** unsafe = pp;` were allowed, `unsafe` and `pp` would both point to `p`. Given a `const int` object `c`, assigning its address to `*unsafe` (`*unsafe = &c;`) would update `p` to point to `c`. Because `p` still has type `int*`, writing `*p = 99;` would then attempt to modify a const object through a non-const access path, resulting in undefined behavior.
 
-Adding `const` to the intermediate pointer (`const int* const* safe = pp;`) closes this loophole: `*safe` is itself a const pointer, so reassigning it through `safe` is rejected at compile time. This follows C++ qualification conversion rules, which require `const` at each intermediate pointer level between the outermost pointer and the newly qualified type.
+Adding `const` to the intermediate pointer (`const int* const* safe = pp;`) closes this loophole: `*safe` cannot be assigned to, so reassigning the intermediate pointer through `safe` is rejected at compile time. This follows C++ qualification conversion rules, which require `const` at each intermediate pointer level between the outermost pointer and the newly qualified type.
 
 ## Common pitfalls and engineering habits
 
