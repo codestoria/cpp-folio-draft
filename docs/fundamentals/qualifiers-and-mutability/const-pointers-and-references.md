@@ -52,6 +52,8 @@ The table assumes a non-const scalar `T`, a valid pointer, and a live pointee. C
 
 `const T*` and `T const*` are equivalent. Both declare a pointer to const-qualified `T`.
 
+![C++ Pointer Constness: Mutability & Access Paths](../../assets/figures/fundamentals/qualifiers-and-mutability/const-pointers-and-references/cpp-pointer-constness.jpg)
+
 ### Read the declaration from the name
 
 For these single-level declarations, start at `p` and read toward the base type:
@@ -182,6 +184,8 @@ For the ordinary `int` examples below, a const lvalue reference accepts more ini
 | Prvalue expression `x + 1` | No | Yes |
 | `double` lvalue requiring conversion | No | Yes, through a converted temporary |
 
+![C++ Reference Binding: T& vs const T& Rules](../../assets/figures/fundamentals/qualifiers-and-mutability/const-pointers-and-references/cpp-reference-binding.jpg)
+
 ```cpp
 #include <iostream>
 
@@ -257,6 +261,8 @@ after block
 ```
 
 The temporary survives the declaration's semicolon and remains alive until the block ends. This example demonstrates object lifetime, not a guarantee about stack placement or storage allocation.
+
+![C++ Temporary Lifetime Extension vs Dangling Reference](../../assets/figures/fundamentals/qualifiers-and-mutability/const-pointers-and-references/cpp-temporary-lifetime.jpg)
 
 ### Lifetime extension is not transitive
 
