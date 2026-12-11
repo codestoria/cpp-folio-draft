@@ -77,6 +77,18 @@ Output:
 
 The declaration and definition match. The caller's `number` is unaffected because `value` is a separate parameter object.
 
+The reverse is also valid: a declaration can include top-level `const` while the definition omits it. This non-runnable excerpt illustrates the difference:
+
+```cpp
+void transform(const int value);  // Function type is still void(int).
+
+void transform(int value) {
+    ++value;  // Well-formed: the local parameter object is non-const.
+}
+```
+
+The declaration and definition match because both describe the function type `void(int)`. The definition determines whether its local parameter object is `const`, so `value` can be modified here. The caller's argument remains unaffected because `value` is a separate parameter object.
+
 ### Why can't top-level const create an overload?
 
 This is an intentionally ill-formed, non-runnable excerpt:
