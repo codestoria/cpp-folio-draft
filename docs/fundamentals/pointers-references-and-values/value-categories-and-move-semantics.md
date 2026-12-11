@@ -9,11 +9,14 @@ tags:
 
 # Value Categories and Move Semantics
 
-**Standard baseline:** C++17, with C++20-compatible examples.
+!!! info "Before you begin"
+
+    - **Standard baseline:** C++17, with C++20-compatible examples.
+    - **Prerequisites:** C++ expressions, references, object lifetime, constructors, and assignment operators.
 
 A named variable can have type `Widget&&` and still be an **lvalue**. Calling `std::move` on another variable can produce **no move at all**. Both observations follow from one distinction: **an expression's value category affects which operations are eligible; it does not report which operation actually ran.**
 
-By the end of this article, you will be able to:
+## What you'll learn
 
 - Classify expressions as `lvalue`, `xvalue`, or `prvalue`, and recognize the `glvalue` and `rvalue` groupings.
 - Explain why a named rvalue-reference variable is an lvalue expression.
@@ -23,7 +26,7 @@ By the end of this article, you will be able to:
 
 This is a practical foundation for reading modern C++ APIs and investigating performance surprises. Template deduction, forwarding references, and reference collapsing belong to the next article; detailed `const T&&` binding and temporary-lifetime rules belong to the dedicated reference tutorial.
 
-## 1. The puzzle: a move that does not move
+## The puzzle: a move that does not move
 
 Consider this complete program:
 
@@ -52,7 +55,7 @@ The moved-from `original` is still a valid `std::string`. Its exact value is not
 
     `std::move(original)` is an expression of a different **value category**. The subsequent `std::string` constructor is where any actual move happens. A cast cannot transfer heap memory by itself.
 
-## 2. Two questions behind the five categories
+## Two questions behind the five categories
 
 A useful teaching model asks two questions about an expression:
 
@@ -61,7 +64,7 @@ A useful teaching model asks two questions about an expression:
 
 These are **classification aids**, not the formal definition of whether an object can be moved. A type can delete its move constructor; a `const` object may not support an ordinary stealing move; an rvalue of `int` has no resource to steal. An lvalue can also be copied, modified, or explicitly converted into an xvalue.
 
-### 2.1 The category tree
+### The category tree
 
 ```text
                          expression
@@ -87,7 +90,7 @@ The repeated `xvalue` is intentional: it belongs to **both** groupings. The five
 
     Since C++17, a class prvalue can initialize its destination directly without first constructing a separate temporary and moving it. When a glvalue is needed, **temporary materialization** can create a result object. Consequently, “prvalues have no identity” describes the expression category, not a claim that a resulting class object can never exist in memory.
 
-### 2.2 Value category belongs to an expression, not a type
+### Value category belongs to an expression, not a type
 
 The type of a declaration and the category of using its name are separate questions. This becomes especially important for references.
 
@@ -117,7 +120,7 @@ int main() {
 
     Inside a function whose parameter is `T&&`, using the parameter by name is an lvalue expression. Moving from it requires an explicit cast or a different operation; the compiler does not silently treat every named rvalue reference as disposable.
 
-## 3. Classify everyday expressions
+## Classify everyday expressions
 
 Here are the cases most likely to appear in code reviews and interviews.
 
@@ -162,7 +165,7 @@ int main() {
 
 Here `expire_item` does not own or destroy `item`; it exposes the original object as an xvalue. The caller must still respect that object's lifetime.
 
-### 3.1 Why string literals are different
+### Why string literals are different
 
 ```cpp
 #include <iostream>
@@ -178,7 +181,7 @@ int main() {
 
 A string literal is an array lvalue, not a pointer prvalue. In many contexts it **decays** to `const char*`, but the literal itself remains an array expression. For array decay and `sizeof` details, see `arrays-decay-and-sizeof.md`.
 
-## 4. Rvalue references: binding versus moving
+## Rvalue references: binding versus moving
 
 A non-`const` rvalue reference `T&&` can bind directly to an eligible rvalue of type `T`, including an xvalue or prvalue. It cannot bind directly to an ordinary lvalue of type `T`.
 
@@ -209,11 +212,11 @@ int main() {
 
 For `std::move(value)`, the expression is an xvalue and can bind. Whether a subsequent construction moves, copies, or fails to compile depends on the target type's constructors and overload resolution.
 
-## 5. What a move operation actually does
+## What a move operation actually does
 
 An owning class often has one inexpensive resource handle and one expensive resource: a pointer and its heap allocation, for example. A **move constructor** initializes a new owner by taking the handle; a **move assignment operator** must first release or otherwise manage the destination's old resource, then take the source's handle.
 
-### 5.1 A minimal owning buffer
+### A minimal owning buffer
 
 This example is intentionally small enough to audit. It implements all five special member functions needed for this ownership model (the Rule of Five), using a null pointer to represent an empty moved-from buffer.
 
@@ -303,13 +306,13 @@ The move constructor does not allocate a replacement array. The destination take
 
     For this `Buffer` implementation, a moved-from source is **guaranteed to be empty** because we wrote that guarantee. The C++ library's general convention for many moved-from standard-library objects is **valid but unspecified state**, unless a particular type or operation promises more. A moved-from object must still be destructible; reuse it through operations whose preconditions it satisfies, typically assignment or a documented reset operation.
 
-### 5.2 Resources are not all interchangeable
+### Resources are not all interchangeable
 
 The same ownership-transfer idea applies to RAII wrappers for heap allocations, file descriptors, sockets, or other unique handles. The details differ: a file descriptor wrapper must transfer descriptor ownership and mark the source as not owning it; a `std::mutex` itself is not movable. “Moving a lock” is also not a general license to move a locked synchronization primitive. Keep object invariants and resource-specific rules in view.
 
 Move operations are not automatically cheap: an implementation may perform element-wise work or allocate, depending on the type and context. The performance gain comes from the type's move implementation, not from the punctuation `&&`.
 
-## 6. `std::move` is a cast, not an action
+## `std::move` is a cast, not an action
 
 Conceptually, for an object expression `expr`, `std::move(expr)` is comparable to a `static_cast` to an rvalue-reference type determined from the expression. In practical terms, it usually turns an lvalue expression into an xvalue. It neither destroys `expr` nor calls a constructor on its own.
 
@@ -334,7 +337,7 @@ Here `expression_alias` refers to the same `std::string` object as `text`. The o
 
     Move construction requires a viable move constructor (or another selected operation with an equivalent effect). Some classes are nonmovable; others have no move constructor but can copy from an rvalue. `std::move` merely allows overload resolution to consider an rvalue argument.
 
-### 6.1 A `const` source usually gets copied
+### A `const` source usually gets copied
 
 This brief example illustrates the common pitfall without exploring the full `const T&&` rule set.
 
@@ -359,7 +362,7 @@ int main() {
 
 `std::move(fixed_value)` retains `const`, yielding a `const Tracer&&` expression. It cannot bind to `Tracer&&` (which would allow mutation), so `Tracer(const Tracer&)` is selected. A type with different constructor overloads could behave differently; the rule is **not** “moving `const` always copies.”
 
-### 6.2 Moved-from does not mean destroyed
+### Moved-from does not mean destroyed
 
 ```cpp
 #include <iostream>
@@ -380,9 +383,9 @@ int main() {
 
 For `std::unique_ptr`, the moved-from pointer is specifically guaranteed to be empty (`nullptr`). That is a property of `unique_ptr`, not a blanket rule for every moved-from type. Accessing `*original` **before** restoring ownership would violate the dereference precondition and cause undefined behavior.
 
-## 7. Three bugs that are easy to ship
+## Three bugs that are easy to ship
 
-### 7.1 Moving too early
+### Moving too early
 
 If you intend to keep the original value, copying or rearranging the program's operations is safer than moving and hoping the source is unchanged.
 
@@ -407,7 +410,7 @@ int main() {
 
 After an actual move, avoid inspecting values whose exact post-move state is unspecified. Assigning a new value is a straightforward way to establish a new invariant before using it again.
 
-### 7.2 Adding `std::move` to every return
+### Adding `std::move` to every return
 
 When returning a named eligible local object by value, C++ permits **named return value optimization (NRVO)**. Even when NRVO is not performed, eligible local return expressions have special implicit-move rules. Writing `std::move` on that local usually removes the NRVO opportunity.
 
@@ -453,7 +456,7 @@ In C++17 and later, the same-type prvalue is used to initialize the result objec
 
     For ordinary by-value returns, write `return local;` or `return T{...};` rather than automatically wrapping the expression in `std::move`. There are exceptions involving return types and specific APIs, but they should be deliberate rather than habitual.
 
-### 7.3 Expecting a move from every rvalue
+### Expecting a move from every rvalue
 
 ```cpp
 #include <iostream>
@@ -472,9 +475,9 @@ int main() {
 
 This class has no move constructor. Its copy constructor can bind to the xvalue, so `std::move` still results in a copy. Conversely, a type that explicitly deletes a matching move constructor may cause such code to **fail to compile** instead of falling back to a copy.
 
-## 8. Self-check: predict before compiling
+## Self-check: predict before compiling
 
-### Exercise 1: classify the expressions
+### Exercise: classify the expressions
 
 For each expression, choose `lvalue`, `xvalue`, or `prvalue`.
 
@@ -504,7 +507,7 @@ int main() {
     | `borrow(name)` | `lvalue` | Returns `std::string&` |
     | `"hi"` | `lvalue` | String literal array |
 
-### Exercise 2: will it compile?
+### Exercise: will it compile?
 
 This **intentionally non-compiling example** contains one invalid binding. Which line fails?
 
@@ -523,7 +526,7 @@ int main() {
 
     `int&& c = count;` fails because `count` is an lvalue expression. Both `12` (a prvalue) and `std::move(count)` (an xvalue) can bind to `int&&`.
 
-### Exercise 3: how many copies and moves?
+### Exercise: how many copies and moves?
 
 Assume the constructors shown are the selected overloads and ignore any unrelated optimizer effects.
 
@@ -558,7 +561,7 @@ int main() {
 
     The named `original` is an lvalue, so `one` copies. `std::move(original)` produces an xvalue that matches `Tracer(Tracer&&)`. The `const` qualification survives `std::move(frozen)`, preventing a match with the non-`const` move constructor; the copy constructor remains viable.
 
-### Exercise 4: review the return statement
+### Exercise: review the return statement
 
 Which function preserves an NRVO opportunity? Is the other function necessarily incorrect?
 
@@ -586,7 +589,7 @@ int main() {
 
     `build_a` preserves the opportunity for NRVO. `build_b` is still valid C++, but its explicit cast prevents NRVO on that return expression and may require moving the vector instead. If `build_a` does not receive NRVO, the local variable is eligible for the language's implicit-move treatment. Prefer `return numbers;` in this ordinary case.
 
-## 9. Quick reference
+## Quick reference
 
 | Question | Rule of thumb | Important limit |
 | --- | --- | --- |

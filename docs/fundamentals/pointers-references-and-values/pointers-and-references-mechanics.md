@@ -496,7 +496,7 @@ For operator overloads and range-based iteration, references often provide natur
 
 ## Self-check
 
-### Exercise 1: Predict the output
+### Exercise: Predict the output
 
 ```cpp
 #include <iostream>
@@ -517,7 +517,7 @@ int main() {
 
     The output is `5 9 5`. Assigning `b` to `r` copies the integer value into `a`. Redirecting `p` does not change `r`, and writing through `p` changes only `b`.
 
-### Exercise 2: Which declarations compile
+### Exercise: Which declarations compile
 
 Treat each line independently in the following non-runnable excerpt, with `x` and `p` already initialized.
 
@@ -535,7 +535,7 @@ int& e[2];
 
     `a` and `b` are valid: one binds to an integer, the other to a pointer object. `c` lacks a required initializer for a local reference definition. `d` attempts to declare a pointer to a reference, and `e` attempts to declare an array of references. Both are ill-formed.
 
-### Exercise 3: Fix the lifetime bug
+### Exercise: Fix the lifetime bug
 
 The following intentionally unsafe program fragment returns a reference to a local object:
 
@@ -565,7 +565,7 @@ int& make_value() {
 
     The caller now has its own live object. No reference to a destroyed local variable escapes the function.
 
-### Exercise 4: Choose a parameter type
+### Exercise: Choose a parameter type
 
 A function searches a collection for an existing record. It may fail to find one, and it does not transfer ownership. Should it return `Record&` or `Record*`?
 

@@ -11,7 +11,10 @@ tags:
 
 # C++ Arrays, Decay, and `sizeof`: Where the Size Goes
 
-**Baseline:** C++17, with C++20 alternatives clearly labeled.
+!!! info "Before you begin"
+
+    - **Standard baseline:** C++17, with C++20 alternatives clearly labeled.
+    - **Prerequisites:** Basic C++ types, arrays, pointers, references, and function parameters.
 
 A native array knows its extent as part of its type. Yet a function that appears to accept that same array can lose the extent before its body begins. This difference explains several familiar C++ bugs.
 
@@ -32,7 +35,7 @@ int main() {
 
 On a typical 64-bit system with four-byte `int` and eight-byte pointers, this prints `40` and `8`. Those numbers are **platform-dependent**; the distinction between the array and the adjusted pointer parameter is not.
 
-**After this article, you should be able to:**
+## What you'll learn
 
 - Reason about the contiguous layout and size of a native `T[N]` array.
 - Explain when `sizeof` observes an array type without evaluating an expression.
@@ -42,7 +45,7 @@ On a typical 64-bit system with four-byte `int` and eight-byte pointers, this pr
 
 Focus on this material whenever you pass raw arrays to functions or use `sizeof` for element counts. Ownership, `const` combinations, and dynamic allocation deserve separate articles.
 
-## 1. An array is one object containing adjacent elements
+## An array is one object containing adjacent elements
 
 A declaration such as `int values[4] = {10, 20, 30, 40};` defines **one array object** with four `int` element subobjects. The array type is `int[4]`; its bound `4` is part of the type.
 
@@ -93,13 +96,13 @@ int main() {
 
     The array occupies storage for **all** its elements. A pointer is a separate pointer-valued object when one is declared. Converting an array expression to a pointer does not rewrite the array's layout or turn the original object into a pointer.
 
-## 2. What `sizeof` actually does
+## What `sizeof` actually does
 
 `sizeof` returns a value of type `std::size_t`, measured in bytes (where one C++ byte is the size of `char`, not necessarily eight bits). When its operand has a complete, non-function object type, `sizeof` determines the size of that type.
 
 For ordinary standard C++ array types, bounds are fixed at compile time, so the array's size is a compile-time constant. Standard C++ does **not** have runtime-sized variable-length arrays (VLAs); some compilers accept them as extensions, and extension behavior is not the model used here.
 
-### 2.1 An expression inside `sizeof` is not evaluated
+### An expression inside `sizeof` is not evaluated
 
 The operand of the expression form `sizeof(expression)` is an **unevaluated operand**. Its expression still has to be well-formed, but its normal runtime side effects do not occur.
 
@@ -124,7 +127,7 @@ The first line prints `sizeof(int)` (typically `4`); the second prints `0`. The 
 
     `sizeof` still requires a valid operand and cannot generally be applied to a function type, `void`, or an incomplete object type. Also, `sizeof` does not make unrelated expressions safe: `values[index++]` would access an element if evaluated outside `sizeof`.
 
-### 2.2 An array and a pointer produce different sizes
+### An array and a pointer produce different sizes
 
 ```cpp
 #include <cstddef>
@@ -161,7 +164,7 @@ int main() {
 6
 ```
 
-### 2.3 Prefer `std::size` and `std::ssize` when appropriate
+### Prefer `std::size` and `std::ssize` when appropriate
 
 `std::size` in C++17 obtains a native array's element count. `std::ssize` in C++20 obtains a signed count. Both also support suitable containers; neither can recover a native array's bound from a plain pointer.
 
@@ -192,7 +195,7 @@ int main() {
 
 A mistake such as `std::size(ptr)` for a raw pointer fails to compile instead of silently calculating a bogus element count. That failure is useful.
 
-## 3. Array-to-pointer decay: a conversion, not an identity
+## Array-to-pointer decay: a conversion, not an identity
 
 In many expression contexts, an lvalue of array type `T[N]` (or array of unknown bound `T[]`) undergoes the **array-to-pointer conversion**. The result is a prvalue pointer of type `T*` that points to the first element.
 
@@ -221,7 +224,7 @@ int main() {
 
 The conversion produces a pointer **value**; it does not allocate another array or copy elements. Think of it as handing someone the address of the first cell in a row, rather than handing over the complete row type. This analogy is limited: a pointer carries no bound, and merely having an address does not establish that indexing beyond it is valid.
 
-### 3.1 Three essential contexts that preserve the array
+### Three essential contexts that preserve the array
 
 These expressions do **not** apply the ordinary array-to-pointer conversion to `values`:
 
@@ -259,7 +262,7 @@ int main() {
 
     Array-to-pointer conversion also does not occur in several other language contexts, including binding a matching array reference. String literals used for array initialization are another important special case. The three main cases above are the ones most useful for reading code involving `sizeof`, addresses, and type deduction.
 
-### 3.2 `values`, `&values[0]`, and `&values` are different types
+### `values`, `&values[0]`, and `&values` are different types
 
 ```cpp
 #include <iostream>
@@ -288,7 +291,7 @@ values      -> converts to int*       -> +1 advances by sizeof(int)
 
 Do not dereference `(&values) + 1`: it is a one-past pointer, not another array object. Numerically similar addresses are not interchangeable pointer types.
 
-## 4. Multidimensional arrays are arrays of arrays
+## Multidimensional arrays are arrays of arrays
 
 Consider this declaration:
 
@@ -308,7 +311,7 @@ row 2: [2][0] [2][1] [2][2] [2][3]
 Memory order: row 0, then row 1, then row 2.
 ```
 
-### 4.1 Decay removes only the outermost array layer
+### Decay removes only the outermost array layer
 
 An expression `grid` decays to `int (*)[4]`, **not** `int**`. It points to the first row, and incrementing that pointer skips four `int` elements. `&grid` instead has type `int (*)[3][4]` and advances by the entire two-dimensional array.
 
@@ -340,7 +343,7 @@ int main() {
 
 `grid[0]` is itself an array of four `int` elements. In `sizeof(grid[0])`, that row array does not decay, so the result is `4 * sizeof(int)`.
 
-### 4.2 A pointer array is a different data structure
+### A pointer array is a different data structure
 
 Compare these declarations:
 
@@ -379,7 +382,7 @@ int main() {
 
 The pointer array is contiguous **as an array of pointers**. Its pointees can be in separate locations and may have different lengths; no row lengths are stored in the pointer array itself. An actual `int[3][4]` is not implicitly convertible to `int**`.
 
-## 5. Function parameters: the array syntax trap
+## Function parameters: the array syntax trap
 
 A function parameter written with an array type is **adjusted to a pointer type** as part of forming the function's parameter type. These declarations therefore describe the same function signature:
 
@@ -415,7 +418,7 @@ The first line is the size of `int*` on the target platform; the following line 
 
     Once you have only an `int*`, neither `sizeof(ptr) / sizeof(ptr[0])` nor `std::size(ptr)` gives the original array length. The former computes a platform-dependent ratio; the latter does not compile for a raw pointer.
 
-### 5.1 Preserve the bound with an array reference
+### Preserve the bound with an array reference
 
 A reference parameter can bind to the entire array, preserving the bound in the parameter type. A template can deduce that bound automatically.
 
@@ -450,7 +453,7 @@ int main() {
 
 The reference does not create another array. Unlike `int*`, this parameter cannot bind to an unrelated pointer value, and a different array length instantiates a different specialization.
 
-### 5.2 A multidimensional parameter retains the inner extent
+### A multidimensional parameter retains the inner extent
 
 The same outermost-dimension rule applies to multidimensional array parameters:
 
@@ -474,7 +477,7 @@ int main() {
 
 `grid` in `show` has the adjusted type `int (*)[4]`. The outer bound is absent; the **inner bound of four** is essential for row indexing. `void show(int grid[][])` is not a valid substitute: the inner array type lacks the bound needed here.
 
-### 5.3 Prefer an explicit view for runtime-sized input
+### Prefer an explicit view for runtime-sized input
 
 C++20 `std::span<T>` provides a **non-owning view** consisting conceptually of a pointer and an extent. It accepts native arrays and compatible contiguous ranges; `size()` reports the number of elements. A span does not extend the lifetime of the elements it views.
 
@@ -520,7 +523,7 @@ C++20 `std::span<T>` provides a **non-owning view** consisting conceptually of a
 
 `std::array<T, N>` is a container with its own type and value semantics, not a drop-in parameter type for an existing native `T[N]`. When designing new fixed-size data objects, it is usually preferable to raw arrays. For a non-owning parameter accepting varying lengths, `std::span` is often the clearer C++20 choice.
 
-### 5.4 Pick the interface based on the contract
+### Pick the interface based on the contract
 
 | Contract | Typical interface | Extent information |
 | --- | --- | --- |
@@ -531,7 +534,7 @@ C++20 `std::span<T>` provides a **non-owning view** consisting conceptually of a
 
 A pointer plus a count and a span both describe non-owning access. Neither alone promises that the memory remains alive. This article covers extent and layout, not the full lifetime or ownership contract.
 
-## 6. Common pitfalls and self-check
+## Common pitfalls and self-check
 
 ### Pitfall checklist
 
@@ -542,7 +545,7 @@ A pointer plus a count and a span both describe non-owning access. Neither alone
 - `std::size` rejects a plain pointer; that is a feature, not a missing overload.
 - The fact that `sizeof(expression)` does not evaluate the expression does not mean the expression can be ill-formed.
 
-### Exercise 1: predict the output
+### Exercise: predict the output
 
 What does this program print?
 
@@ -565,7 +568,7 @@ int main() {
 
     `sizeof(values)` counts both rows; dividing by one row's byte count yields `2`. Dividing one row's byte count by one element's byte count yields `3`.
 
-### Exercise 2: compile or not?
+### Exercise: compile or not?
 
 Does the following code compile in C++17?
 
@@ -584,7 +587,7 @@ int main() {
 
     **No.** `std::size` has no applicable overload for a raw `int*`. Replace `ptr` with `values` while the array is still in scope, or pass an explicit extent alongside the pointer.
 
-### Exercise 3: spot the type mismatch
+### Exercise: spot the type mismatch
 
 Will this compile?
 
@@ -600,7 +603,7 @@ int main() {
 
     **No.** `grid` converts to `int (*)[4]`. It does not convert to `int**`. A correct pointer to a row can be declared as `int (*ptr)[4] = grid;`.
 
-### Exercise 4: find the bug and repair it
+### Exercise: find the bug and repair it
 
 Why is this function incorrect?
 
@@ -637,7 +640,7 @@ int main() {
     }
     ```
 
-## 7. Quick reference
+## Quick reference
 
 | Question | Correct mental model |
 | --- | --- |
