@@ -559,7 +559,7 @@ int main() {
 }
 ```
 
-??? note "Answer"
+??? note "Solution"
 
     ```text
     2
@@ -583,7 +583,7 @@ int main() {
 }
 ```
 
-??? note "Answer"
+??? note "Solution"
 
     **No.** `std::size` has no applicable overload for a raw `int*`. Replace `ptr` with `values` while the array is still in scope, or pass an explicit extent alongside the pointer.
 
@@ -599,7 +599,7 @@ int main() {
 }
 ```
 
-??? note "Answer"
+??? note "Solution"
 
     **No.** `grid` converts to `int (*)[4]`. It does not convert to `int**`. A correct pointer to a row can be declared as `int (*ptr)[4] = grid;`.
 
@@ -620,7 +620,7 @@ int main() {
 }
 ```
 
-??? note "Answer"
+??? note "Solution"
 
     The parameter `data` is adjusted to `int*`. Therefore, `sizeof(data)` measures the pointer, and the result is not reliably seven. The code is well-formed, although a compiler may warn about `sizeof` on an array parameter.
 

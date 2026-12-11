@@ -475,9 +475,9 @@ int main() {
 
 This class has no move constructor. Its copy constructor can bind to the xvalue, so `std::move` still results in a copy. Conversely, a type that explicitly deletes a matching move constructor may cause such code to **fail to compile** instead of falling back to a copy.
 
-## Self-check: predict before compiling
+## Self-check
 
-### Exercise: classify the expressions
+### Exercise 1: classify the expressions
 
 For each expression, choose `lvalue`, `xvalue`, or `prvalue`.
 
@@ -496,7 +496,7 @@ int main() {
 }
 ```
 
-??? note "Answer and reasoning"
+??? note "Solution"
 
     | Expression | Category | Why |
     | --- | --- | --- |
@@ -507,7 +507,7 @@ int main() {
     | `borrow(name)` | `lvalue` | Returns `std::string&` |
     | `"hi"` | `lvalue` | String literal array |
 
-### Exercise: will it compile?
+### Exercise 2: will it compile?
 
 This **intentionally non-compiling example** contains one invalid binding. Which line fails?
 
@@ -522,11 +522,11 @@ int main() {
 }
 ```
 
-??? note "Answer and reasoning"
+??? note "Solution"
 
     `int&& c = count;` fails because `count` is an lvalue expression. Both `12` (a prvalue) and `std::move(count)` (an xvalue) can bind to `int&&`.
 
-### Exercise: how many copies and moves?
+### Exercise 3: how many copies and moves?
 
 Assume the constructors shown are the selected overloads and ignore any unrelated optimizer effects.
 
@@ -549,7 +549,7 @@ int main() {
 }
 ```
 
-??? note "Answer and reasoning"
+??? note "Solution"
 
     The program prints:
 
@@ -561,7 +561,7 @@ int main() {
 
     The named `original` is an lvalue, so `one` copies. `std::move(original)` produces an xvalue that matches `Tracer(Tracer&&)`. The `const` qualification survives `std::move(frozen)`, preventing a match with the non-`const` move constructor; the copy constructor remains viable.
 
-### Exercise: review the return statement
+### Exercise 4: review the return statement
 
 Which function preserves an NRVO opportunity? Is the other function necessarily incorrect?
 
@@ -585,7 +585,7 @@ int main() {
 }
 ```
 
-??? note "Answer and reasoning"
+??? note "Solution"
 
     `build_a` preserves the opportunity for NRVO. `build_b` is still valid C++, but its explicit cast prevents NRVO on that return expression and may require moving the vector instead. If `build_a` does not receive NRVO, the local variable is eligible for the language's implicit-move treatment. Prefer `return numbers;` in this ordinary case.
 
