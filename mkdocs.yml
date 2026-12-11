@@ -75,6 +75,11 @@ markdown_extensions:
   - md_in_html
   - pymdownx.highlight:
       anchor_linenums: true
+      auto_title: true
+      auto_title_map:
+        Bash: Shell
+        GAS: Assembly
+        Text Only: Text
   - pymdownx.details
   - pymdownx.tabbed:
       alternate_style: true
