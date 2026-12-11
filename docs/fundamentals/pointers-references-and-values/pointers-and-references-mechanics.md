@@ -119,9 +119,9 @@ Think of a pointer as a card containing an address and a reference as another na
 The following is an intentionally ill-formed, non-runnable excerpt:
 
 ```cpp
-int& refs[3];       // Error: array of references
-int&* ptr;          // Error: pointer to reference
-int& ref = nullptr; // Error: cannot bind an int& to nullptr
+int& refs[3];        // Error: array of references
+int&* ptr;           // Error: pointer to reference
+int& ref = nullptr;  // Error: cannot bind an int& to nullptr
 ```
 
 Arrays require object element types, and a pointer cannot have a reference as its pointee type. References also have no supported null state comparable to `nullptr`.
@@ -158,9 +158,9 @@ An ordinary local reference definition requires an initializer. An ordinary loca
 The following is a non-runnable declaration excerpt:
 
 ```cpp
-int* p;             // Well-formed local declaration; indeterminate value
-int* q = nullptr;   // Well-formed; known null state
-int& r;             // Ill-formed local definition
+int* p;            // Well-formed local declaration; indeterminate value
+int* q = nullptr;  // Well-formed; known null state
+int& r;            // Ill-formed local definition
 ```
 
 The first declaration assumes automatic storage duration. A pointer with static storage duration is zero-initialized if no other initialization applies. Reference parameters, member declarations, and `extern` declarations follow their own initialization contexts; they do not require an initializer at the declaration site.
