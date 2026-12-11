@@ -399,7 +399,7 @@ g++ -std=c++20 -O2 -S -masm=intel abi.cpp -o abi.s
 
 Representative assembly, with symbol names simplified and directives omitted:
 
-```text
+```asm
 read_pointer:
     mov eax, DWORD PTR [rdi]
     ret
