@@ -1,3 +1,3 @@
 - [Pointers and References: Core Mechanics](pointers-and-references-mechanics.md)
-- [C++ Arrays, Decay, and sizeof](arrays-decay-and-sizeof.md)
+- [Arrays, Decay, and sizeof](arrays-decay-and-sizeof.md)
 - [Value Categories and Move Semantics](value-categories-and-move-semantics.md)
