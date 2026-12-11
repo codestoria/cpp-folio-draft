@@ -534,9 +534,7 @@ C++20 `std::span<T>` provides a **non-owning view** consisting conceptually of a
 
 A pointer plus a count and a span both describe non-owning access. Neither alone promises that the memory remains alive. This article covers extent and layout, not the full lifetime or ownership contract.
 
-## Common pitfalls and self-check
-
-### Pitfall checklist
+## Common pitfalls
 
 - `sizeof(array)` counts **bytes**, not elements.
 - `sizeof(pointer)` counts the pointer object, even if it points to an array.
@@ -545,7 +543,9 @@ A pointer plus a count and a span both describe non-owning access. Neither alone
 - `std::size` rejects a plain pointer; that is a feature, not a missing overload.
 - The fact that `sizeof(expression)` does not evaluate the expression does not mean the expression can be ill-formed.
 
-### Exercise: predict the output
+## Self-check
+
+### Exercise 1: predict the output
 
 What does this program print?
 
@@ -568,7 +568,7 @@ int main() {
 
     `sizeof(values)` counts both rows; dividing by one row's byte count yields `2`. Dividing one row's byte count by one element's byte count yields `3`.
 
-### Exercise: compile or not?
+### Exercise 2: compile or not?
 
 Does the following code compile in C++17?
 
@@ -587,7 +587,7 @@ int main() {
 
     **No.** `std::size` has no applicable overload for a raw `int*`. Replace `ptr` with `values` while the array is still in scope, or pass an explicit extent alongside the pointer.
 
-### Exercise: spot the type mismatch
+### Exercise 3: spot the type mismatch
 
 Will this compile?
 
@@ -603,7 +603,7 @@ int main() {
 
     **No.** `grid` converts to `int (*)[4]`. It does not convert to `int**`. A correct pointer to a row can be declared as `int (*ptr)[4] = grid;`.
 
-### Exercise: find the bug and repair it
+### Exercise 4: find the bug and repair it
 
 Why is this function incorrect?
 
