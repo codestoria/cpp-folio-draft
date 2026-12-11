@@ -416,7 +416,7 @@ Keep three rules in mind during code review:
 
 
 [^qualification-conversion]: **What is a qualification conversion?**
-    In C++, a qualification conversion adjusts `const` and `volatile` qualifiers across pointer or pointer-to-member levels without changing the underlying type structure. Adding `const` to a pointee type—such as converting `int*` to `const int*`—is safe because it narrows allowed operations along that access path, whereas implicitly removing `const` from a target type can turn a read-only path into a writable one and is therefore disallowed.
+    In C++, a qualification conversion adjusts `const` and `volatile` qualifiers across pointer or pointer-to-member levels without changing the underlying type structure. Adding `const` to a pointee type — such as converting `int*` to `const int*` — is safe because it narrows allowed operations along that access path, whereas implicitly removing `const` from a target type can turn a read-only path into a writable one and is therefore disallowed.
 
 
 
