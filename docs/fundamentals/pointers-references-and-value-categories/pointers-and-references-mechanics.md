@@ -145,7 +145,11 @@ int main() {
 }
 ```
 
-Output: `10 20`.
+Output:
+
+```text
+10 20
+```
 
 !!! warning "No null state does not mean lifetime safety"
 
@@ -187,7 +191,11 @@ int main() {
 }
 ```
 
-Output: `40 30`.
+Output:
+
+```text
+40 30
+```
 
 | Expression | Effect |
 | --- | --- |
@@ -217,7 +225,11 @@ int main() {
 }
 ```
 
-Output: `7 2 7`.
+Output:
+
+```text
+7 2 7
+```
 
 Copying a pointer initializes a separate pointer object with the same pointer value. Initializing a reference from another reference binds it to the same target; it does not create an additional layer of reference indirection.
 
@@ -239,7 +251,11 @@ int main() {
 }
 ```
 
-Output: `100`.
+Output:
+
+```text
+100
+```
 
 The conceptual access chain is:
 
@@ -299,7 +315,11 @@ int main() {
 }
 ```
 
-Output: `20`.
+Output:
+
+```text
+20
+```
 
 `slot` remains bound to the pointer object `p`. Assigning to `slot` changes that object's pointer value, not the reference binding. A C-style interface can express the same operation using an `int**` output parameter.
 
