@@ -2,7 +2,6 @@
 title: "Arrays, Decay, and sizeof"
 description: "Understand native array layout, sizeof, array-to-pointer conversion, multidimensional arrays, and safe function interfaces."
 tags:
-  - cpp
   - arrays
   - pointers
   - sizeof

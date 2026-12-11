@@ -2,9 +2,9 @@
 title: "Value Categories and Move Semantics"
 description: "Understand C++ expression value categories, rvalue references, actual resource transfers, and the limits of std::move."
 tags:
+  - references
   - value-categories
   - move-semantics
-  - references
 ---
 
 # Value Categories and Move Semantics
