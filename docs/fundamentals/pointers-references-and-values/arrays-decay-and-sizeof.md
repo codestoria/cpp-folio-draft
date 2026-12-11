@@ -1,5 +1,5 @@
 ---
-title: "C++ Arrays, Decay, and sizeof"
+title: "Arrays, Decay, and sizeof"
 description: "Understand native array layout, sizeof, array-to-pointer conversion, multidimensional arrays, and safe function interfaces."
 tags:
   - cpp
@@ -9,7 +9,7 @@ tags:
   - templates
 ---
 
-# C++ Arrays, Decay, and `sizeof`: Where the Size Goes
+# Arrays, Decay, and `sizeof`: Where the Size Goes
 
 !!! info "Before you begin"
 

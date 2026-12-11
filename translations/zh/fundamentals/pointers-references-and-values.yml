@@ -1,4 +1,4 @@
-Pointers, References, and Value Categories: 指针、引用与值类别
+"Pointers, References, and Value Categories": 指针、引用与值类别
 "Pointers and References: Core Mechanics": 指针与引用的核心机制
-"C++ Arrays, Decay, and sizeof": C++ 数组、退化与 sizeof
-Value Categories and Move Semantics: 值类别与移动语义
+"Arrays, Decay, and sizeof": 数组、退化与 sizeof
+"Value Categories and Move Semantics": 值类别与移动语义
