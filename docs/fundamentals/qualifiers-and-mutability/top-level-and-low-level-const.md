@@ -41,7 +41,7 @@ Start with two questions whenever you encounter a `const` declaration:
 1. Can I modify the declared object itself?
 2. Can I modify another object through this pointer or reference?
 
-Top-level `const` answers the first question. Low-level `const` describes qualification below the outermost level of a type[^type-layers], such as the type pointed to by a pointer or the type referred to by a reference.
+Top-level `const` answers the first question. Low-level `const` describes qualification below the outermost level of a type, such as the type pointed to by a pointer or the type referred to by a reference.
 
 ### Top-level `const`
 
@@ -284,7 +284,7 @@ const IntPtr p = &x;
 
 `p` has type `int* const`, not `const int*`. The alias represents the entire pointer type, so applying `const` qualifies that pointer.
 
-## Why multiple pointer levels need extra care?
+## Why do multiple pointer levels need extra care?
 
 Adding `const` is not universally safe at arbitrary pointer depths. For example, `int**` cannot implicitly convert to `const int**`.
 
@@ -325,7 +325,7 @@ For a function that only reads an integer through a pointer, prefer a parameter 
 
 ## Self-check
 
-### Exercise 1: Which operations compile?
+### Exercise 1: Which operations compile
 
 ```cpp
 // Exercise excerpt. Evaluate each commented line independently.
@@ -411,12 +411,5 @@ Keep three rules in mind during code review:
     (3) Different access paths to the same underlying object (such as `int*`, `const int*`, and `int&`) can expose different write capabilities.
 
 
-[^type-layers]: **Outermost vs. inner type levels:**
-    Read a compound declaration as nested layers from the variable outward to the target type. In `const int* p`, `p` is the pointer variable, `*` forms the access path, and `int` is the underlying target type. Top-level `const` qualifies the declared object itself (`p`), whereas low-level `const` qualifies the target type reached through that access path (`int`). Consequently, `p` can still be reassigned, while assigning through `*p` is disallowed.
-
-
 [^qualification-conversion]: **What is a qualification conversion?**
     In C++, a qualification conversion adjusts `const` and `volatile` qualifiers across pointer or pointer-to-member levels without changing the underlying type structure. Adding `const` to a pointee type — such as converting `int*` to `const int*` — is safe because it narrows allowed operations along that access path, whereas implicitly removing `const` from a target type can turn a read-only path into a writable one and is therefore disallowed.
-
-
-
