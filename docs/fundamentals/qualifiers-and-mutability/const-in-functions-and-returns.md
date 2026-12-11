@@ -302,7 +302,7 @@ With NRVO, neither function needs to print a constructor message. Without NRVO, 
 
     Prefer `T make_value()` over `const T make_value()`. Returning an ordinary value allows callers to choose whether their own object should be const. For move-only types, returning a const value can make downstream operations ill-formed.
 
-For scalar prvalues such as `int`, top-level constness is stripped from the expression's type. Returning `const int` provides no meaningful read-only contract to callers—whether the result is read-only or mutable is controlled by how the caller declares the receiving variable or reference, not by a `const` scalar return type. Class prvalues, in contrast, can retain top-level constness, which can affect overload resolution (such as blocking standard `T&&` move overloads and falling back to copying or failing to compile).
+For scalar prvalues such as `int`, top-level constness is stripped from the expression's type. Returning `const int` provides no meaningful read-only contract to callers — whether the result is read-only or mutable is controlled by how the caller declares the receiving variable or reference, not by a `const` scalar return type. Class prvalues, in contrast, can retain top-level constness, which can affect overload resolution (such as blocking standard `T&&` move overloads and falling back to copying or failing to compile).
 
 ```cpp
 #include <iostream>
