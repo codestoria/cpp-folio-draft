@@ -412,11 +412,11 @@ Keep three rules in mind during code review:
 
 
 [^type-layers]: **Outermost vs. inner type levels:**
-    Read a compound declaration as nested layers from the variable outward to the target type. In `const int* p`, `p` is the outermost pointer object, `*` forms the access path, and `int` is the underlying target type. Top-level `const` qualifies the declared object itself (`p`), whereas low-level `const` qualifies the target type reached through that access path (`int`). Consequently, `p` itself remains reassignable, while writes through `*p` are prohibited.
+    Read a compound declaration as nested layers from the variable outward to the target type. In `const int* p`, `p` is the pointer variable, `*` forms the access path, and `int` is the underlying target type. Top-level `const` qualifies the declared object itself (`p`), whereas low-level `const` qualifies the target type reached through that access path (`int`). Consequently, `p` can still be reassigned, while assigning through `*p` is disallowed.
 
 
 [^qualification-conversion]: **What is a qualification conversion?**
-    In C++, a qualification conversion adjusts `const` and `volatile` qualifiers across pointer or pointer-to-member levels without changing the underlying type structure. Adding `const` to an inner target type is generally safe because it narrows allowed operations along that access path, whereas implicitly removing `const` from a target type can turn a read-only path into a writable one and is therefore disallowed.
+    In C++, a qualification conversion adjusts `const` and `volatile` qualifiers across pointer or pointer-to-member levels without changing the underlying type structure. Adding `const` to a pointee type—such as converting `int*` to `const int*`—is safe because it narrows allowed operations along that access path, whereas implicitly removing `const` from a target type can turn a read-only path into a writable one and is therefore disallowed.
 
 
 
