@@ -62,6 +62,8 @@ The two assignments have different effects:
 
 The equal values in the output conceal a difference in object identity. The final comparison exposes it.
 
+![Pointer vs. reference assignment and identity](../../assets/figures/fundamentals/pointers-references-and-value-categories/pointers-and-references-mechanics/pointer-vs-reference-assignment.jpg)
+
 ## Object model: an object versus an alias
 
 ### A pointer is an object
@@ -241,10 +243,9 @@ Output: `100`.
 
 The conceptual access chain is:
 
-```text
-ppp ---> pp ---> p ---> value
-int***   int**   int*   int
-```
+![Multiple levels of pointer indirection](../../assets/figures/fundamentals/pointers-references-and-value-categories/pointers-and-references-mechanics/multiple-pointer-indirection.jpg)
+
+Each step (`*ppp`, `**ppp`, `***ppp`) dereferences one level down to `value` at `0x1000`, so `***ppp = 100` updates the underlying `int` rather than reseating any intermediate pointer.
 
 | Expression | Type | Designates |
 | --- | --- | --- |
@@ -477,6 +478,8 @@ int main() {
 Output: `2`.
 
 The reference interface expresses that a live counter is required. The pointer interface explicitly accepts absence. Both borrow the target; neither transfers ownership.
+
+![Required vs. optional borrowing interfaces](../../assets/figures/fundamentals/pointers-references-and-value-categories/pointers-and-references-mechanics/borrowing-contract-interfaces.jpg)
 
 ### Practical decision table
 
