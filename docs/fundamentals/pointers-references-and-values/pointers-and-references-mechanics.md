@@ -16,7 +16,7 @@ tags:
 
 Why does assigning to a pointer change where it points, while assigning to a reference changes the object it refers to? Both provide indirect access to an existing object, but they follow different language rules.
 
-By the end of this tutorial, you will be able to:
+## What you'll learn
 
 - Distinguish a pointer object from a reference entity.
 - Predict the effects of initialization, assignment, and multiple levels of indirection.
