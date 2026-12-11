@@ -77,7 +77,7 @@ Output:
 
 The declaration and definition match. The caller's `number` is unaffected because `value` is a separate parameter object.
 
-### Why top-level const cannot create an overload
+### Why can't top-level const create an overload?
 
 This is an intentionally ill-formed, non-runnable excerpt:
 
