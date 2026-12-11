@@ -87,7 +87,7 @@ void transform(int value) {
 }
 ```
 
-The declaration and definition match because both describe the function type `void(int)`. The definition determines whether its local parameter object is `const`, so `value` can be modified here. The caller's argument remains unaffected because `value` is a separate parameter object.
+The declaration and definition match because both describe the function type `void(int)`. The definition determines whether its local parameter object is `const`, so `value` can be modified here.
 
 ### Why can't top-level const create an overload?
 
