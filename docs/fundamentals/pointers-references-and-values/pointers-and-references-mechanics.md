@@ -24,7 +24,7 @@ By the end of this tutorial, you will be able to:
 - Separate C++ language guarantees from ABI conventions and compiler optimizations.
 - Choose pointers or references based on an interface's contract.
 
-Focus on binding and lifetime first. The ABI discussion is useful for systems programming and debugging, but you can defer it until you are comfortable with the language rules. Detailed `const` combinations and array-to-pointer conversions are outside this tutorial's scope.
+Focus on binding and lifetime first. The ABI discussion is useful for systems programming and debugging, but you can defer it until you are comfortable with the language rules.
 
 ## One assignment, two different effects
 
