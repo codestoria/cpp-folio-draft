@@ -302,9 +302,57 @@ With NRVO, neither function needs to print a constructor message. Without NRVO, 
 
     Prefer `T make_value()` over `const T make_value()`. Returning an ordinary value allows callers to choose whether their own object should be const. For move-only types, returning a const value can make downstream operations ill-formed.
 
-For scalar prvalues such as `int`, top-level constness is discarded from the expression type. Returning `const int` provides no useful read-only contract to callers. Class prvalues, in contrast, can retain constness.
+For scalar prvalues such as `int`, top-level constness is stripped from the expression's type. Returning `const int` provides no meaningful read-only contract to callers—whether the result is read-only or mutable is controlled by how the caller declares the receiving variable or reference, not by a `const` scalar return type. Class prvalues, in contrast, can retain top-level constness, which can affect overload resolution (such as blocking standard `T&&` move overloads and falling back to copying or failing to compile).
 
-Functions also cannot be overloaded solely by return type, whether the difference is constness or an entirely different type.
+```cpp
+#include <iostream>
+#include <utility>
+
+int make_scalar() {
+    return 42;
+}
+
+const int make_const_scalar() {
+    // For scalar prvalues, top-level const is discarded from the expression type;
+    // the caller still decides whether the bound variable or reference is const.
+    return 42;
+}
+
+struct Widget {
+    Widget() = default;
+    Widget(const Widget&) { std::cout << "Widget copy ctor\n"; }
+    Widget(Widget&&) noexcept { std::cout << "Widget move ctor\n"; }
+    Widget& operator=(const Widget&) {
+        std::cout << "Widget copy assign\n";
+        return *this;
+    }
+    Widget& operator=(Widget&&) noexcept {
+        std::cout << "Widget move assign\n";
+        return *this;
+    }
+};
+
+const Widget make_const_widget() {
+    // Class prvalues can retain constness; if materialized or moved later,
+    // a const class type cannot bind to a non-const rvalue reference (Widget&&).
+    return Widget{};
+}
+
+int main() {
+    int a = make_const_scalar();
+    const int& b = make_const_scalar();  // Read-only view comes from 'const int&', not the return type.
+    std::cout << a << ", " << b << '\n';
+
+    Widget w;
+    // Direct initialization from a prvalue may elide construction in C++17+,
+    // but assignment from a const class prvalue cannot select Widget::operator=(Widget&&).
+    w = make_const_widget();  // Selects copy assignment (Widget copy assign).
+
+    auto&& r = make_const_widget();
+    // std::move(r) has type 'const Widget&&', which cannot bind to Widget(Widget&&).
+    Widget moved_or_copied(std::move(r));  // Falls back to copy ctor (Widget copy ctor).
+}
+```
 
 ## Returning const references and pointers
 
