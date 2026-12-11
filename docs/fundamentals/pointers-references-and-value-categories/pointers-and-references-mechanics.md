@@ -110,7 +110,7 @@ Output:
 true
 ```
 
-For this built-in type, `&ref` obtains the address of `value`, not the address of an independent reference object. For class types that overload `operator&`, use `std::addressof` when you need the actual object address.
+Because `ref` designates `value` directly in expressions, `&ref` obtains the address of `value` rather than an independent reference object's address. For class types that overload `operator&`, use `std::addressof` when you need the actual object address.
 
 Think of a pointer as a card containing an address and a reference as another name for an existing entity. The analogy has limits: a reference is not a textual substitution, and an implementation may allocate storage to represent it. Conversely, a pointer need not occupy a physical stack slot after optimization.
 
@@ -322,7 +322,7 @@ Using `ref` accesses the referent without an explicit dereference operator. `siz
 
 ### Pointer arithmetic has boundaries
 
-Pointer arithmetic operates within an array object and its one-past-the-end position. A non-array object is treated as a single-element array for these rules. A one-past pointer may be formed but must not be dereferenced.
+Pointer arithmetic operates within an array object and its one-past-the-end position. Under pointer arithmetic rules, a non-array object is treated as a single-element array. A one-past pointer may be formed but must not be dereferenced.
 
 A reference has no independent address value to increment. For an `int& ref`, `++ref` increments the referenced integer. Array decay and detailed pointer arithmetic are covered separately.
 
@@ -412,7 +412,7 @@ local_alias:
     ret
 ```
 
-Under this calling convention, `rdi` holds the incoming address and `eax` holds the returned integer. Both access functions can compile to the same load. The local reference can disappear entirely through constant folding.
+Under this calling convention, `rdi` holds the incoming address and `eax` holds the returned integer. Both access functions can compile to the same load in this configuration, while inlining, constant folding, or register allocation may alter or eliminate instructions in other contexts. The local reference can disappear entirely through constant folding.
 
 Exact output depends on compiler, optimization settings, target architecture, and ABI. Windows x64 uses different argument registers. Try `-O0` as well to see how debug-friendly code generation may preserve additional stack slots.
 
