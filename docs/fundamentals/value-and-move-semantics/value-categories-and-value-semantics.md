@@ -4,7 +4,6 @@ tags:
   - value-categories
   - value-semantics
   - move-semantics
-  - expressions
 title: C++ Value Categories and Value Semantics
 ---
 
