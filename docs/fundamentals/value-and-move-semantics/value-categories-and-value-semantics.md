@@ -14,7 +14,13 @@ tags:
     - **Standard baseline:** C++17 / C++20. The five-category terminology was introduced in C++11; C++17 refined the object model for prvalues.
     - **Prerequisites:** Variables, expressions, references, function declarations, and basic move semantics.
 
-Why does this compile even though `alias` has type `std::string&&`?
+In C++, why can some expressions appear on the left-hand side of an assignment or have their address taken, while others cannot?
+And why does passing a `std::string&&` variable — or even calling `std::move` — sometimes behave differently than expected during overload resolution?
+
+To answer these questions, you need to separate two closely related concepts: **value semantics** and **expression value categories**.
+Value semantics describes how a type behaves when copied or assigned, while an expression's value category determines how C++ treats that specific expression in context.
+
+Even when a variable is declared with an rvalue reference type (`T&&`), using its name produces an lvalue expression:
 
 ```cpp
 #include <iostream>
@@ -33,18 +39,14 @@ int main() {
     std::string name = "Ada";
     std::string&& alias = std::move(name);
 
-    inspect(name);
-    inspect(alias);
-    inspect(std::move(alias));
+    inspect(name);              // lvalue -> const std::string&
+    inspect(alias);             // lvalue -> const std::string&
+    inspect(std::move(alias));  // xvalue -> std::string&&
 }
 ```
 
-The second call selects the lvalue-compatible overload.
-The reason is easy to miss: **a named variable is an lvalue expression, even when its declared type is an rvalue reference**.
-The third call produces an xvalue, so the rvalue overload is selected.
-
-This distinction is central to understanding move-aware C++ code.
-The declared type of a variable and the value category of an expression are related, but they are not the same thing.
+Notice that `inspect(alias)` calls the lvalue-compatible overload, even though alias has type `std::string&&`.
+That is because **a variable's declared type and an expression's value category are two distinct properties**.
 
 ## What you’ll learn
 
