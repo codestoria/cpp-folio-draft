@@ -455,7 +455,7 @@ When reviewing unfamiliar code, use this sequence:
 
     `++x` and `x++` have different categories for built-in integers. But an overloaded `operator++` can choose its own return type. Likewise, a variable declared as `T&&` does not make its name an xvalue.
 
-## Common pitfalls and engineering habits
+## Common pitfalls
 
 - **Confusing a variable’s declared type with its expression category:** `T&& value` declares an rvalue-reference variable, but the expression `value` is an lvalue.
 - **Assuming every rvalue causes a move:** an rvalue makes certain overloads viable; it does not guarantee that a move operation is selected or performed.
