@@ -425,5 +425,4 @@ int by_value();
 | `*p` when `p` points to an object              | `lvalue`        |
 | Built-in `a[i]` for an array or pointer        | `lvalue`        |
 
-The next step is to connect these categories to `T&&`, `std::move`, and the mechanics of move construction.
-Keep the distinction established here: **the category belongs to an expression, not to the variable’s name or declared type.**
+Keep the distinction established here: **the category belongs to an expression, not to the variable's name or declared type.**
