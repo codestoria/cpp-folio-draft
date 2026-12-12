@@ -1,3 +1,4 @@
 - [Overview](index.md)
 - [Qualifiers and Mutability](qualifiers-and-mutability/)
 - [Pointers, References, and Arrays](pointers-references-and-arrays/)
+- [Pointers, References, and Arrays](value-and-move-semantics/)

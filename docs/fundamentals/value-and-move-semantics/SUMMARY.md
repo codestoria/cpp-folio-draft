@@ -1,1 +1,1 @@
-- [Value Categories and Value Semantics](value-categories-and-value-semantics.md)
+- [Value and Move Semantics](value-categories-and-value-semantics.md)
