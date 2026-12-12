@@ -169,7 +169,7 @@ int* q = nullptr;  // Well-formed; known null state
 int& r;            // Ill-formed local definition
 ```
 
-The first declaration assumes automatic storage duration. A pointer with static storage duration is zero-initialized if no other initialization applies. Reference parameters, member declarations, and `extern` declarations follow their own initialization contexts; they do not require an initializer at the declaration site.
+The first declaration assumes automatic storage duration. A pointer with static storage duration is zero-initialized if no other initialization applies.[^storage-duration] Reference parameters, member declarations, and `extern` declarations follow their own initialization contexts; they do not require an initializer at the declaration site.
 
 ### Assignment cannot reseat a reference
 
@@ -618,6 +618,8 @@ A function searches a collection for an existing record. It may fail to find one
 
 The key distinction is identity: a pointer is an object that stores a pointer value; a reference is a binding to another entity. Use a reference for required borrowing, a pointer when absence or reseating is part of the contract, and an ownership-aware type when lifetime management is the real requirement.
 
+
+[^storage-duration]: Automatic storage duration typically applies to local variables inside a function, whose lifetime ends when execution leaves their enclosing scope. Static storage duration applies to namespace-scope (global) variables, `static` local variables, and `static` class members, which exist for the duration of the program and are zero-initialized when no other initialization applies. That is why an uninitialized global `int* p;` starts as a null pointer, whereas an uninitialized local `int* p;` has an indeterminate value.
 
 [^abi]: An ABI governs low-level binary compatibility — such as which registers pass function arguments, how struct members are laid out in memory, and how symbols are mangled. Whereas the C++ standard defines abstract-machine program semantics rather than physical machine layout, reference representations can vary across compilers and platforms. Distinguishing the two prevents mistaking common x86-64 conventions for language guarantees.
 
