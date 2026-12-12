@@ -5,7 +5,6 @@ tags:
   - arrays
   - pointers
   - sizeof
-  - templates
 ---
 
 # Arrays, Decay, and `sizeof`: Where the Size Goes
