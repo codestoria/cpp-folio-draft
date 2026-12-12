@@ -17,3 +17,11 @@ Pointer vs. Reference: 指针与引用
 Virtual Destructors: 虚析构函数
 Move Semantics: 移动语义
 Vector Growth: vector 扩容
+
+
+
+"Value Categories and Value Semantics": 值类别与值语义
+"Value and Move Semantics": 值语义与移动语义
+
+
+
