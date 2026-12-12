@@ -410,18 +410,6 @@ int by_value();
 
     A function call returning `T&` is an lvalue; one returning `T&&` is an xvalue; one returning `T` is a prvalue.
 
-## Takeaways and quick reference
-
-- Value semantics describes value-oriented behavior; value categories classify expressions.
-- Move semantics can make value-oriented code more efficient by allowing resource transfer.
-- The primary categories are `lvalue`, `xvalue`, and `prvalue`.
-- `glvalue` groups `lvalue` and `xvalue`; `rvalue` groups `xvalue` and `prvalue`.
-- A named variable is an lvalue expression, including a variable declared as `T&&`.
-- String literals are lvalue arrays; ordinary numeric and Boolean literals are prvalues.
-- Built-in `++x` is an lvalue; built-in `x++` is a prvalue.
-- A call returning `T&` is an lvalue, `T&&` is an xvalue, and `T` is a prvalue.
-- Use `decltype((expression))` to inspect an expression’s category at compile time.
-
 ## Quick reference
 
 | If you see…                                    | Classify it as… |
