@@ -122,6 +122,8 @@ For standard-library types, a moved-from object remains valid but has an unspeci
 
 Every C++ expression has a type and a value category. The type tells you what kind of value or object is involved; the value category describes how the expression relates to an object or value.
 
+![The Five C++ Expression Value Categories](../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/cpp-value-categories-matrix.jpg)
+
 C++ has five named categories:
 
 - `lvalue`
@@ -309,6 +311,8 @@ The important distinction is:
 
 The type `int&&` tells you what kind of reference the variable is. It does not make every expression using that variable an rvalue.
 
+![Declared Type vs. Expression Value Category](../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/declared-type-vs-value-category.jpg)
+
 !!! note "A named rvalue-reference parameter is also an lvalue expression"
 
     ```cpp
@@ -441,6 +445,8 @@ The three calls have different categories:
 - `get_prvalue()` is a prvalue because the function returns `int` by value.
 
 The name `named` is still an lvalue expression inside `main`, even though its declared type is `int&&`.
+
+![Classifying Expressions in Everyday C++](../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/classifying-cpp-expressions.jpg)
 
 ## A practical classification workflow
 
