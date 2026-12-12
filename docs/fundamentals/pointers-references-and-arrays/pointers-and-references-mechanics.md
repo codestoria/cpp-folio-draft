@@ -385,7 +385,7 @@ Temporary lifetime extension has additional rules and exceptions; it is not a ge
 
 ### Language guarantees versus implementation conventions
 
-The C++ standard does not require a reference to occupy storage. An ABI (application binary interface), however, specifies how separately compiled code exchanges arguments and represents data.
+The C++ standard does not require a reference to occupy storage. An ABI (application binary interface)[^abi], however, specifies how separately compiled code exchanges arguments and represents data.
 
 On typical x86-64 systems using the System V AMD64 calling convention and Itanium C++ ABI conventions, an lvalue reference parameter is passed as an address. A corresponding pointer parameter commonly uses the same register and machine-level representation. Reference data members are also commonly represented using address-sized storage.
 
@@ -617,3 +617,6 @@ A function searches a collection for an existing record. It may fail to find one
 | Typical ABI representation | Address | Often address when representation is needed |
 
 The key distinction is identity: a pointer is an object that stores a pointer value; a reference is a binding to another entity. Use a reference for required borrowing, a pointer when absence or reseating is part of the contract, and an ownership-aware type when lifetime management is the real requirement.
+
+
+[^abi]: An ABI governs low-level binary compatibility — such as which registers pass function arguments, how struct members are laid out in memory, and how symbols are mangled. Whereas the C++ standard defines abstract-machine program semantics rather than physical machine layout, reference representations can vary across compilers and platforms. Distinguishing the two prevents mistaking common x86-64 conventions for language guarantees.
