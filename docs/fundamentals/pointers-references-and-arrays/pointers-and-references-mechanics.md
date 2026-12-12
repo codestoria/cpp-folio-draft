@@ -661,4 +661,4 @@ Use a reference for required borrowing, a pointer when absence or reseating is p
 
 [^abi]: An ABI governs low-level binary compatibility — such as which registers pass function arguments, how struct members are laid out in memory, and how symbols are mangled. Whereas the C++ standard defines abstract-machine program semantics rather than physical machine layout, reference representations can vary across compilers and platforms. Distinguishing the two prevents mistaking common x86-64 conventions for language guarantees.
 
-[^local-alias]: Under `-O2`, the compiler evaluates `value = 42` and `ref + 1` at compile time, folding the result into the immediate constant `43`. Because neither `value` nor `ref` needs runtime storage, the optimizer eliminates both—illustrating that a reference has no language-guaranteed memory footprint.
+[^local-alias]: Under `-O2`, the compiler evaluates `value = 42` and `ref + 1` at compile time, folding the result into the immediate constant `43`. Because neither `value` nor `ref` needs runtime storage, the optimizer eliminates both — illustrating that a reference has no language-guaranteed memory footprint.
