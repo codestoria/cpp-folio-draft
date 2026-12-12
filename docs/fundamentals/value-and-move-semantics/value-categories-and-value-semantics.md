@@ -13,7 +13,6 @@ tags:
 
     - **Standard baseline:** C++17 / C++20. The five-category terminology was introduced in C++11; C++17 refined the object model for prvalues.
     - **Prerequisites:** Variables, expressions, references, function declarations, and basic move semantics.
-    - **Scope:** This tutorial focuses on value semantics, the five expression categories, and practical classification. It does not cover move-constructor implementation, forwarding-reference deduction, or reference collapsing in depth.
 
 Why does this compile even though `alias` has type `std::string&&`?
 
