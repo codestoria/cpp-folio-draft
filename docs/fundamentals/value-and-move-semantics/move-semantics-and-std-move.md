@@ -12,7 +12,6 @@ tags:
 
     - **Standard baseline:** C++17 / C++20
     - **Prerequisites:** Lvalues, rvalues, references, constructors, and basic RAII.
-    - **Scope:** This tutorial focuses on non-const rvalue references and `std::move`. Template argument deduction and forwarding references are a separate topic.
 
 Why does this line compile, and what happens to `source` afterward?
 
