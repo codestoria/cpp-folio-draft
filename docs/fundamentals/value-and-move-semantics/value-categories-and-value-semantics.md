@@ -40,9 +40,12 @@ int main() {
 }
 ```
 
-The second call selects the lvalue-compatible overload. The reason is easy to miss: **a named variable is an lvalue expression, even when its declared type is an rvalue reference**. The third call produces an xvalue, so the rvalue overload is selected.
+The second call selects the lvalue-compatible overload.
+The reason is easy to miss: **a named variable is an lvalue expression, even when its declared type is an rvalue reference**.
+The third call produces an xvalue, so the rvalue overload is selected.
 
-This distinction is central to understanding move-aware C++ code. The declared type of a variable and the value category of an expression are related, but they are not the same thing.
+This distinction is central to understanding move-aware C++ code.
+The declared type of a variable and the value category of an expression are related, but they are not the same thing.
 
 ## What you’ll learn
 
