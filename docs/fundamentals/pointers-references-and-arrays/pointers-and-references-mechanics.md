@@ -461,7 +461,8 @@ int main() {
 
 On many x86-64 implementations with four-byte integers, the output is `8 8` followed by `4`. The holder's size includes its implementation-defined representation and any padding, whereas `sizeof(r.ref)` measures the referenced integer itself.
 
-Do not infer a portable reference representation from these measurements. Observing `sizeof(ReferenceHolder) == sizeof(void*)` reflects only your current compiler and target ABI conventions — the C++ standard leaves reference representation unspecified (whether as an address, another descriptor, or no storage at all), so portable code must not assume a reference member always occupies pointer-sized storage.
+Do not infer a portable reference representation from these measurements.
+Observing `sizeof(ReferenceHolder) == sizeof(void*)` reflects only your current compiler and target ABI conventions — the C++ standard leaves reference representation unspecified (whether as an address, another descriptor, or no storage at all), so portable code must not assume a reference member always occupies pointer-sized storage.
 
 !!! note "References are not inherently faster than pointers"
 
