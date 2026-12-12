@@ -1,2 +1,2 @@
 - [Pointers and References](pointers-and-references-mechanics.md)
-- [Arrays, Decay, and sizeof](arrays-decay-and-sizeof.md)
+- [Arrays, Pointer Decay, and sizeof](arrays-pointer-decay-and-sizeof.md)

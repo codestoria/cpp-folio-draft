@@ -1,5 +1,5 @@
 ---
-title: "Arrays, Decay, and sizeof"
+title: "Arrays, Pointer Decay, and sizeof"
 description: "Understand native array layout, sizeof, array-to-pointer conversion, multidimensional arrays, and safe function interfaces."
 tags:
   - arrays
@@ -7,7 +7,7 @@ tags:
   - sizeof
 ---
 
-# Arrays, Decay, and `sizeof`: Where the Size Goes
+# Arrays, Pointer Decay, and `sizeof`: Where the Size Goes
 
 !!! info "Before you begin"
 
