@@ -1,13 +1,13 @@
 ---
-description: Understand value semantics, the five C++ expression categories, and how to classify expressions in real code.
+title: "Value Categories and Value Semantics"
+description: "Understand value semantics, the five C++ expression categories, and how to classify expressions in real code."
 tags:
-  - value-categories
-  - value-semantics
-  - move-semantics
-title: C++ Value Categories and Value Semantics
+  - value categories
+  - value semantics
+  - move semantics
 ---
 
-# C++ Value Categories and Value Semantics
+# Value Categories and Value Semantics
 
 !!! info "Before you begin"
 
@@ -75,7 +75,7 @@ int main() {
 }
 ```
 
-Expected output:
+Output:
 
 ```text
 hello
@@ -210,7 +210,7 @@ int main() {
 }
 ```
 
-Expected output:
+Output:
 
 ```text
 lvalue overload
@@ -330,7 +330,7 @@ The type `int&&` tells you what kind of reference the variable is. It does not m
     }
     ```
 
-    Expected output:
+    Output:
 
     ```text
     lvalue-compatible
@@ -424,7 +424,7 @@ int main() {
 }
 ```
 
-Expected output:
+Output:
 
 ```text
 30 30
@@ -537,7 +537,7 @@ int main() {
 
 ??? note "Solution"
 
-    Expected output:
+    Output:
 
     ```text
     lvalue-compatible
