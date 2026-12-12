@@ -49,7 +49,7 @@ A declaration such as `int values[4] = {10, 20, 30, 40};` defines **one array ob
 
 Its elements appear in increasing subscript order in contiguous memory:
 
-![Array memory layout and sizeof comparison](../../assets/figures/fundamentals/pointers-references-and-value-categories/arrays-pointer-decay-and-sizeof/array-layout-and-sizeof.jpg)
+![Array memory layout and sizeof comparison](../../assets/figures/fundamentals/pointers-references-and-arrays/arrays-pointer-decay-and-sizeof/array-layout-and-sizeof.jpg)
 
 The representation of each element, including any padding **inside** its type, is repeated. There are no extra gaps inserted between consecutive array elements beyond the bytes already included in `sizeof(T)`.
 
@@ -301,7 +301,7 @@ int main() {
 
 Both pointer values identify storage beginning at the array's start, but their types encode different pointed-to objects:
 
-![Array addresses and pointer arithmetic stride](../../assets/figures/fundamentals/pointers-references-and-value-categories/arrays-pointer-decay-and-sizeof/array-address-pointer-arithmetic.jpg)
+![Array addresses and pointer arithmetic stride](../../assets/figures/fundamentals/pointers-references-and-arrays/arrays-pointer-decay-and-sizeof/array-address-pointer-arithmetic.jpg)
 
 Do not dereference `(&values) + 1`: it is a one-past pointer, not another array object. Numerically similar addresses are not interchangeable pointer types.
 
@@ -315,7 +315,7 @@ int grid[3][4];
 
 Read it from the identifier outward: `grid` is an array of three elements, **each of which is an array of four `int` objects**. These rows are part of one contiguous array object; they are stored in row-major order.
 
-![2D contiguous array versus array of pointers](../../assets/figures/fundamentals/pointers-references-and-value-categories/arrays-pointer-decay-and-sizeof/multidim-array-vs-pointer-array.jpg)
+![2D contiguous array versus array of pointers](../../assets/figures/fundamentals/pointers-references-and-arrays/arrays-pointer-decay-and-sizeof/multidim-array-vs-pointer-array.jpg)
 
 ### Decay removes only the outermost array layer
 
