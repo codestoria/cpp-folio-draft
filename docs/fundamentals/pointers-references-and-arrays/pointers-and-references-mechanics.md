@@ -433,7 +433,7 @@ local_alias:
     ret
 ```
 
-Under this calling convention, `rdi` holds the incoming address and `eax` holds the returned integer. Both access functions can compile to the same load in this configuration, while inlining, constant folding, or register allocation may alter or eliminate instructions in other contexts. The local reference can disappear entirely through constant folding.
+Under this calling convention, `rdi` holds the incoming address and `eax` holds the returned integer. Both access functions can compile to the same load in this configuration, while inlining, constant folding, or register allocation may alter or eliminate instructions in other contexts. The local reference can disappear entirely through constant folding.[^local-alias]
 
 Exact output depends on compiler, optimization settings, target architecture, and ABI. Windows x64 uses different argument registers. Try `-O0` as well to see how debug-friendly code generation may preserve additional stack slots.
 
@@ -620,3 +620,5 @@ The key distinction is identity: a pointer is an object that stores a pointer va
 
 
 [^abi]: An ABI governs low-level binary compatibility — such as which registers pass function arguments, how struct members are laid out in memory, and how symbols are mangled. Whereas the C++ standard defines abstract-machine program semantics rather than physical machine layout, reference representations can vary across compilers and platforms. Distinguishing the two prevents mistaking common x86-64 conventions for language guarantees.
+
+[^local-alias]: Under `-O2`, the compiler evaluates `value = 42` and `ref + 1` at compile time, folding the result into the immediate constant `43`. Because neither `value` nor `ref` needs runtime storage, the optimizer eliminates both—illustrating that a reference has no language-guaranteed memory footprint.
