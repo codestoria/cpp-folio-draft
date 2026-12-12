@@ -171,7 +171,7 @@ The following is a declaration excerpt, not a standalone program:
 ```cpp
 int count = 10;
 
-count = 20;       // count is an lvalue
+count = 20;  // count is an lvalue
 int* address = &count;
 ```
 
@@ -231,10 +231,10 @@ A prvalue (pure rvalue) computes a value or initializes a result object. It is a
 Common examples include the following prvalue expressions (expression excerpt, not a standalone program):
 
 ```cpp
-int total = 10 + 20;     // 10 + 20 is a prvalue
-double ratio = 3.14;     // 3.14 is a prvalue
-bool ready = true;       // true is a prvalue
-char letter = 'A';       // 'A' is a prvalue
+int total = 10 + 20;    // 10 + 20 is a prvalue
+double ratio = 3.14;    // 3.14 is a prvalue
+bool ready = true;      // true is a prvalue
+char letter = 'A';      // 'A' is a prvalue
 ```
 
 A function call that returns a non-reference type is also a prvalue:
