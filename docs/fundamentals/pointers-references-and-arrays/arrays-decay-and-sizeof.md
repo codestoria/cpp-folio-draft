@@ -97,13 +97,16 @@ int main() {
 
 ## What `sizeof` actually does
 
-`sizeof` returns a value of type `std::size_t`, measured in bytes (where one C++ byte is the size of `char`, not necessarily eight bits). When its operand has a complete, non-function object type, `sizeof` determines the size of that type.
+`sizeof` returns a value of type `std::size_t`, measured in bytes (where one C++ byte is the size of `char`, not necessarily eight bits).
+When its operand has a complete, non-function object type, `sizeof` determines the size of that type.
 
-For ordinary standard C++ array types, bounds are fixed at compile time, so the array's size is a compile-time constant. Standard C++ does **not** have runtime-sized variable-length arrays (VLAs); some compilers accept them as extensions, and extension behavior is not the model used here.
+For ordinary standard C++ array types, bounds are fixed at compile time, so the array's size is a compile-time constant.
+Standard C++ does **not** have runtime-sized variable-length arrays (VLAs); some compilers accept them as extensions, and extension behavior is not the model used here.
 
 ### An expression inside `sizeof` is not evaluated
 
-The operand of the expression form `sizeof(expression)` is an **unevaluated operand**. Its expression still has to be well-formed, but its normal runtime side effects do not occur.
+The operand of the expression form `sizeof(expression)` is an **unevaluated operand**.
+Its expression still has to be well-formed, but its normal runtime side effects do not occur.
 
 ```cpp
 #include <cstddef>
@@ -134,7 +137,7 @@ The first line prints `sizeof(int)` (typically `4`); the second prints `0`. The 
 
 int main() {
     double samples[5]{};
-    double* first = samples; // Array-to-pointer conversion.
+    double* first = samples;  // Array-to-pointer conversion.
 
     std::cout << sizeof(samples) << '\n';
     std::cout << sizeof(first) << '\n';
@@ -142,7 +145,8 @@ int main() {
 }
 ```
 
-`sizeof(samples)` is `5 * sizeof(double)`; `sizeof(first)` is the size of a `double*`; and `sizeof(samples[0])` is the size of one `double`. Pointer size is implementation-dependent, and different pointer types are not universally required to have the same size.
+`sizeof(samples)` is `5 * sizeof(double)`; `sizeof(first)` is the size of a `double*`; and `sizeof(samples[0])` is the size of one `double`.
+Pointer size is implementation-dependent, and different pointer types are not universally required to have the same size.
 
 The traditional element-count expression works **only while the expression still has an array type**:
 
@@ -165,7 +169,8 @@ int main() {
 
 ### Prefer `std::size` and `std::ssize` when appropriate
 
-`std::size` in C++17 obtains a native array's element count. `std::ssize` in C++20 obtains a signed count. Both also support suitable containers; neither can recover a native array's bound from a plain pointer.
+`std::size` in C++17 obtains a native array's element count. `std::ssize` in C++20 obtains a signed count.
+Both also support suitable containers; neither can recover a native array's bound from a plain pointer.
 
 === "C++17: `std::size`"
 
@@ -196,7 +201,8 @@ A mistake such as `std::size(ptr)` for a raw pointer fails to compile instead of
 
 ## Array-to-pointer decay: a conversion, not an identity
 
-In many expression contexts, an lvalue of array type `T[N]` (or array of unknown bound `T[]`) undergoes the **array-to-pointer conversion**. The result is a prvalue pointer of type `T*` that points to the first element.
+In many expression contexts, an lvalue of array type `T[N]` (or array of unknown bound `T[]`) undergoes the **array-to-pointer conversion**.
+The result is a prvalue pointer of type `T*` that points to the first element.
 
 ```cpp
 #include <iostream>
@@ -221,7 +227,28 @@ int main() {
 1
 ```
 
-The conversion produces a pointer **value**; it does not allocate another array or copy elements. Think of it as handing someone the address of the first cell in a row, rather than handing over the complete row type. This analogy is limited: a pointer carries no bound, and merely having an address does not establish that indexing beyond it is valid.
+The conversion produces a pointer **value**; it does not allocate another array or copy elements.
+Think of it as handing someone the address of the first cell in a row, rather than handing over the complete row type.
+This analogy is limited: a pointer carries no bound, and merely having an address does not establish that indexing beyond it is valid.
+
+A plain array name also behaves like a **non-modifiable** pointer in assignment and increment expressions — similar in effect to a constant pointer (`T* const`), though the array itself is not a pointer object.
+Because an array expression is not a modifiable lvalue of pointer type, you cannot reseat it or advance it directly:
+
+```cpp
+int main() {
+    int values[3] = {10, 20, 30};
+    int extra[3] = {40, 50, 60};
+
+    int* p = values;  // Separate pointer variable: can be reassigned and incremented.
+    p = extra;
+    ++p;
+
+    // values = extra;  // Ill-formed: array is not a modifiable lvalue.
+    // values++;        // Ill-formed: cannot increment an array.
+}
+```
+
+Use a separate pointer variable (or a range / span) when you need to point to different elements or move along a sequence rather than modifying the array name itself.
 
 ### Three essential contexts that preserve the array
 
