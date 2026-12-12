@@ -112,9 +112,12 @@ Output:
 true
 ```
 
-Because `ref` designates `value` directly in expressions, `&ref` obtains the address of `value` rather than an independent reference object's address. For class types that overload `operator&`, use `std::addressof` when you need the actual object address.
+Because `ref` designates `value` directly in expressions, `&ref` obtains the address of `value` rather than an independent reference object's address.
+For class types that overload `operator&`, use `std::addressof` when you need the actual object address.
 
-Think of a pointer as a card containing an address and a reference as another name for an existing entity. The analogy has limits: a reference is not a textual substitution, and an implementation may allocate storage to represent it. Conversely, a pointer need not occupy a physical stack slot after optimization.
+Think of a pointer as a card containing an address and a reference as another name for an existing entity.
+The analogy has limits: a reference is not a textual substitution, and an implementation may allocate storage to represent it.
+Conversely, a pointer need not occupy a physical stack slot after optimization.
 
 ### Structural restrictions on references
 
@@ -126,9 +129,11 @@ int&* ptr;           // Error: pointer to reference
 int& ref = nullptr;  // Error: cannot bind an int& to nullptr
 ```
 
-Arrays require object element types, and a pointer cannot have a reference as its pointee type. References also have no supported null state comparable to `nullptr`.
+Arrays require object element types, and a pointer cannot have a reference as its pointee type.
+References also have no supported null state comparable to `nullptr`.
 
-When you need a collection of non-owning aliases, use `std::reference_wrapper<T>` or pointers. A reference wrapper is an object and can be copied and reassigned; a reference itself cannot be reseated.
+When you need a collection of non-owning aliases, use `std::reference_wrapper<T>` or pointers.
+A reference wrapper is an object and can be copied and reassigned; a reference itself cannot be reseated.
 
 ```cpp
 #include <functional>
@@ -159,7 +164,8 @@ Output:
 
 ### References require binding
 
-An ordinary local reference definition requires an initializer. An ordinary local pointer can be declared without one, but reading its indeterminate value is undefined behavior under the C++17/C++20 baseline.
+An ordinary local reference definition requires an initializer.
+An ordinary local pointer can be declared without one, but reading its indeterminate value is undefined behavior under the C++17 / C++20 baseline.
 
 The following is a non-runnable declaration excerpt:
 
@@ -169,7 +175,9 @@ int* q = nullptr;  // Well-formed; known null state
 int& r;            // Ill-formed local definition
 ```
 
-The first declaration assumes automatic storage duration. A pointer with static storage duration is zero-initialized if no other initialization applies.[^storage-duration] Reference parameters, member declarations, and `extern` declarations follow their own initialization contexts; they do not require an initializer at the declaration site.
+The first declaration assumes automatic storage duration.
+A pointer with static storage duration is zero-initialized if no other initialization applies.[^storage-duration]
+Reference parameters, member declarations, and `extern` declarations follow their own initialization contexts; they do not require an initializer at the declaration site.
 
 ### Assignment cannot reseat a reference
 
@@ -204,7 +212,8 @@ Output:
 | `ref = second` | Assigns to the original referent |
 | `ref = 40` | Writes to that same referent |
 
-For class types, assignment through a reference invokes the target object's applicable assignment operation. It still does not change the reference's binding.
+For class types, assignment through a reference invokes the target object's applicable assignment operation.
+It still does not change the reference's binding.
 
 ### Copying an access path
 
@@ -231,7 +240,8 @@ Output:
 7 2 7
 ```
 
-Copying a pointer initializes a separate pointer object with the same pointer value. Initializing a reference from another reference binds it to the same target; it does not create an additional layer of reference indirection.
+Copying a pointer initializes a separate pointer object with the same pointer value.
+Initializing a reference from another reference binds it to the same target; it does not create an additional layer of reference indirection.
 
 ## Indirection and access
 
@@ -270,7 +280,9 @@ Each step (`*ppp`, `**ppp`, `***ppp`) dereferences one level down to `value` at 
 | `**ppp` | `int*` | Pointer object `p` |
 | `***ppp` | `int` | Object `value` |
 
-Each dereference produces an lvalue designating the next object in this example. Reading an intermediate pointer value enables the next level of access. This is an abstract-machine explanation, not a guarantee of one machine load per `*` operator.
+Each dereference produces an lvalue designating the next object in this example.
+Reading an intermediate pointer value enables the next level of access.
+This is an abstract-machine explanation, not a guarantee of one machine load per `*` operator.
 
 ### Checking each level
 
@@ -293,11 +305,14 @@ int main() {
 }
 ```
 
-Only `42` is printed. Short-circuit evaluation prevents dereferencing a null outer pointer. The checks assume that non-null pointers designate live objects of the appropriate types; null checks cannot detect dangling or indeterminate pointers.
+Only `42` is printed.
+Short-circuit evaluation prevents dereferencing a null outer pointer.
+The checks assume that non-null pointers designate live objects of the appropriate types; null checks cannot detect dangling or indeterminate pointers.
 
 ### References to pointer objects
 
-A pointer cannot point to a reference, but a reference can bind to a pointer object. This is useful when a function needs to update the caller's pointer.
+A pointer cannot point to a reference, but a reference can bind to a pointer object.
+This is useful when a function needs to update the caller's pointer.
 
 ```cpp
 #include <iostream>
@@ -321,7 +336,9 @@ Output:
 20
 ```
 
-`slot` remains bound to the pointer object `p`. Assigning to `slot` changes that object's pointer value, not the reference binding. A C-style interface can express the same operation using an `int**` output parameter.
+`slot` remains bound to the pointer object `p`.
+Assigning to `slot` changes that object's pointer value, not the reference binding.
+A C-style interface can express the same operation using an `int**` output parameter.
 
 ### Transparent access and `sizeof`
 
@@ -339,13 +356,19 @@ int main() {
 }
 ```
 
-Using `ref` accesses the referent without an explicit dereference operator. `sizeof(T&)` yields the size of the referenced type `T`, not the storage used to implement the reference. If `T` is an incomplete object type or a function type, the corresponding `sizeof` expression is ill-formed.
+Using `ref` accesses the referent without an explicit dereference operator.
+`sizeof(T&)` yields the size of the referenced type `T`, not the storage used to implement the reference.
+If `T` is an incomplete object type or a function type, the corresponding `sizeof` expression is ill-formed.
 
 ### Pointer arithmetic has boundaries
 
-Pointer arithmetic operates within an array object and its one-past-the-end position. Under pointer arithmetic rules, a non-array object is treated as a single-element array. A one-past pointer may be formed but must not be dereferenced.
+Pointer arithmetic operates within an array object and its one-past-the-end position.
+Under pointer arithmetic rules, a non-array object is treated as a single-element array.
+A one-past pointer may be formed but must not be dereferenced.
 
-A reference has no independent address value to increment. For an `int& ref`, `++ref` increments the referenced integer. Array decay and detailed pointer arithmetic are covered separately.
+A reference has no independent address value to increment.
+For an `int& ref`, `++ref` increments the referenced integer.
+Array decay and detailed pointer arithmetic are covered separately.
 
 ## Lifetime and invalid access paths
 
@@ -373,7 +396,9 @@ int& bad_reference() {
 }
 ```
 
-These functions are generally accepted with warnings, although diagnostics and warning-as-error settings vary. Neither result provides access to a live `local` after the function returns. Reading the former local object through either result is UB.
+These functions are generally accepted with warnings, although diagnostics and warning-as-error settings vary.
+Neither result provides access to a live `local` after the function returns.
+Reading the former local object through either result is UB.
 
 !!! danger "A non-null pointer is not necessarily valid"
 
@@ -385,15 +410,20 @@ Temporary lifetime extension has additional rules and exceptions; it is not a ge
 
 ### Language guarantees versus implementation conventions
 
-The C++ standard does not require a reference to occupy storage. An ABI (application binary interface)[^abi], however, specifies how separately compiled code exchanges arguments and represents data.
+The C++ standard does not require a reference to occupy storage.
+An ABI (application binary interface)[^abi], however, specifies how separately compiled code exchanges arguments and represents data.
 
-On typical x86-64 systems using the System V AMD64 calling convention and Itanium C++ ABI conventions, an lvalue reference parameter is passed as an address. A corresponding pointer parameter commonly uses the same register and machine-level representation. Reference data members are also commonly represented using address-sized storage.
+On typical x86-64 systems using the System V AMD64 calling convention and Itanium C++ ABI conventions, an lvalue reference parameter is passed as an address.
+A corresponding pointer parameter commonly uses the same register and machine-level representation.
+Reference data members are also commonly represented using address-sized storage.
 
-These are implementation conventions, not portable C++ layout guarantees. The Itanium C++ ABI name does not imply that the processor must be Itanium.
+These are implementation conventions, not portable C++ layout guarantees.
+The Itanium C++ ABI name does not imply that the processor must be Itanium.
 
 ### Inspecting generated assembly
 
-Save this complete translation unit as `abi.cpp`. It is intended for assembly generation rather than linking as a standalone executable.
+Save this complete translation unit as `abi.cpp`.
+It is intended for assembly generation rather than linking as a standalone executable.
 
 ```cpp
 int read_pointer(int* p) {
@@ -433,9 +463,13 @@ local_alias:
     ret
 ```
 
-Under this calling convention, `rdi` holds the incoming address and `eax` holds the returned integer. Both access functions can compile to the same load in this configuration, while inlining, constant folding, or register allocation may alter or eliminate instructions in other contexts. The local reference can disappear entirely through constant folding.[^local-alias]
+Under this calling convention, `rdi` holds the incoming address and `eax` holds the returned integer.
+Both access functions can compile to the same load in this configuration, while inlining, constant folding, or register allocation may alter or eliminate instructions in other contexts.
+The local reference can disappear entirely through constant folding.[^local-alias]
 
-Exact output depends on compiler, optimization settings, target architecture, and ABI. Windows x64 uses different argument registers. Try `-O0` as well to see how debug-friendly code generation may preserve additional stack slots.
+Exact output depends on compiler, optimization settings, target architecture, and ABI.
+Windows x64 uses different argument registers.
+Try `-O0` as well to see how debug-friendly code generation may preserve additional stack slots.
 
 ### Reference members and storage
 
@@ -459,7 +493,8 @@ int main() {
 }
 ```
 
-On many x86-64 implementations with four-byte integers, the output is `8 8` followed by `4`. The holder's size includes its implementation-defined representation and any padding, whereas `sizeof(r.ref)` measures the referenced integer itself.
+On many x86-64 implementations with four-byte integers, the output is `8 8` followed by `4`.
+The holder's size includes its implementation-defined representation and any padding, whereas `sizeof(r.ref)` measures the referenced integer itself.
 
 Do not infer a portable reference representation from these measurements.
 Observing `sizeof(ReferenceHolder) == sizeof(void*)` reflects only your current compiler and target ABI conventions — the C++ standard leaves reference representation unspecified (whether as an address, another descriptor, or no storage at all), so portable code must not assume a reference member always occupies pointer-sized storage.
@@ -516,9 +551,11 @@ The reference interface expresses that a live counter is required. The pointer i
 | Collection of aliases | `std::reference_wrapper<T>` or `T*` | Elements are objects |
 | Ownership transfer | Appropriate smart pointer | Makes ownership explicit |
 
-A reference return is appropriate when the returned entity must exist and its lifetime is guaranteed by the API contract. A pointer return can represent absence. Neither return type extends the target's lifetime by itself.
+A reference return is appropriate when the returned entity must exist and its lifetime is guaranteed by the API contract.
+A pointer return can represent absence. Neither return type extends the target's lifetime by itself.
 
-For operator overloads and range-based iteration, references often provide natural access syntax. A pointer may still be appropriate for a required target when an external API or data representation demands it; pointers are not inherently optional.
+For operator overloads and range-based iteration, references often provide natural access syntax.
+A pointer may still be appropriate for a required target when an external API or data representation demands it; pointers are not inherently optional.
 
 ## Self-check
 
@@ -616,7 +653,8 @@ A function searches a collection for an existing record. It may fail to find one
 | Owns target automatically | No | No |
 | Typical ABI representation | Address | Often address when representation is needed |
 
-The key distinction is identity: a pointer is an object that stores a pointer value; a reference is a binding to another entity. Use a reference for required borrowing, a pointer when absence or reseating is part of the contract, and an ownership-aware type when lifetime management is the real requirement.
+The key distinction is identity: a pointer is an object that stores a pointer value; a reference is a binding to another entity.
+Use a reference for required borrowing, a pointer when absence or reseating is part of the contract, and an ownership-aware type when lifetime management is the real requirement.
 
 
 [^storage-duration]: Automatic storage duration typically applies to local variables inside a function, whose lifetime ends when execution leaves their enclosing scope. Static storage duration applies to namespace-scope (global) variables, `static` local variables, and `static` class members, which exist for the duration of the program and are zero-initialized when no other initialization applies. That is why an uninitialized global `int* p;` starts as a null pointer, whereas an uninitialized local `int* p;` has an indeterminate value.
