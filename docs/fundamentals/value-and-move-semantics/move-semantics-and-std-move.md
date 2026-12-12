@@ -3,7 +3,7 @@ title: "Move Semantics and std::move"
 description: "Understand rvalue references, resource transfer, and what std::move actually does in modern C++."
 tags:
   - references
-  - move-semantics
+  - move semantics
 ---
 
 # Move Semantics and `std::move`
