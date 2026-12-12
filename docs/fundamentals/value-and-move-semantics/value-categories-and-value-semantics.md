@@ -134,8 +134,8 @@ C++ has five named categories:
 
 The last two are umbrella categories:
 
-- $\text{glvalue} = \mathtt{lvalue} \cup \mathtt{xvalue}$ (generalized lvalue)
-- $\text{rvalue} = \mathtt{xvalue} \cup \mathtt{prvalue}$
+- $\text{glvalue \, (generalized lvalue)} = \text{lvalue} \cup \text{xvalue}$
+- $\text{rvalue} = \text{xvalue} \cup \text{prvalue}$
 
 An `xvalue` belongs to both groups. It is a `glvalue` because it identifies an object, and an `rvalue` because it is an rvalue expression.
 
@@ -605,8 +605,8 @@ Which calls are valid?
 
 ### Rules worth memorizing
 
-- $\text{glvalue} = \mathtt{lvalue} \cup \mathtt{xvalue}$.
-- $\text{rvalue} = \mathtt{xvalue} \cup \mathtt{prvalue}$.
+- $\text{glvalue} = \text{lvalue} \cup \text{xvalue}$.
+- $\text{rvalue} = \text{xvalue} \cup \text{prvalue}$.
 - A named variable is an lvalue expression, including a variable declared as `T&&`.
 - Ordinary string literals are lvalue array expressions; numeric, Boolean, and character literals are prvalues.
 - For built-in operators, `++x` is an lvalue and `x++` is a prvalue.
