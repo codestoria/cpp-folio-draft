@@ -1,1 +1,2 @@
 - [Value Categories and Value Semantics](value-categories-and-value-semantics.md)
+- [Move Semantics and std::move](move-semantics-and-std-move.md)
