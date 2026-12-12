@@ -90,7 +90,8 @@ The first two lines print `true`. The last line prints the size of an `int*` obj
 
 ### A reference is not an object
 
-A reference is an entity that binds to an existing object or function. It provides another way to designate that target, rather than introducing a second target object.
+A reference binds to an existing object or function, acting as an alias for that target rather than a separate object of its own.
+Using the reference in an expression accesses the target directly instead of introducing a second target object.
 
 ```cpp
 #include <iostream>
@@ -112,12 +113,11 @@ Output:
 true
 ```
 
-Because `ref` designates `value` directly in expressions, `&ref` obtains the address of `value` rather than an independent reference object's address.
+Because `ref` refers to `value` directly in expressions, `&ref` yields the address of `value` rather than the address of a separate reference object.
 For class types that overload `operator&`, use `std::addressof` when you need the actual object address.
 
-Think of a pointer as a card containing an address and a reference as another name for an existing entity.
-The analogy has limits: a reference is not a textual substitution, and an implementation may allocate storage to represent it.
-Conversely, a pointer need not occupy a physical stack slot after optimization.
+Think of a pointer as an independent object holding an address, and a reference as a bound alias for an existing target.
+Even as an alias, a reference is enforced by the type system rather than acting as a preprocessor or textual substitution; conversely, a compiler may still allocate storage to implement a reference, or optimize away storage for a pointer.
 
 ### Structural restrictions on references
 
