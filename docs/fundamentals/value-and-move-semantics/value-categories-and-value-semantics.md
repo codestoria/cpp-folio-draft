@@ -48,7 +48,7 @@ int main() {
 Notice that `inspect(alias)` calls the lvalue-compatible overload, even though alias has type `std::string&&`.
 That is because **a variable's declared type and an expression's value category are two distinct properties**.
 
-## What you’ll learn
+## What you'll learn
 
 - Distinguish value semantics from expression value categories.
 - Explain how value semantics and move semantics fit together.
@@ -106,7 +106,7 @@ int main() {
 
 The example illustrates the relationship, not the implementation of a move constructor. `std::move` does not itself transfer a resource; it produces an expression that can participate in rvalue overload selection. The selected operation determines whether a move, a copy, or another behavior occurs.
 
-For standard-library types, a moved-from object remains valid but has an unspecified value unless the operation’s contract says otherwise. User-defined types should document their own moved-from guarantees.
+For standard-library types, a moved-from object remains valid but has an unspecified value unless the operation's contract says otherwise. User-defined types should document their own moved-from guarantees.
 
 !!! note "Three related terms, three different questions"
 
@@ -189,7 +189,7 @@ An lvalue is not inherently immutable. Whether it can be modified depends on its
 
 ### `xvalue`: an identifiable object treated as expiring
 
-An xvalue (expiring value) identifies an existing object but presents it as an rvalue. This is the category commonly used when an operation is allowed to reuse or take over an object’s resources.
+An xvalue (expiring value) identifies an existing object but presents it as an rvalue. This is the category commonly used when an operation is allowed to reuse or take over an object's resources.
 
 A common source of xvalues is `std::move`:
 
@@ -278,7 +278,7 @@ The fastest way to classify an expression is to look at the expression itself, n
 
 ### Variables and named rvalue references
 
-A name that refers to a variable is an lvalue expression. This remains true when the variable’s declared type is an rvalue reference.
+A name that refers to a variable is an lvalue expression. This remains true when the variable's declared type is an rvalue reference.
 
 ```cpp
 #include <iostream>
@@ -451,7 +451,7 @@ When reviewing unfamiliar code, use this sequence:
 3.  **Check the operation.** Built-in arithmetic usually produces prvalues; built-in assignment, dereference, and prefix increment produce lvalues.
 4.  **Check function return types.** `T&` gives an lvalue call, `T&&` gives an xvalue call, and `T` gives a prvalue call.
 5.  **Check for an explicit cast or utility.** `std::move(x)` produces an xvalue when `x` is an object expression; it does not perform the move itself.
-6.  **Check whether an operator is overloaded.** For overloaded operators, inspect the selected function’s return type.
+6.  **Check whether an operator is overloaded.** For overloaded operators, inspect the selected function's return type.
 
 !!! tip "Do not classify from spelling alone"
 
@@ -459,12 +459,12 @@ When reviewing unfamiliar code, use this sequence:
 
 ## Common pitfalls
 
-- **Confusing a variable’s declared type with its expression category:** `T&& value` declares an rvalue-reference variable, but the expression `value` is an lvalue.
+- **Confusing a variable's declared type with its expression category:** `T&& value` declares an rvalue-reference variable, but the expression `value` is an lvalue.
 - **Assuming every rvalue causes a move:** an rvalue makes certain overloads viable; it does not guarantee that a move operation is selected or performed.
 - **Treating `std::move` as an operation that moves data:** it is a cast-like utility that produces an xvalue. The subsequent initialization or function call determines what happens.
 - **Calling every prvalue a temporary object:** under the C++17 model, a class prvalue can initialize its result object directly.
 - **Forgetting string literals are lvalues:** `"hello"` is an lvalue array expression, unlike numeric and character literals.
-- **Classifying overloaded operators by their symbols:** the selected operator function’s return type determines the result category.
+- **Classifying overloaded operators by their symbols:** the selected operator function's return type determines the result category.
 - **Assuming an xvalue object has already been destroyed:** an xvalue identifies an existing object. Its lifetime does not end merely because it is treated as an rvalue.
 
 ## Self-check
