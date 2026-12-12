@@ -21,12 +21,12 @@ A native array knows its extent as part of its type. Yet a function that appears
 #include <iostream>
 
 void inspect(int values[10]) {
-    std::cout << sizeof(values) << '\n'; // Size of int*, not ten ints.
+    std::cout << sizeof(values) << '\n';  // Size of int*, not ten ints.
 }
 
 int main() {
     int values[10]{};
-    std::cout << sizeof(values) << '\n'; // 10 * sizeof(int).
+    std::cout << sizeof(values) << '\n';  // 10 * sizeof(int).
     inspect(values);
 }
 ```
