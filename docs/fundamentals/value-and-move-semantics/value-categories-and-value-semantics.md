@@ -146,13 +146,11 @@ A useful first approximation is to ask two questions:
 1.  **Has identity?** Does the expression identify an existing object or function?
 2.  **Can it be moved from as written?** More precisely, is it an rvalue expression rather than an lvalue expression?
 
-| Category  | Has identity?     | Can be moved from as written?\* | Practical interpretation                                               |
+| Category  | Has identity?     | Can be moved from as written? | Practical interpretation                                               |
 |:----------|:------------------|:--------------------------------|:-----------------------------------------------------------------------|
 | `lvalue`  | Yes               | No                              | Identifies an object that is not being presented as an expiring value. |
 | `xvalue`  | Yes               | Yes                             | Identifies an existing object whose resources may be reused.           |
 | `prvalue` | No, not by itself | Yes                             | Computes a value or initializes a result object.                       |
-
-*The phrase “can be moved from” is a shorthand for rvalue status, not a guarantee that a move operation will run. See the warning below.*
 
 This model explains the category relationships:
 
