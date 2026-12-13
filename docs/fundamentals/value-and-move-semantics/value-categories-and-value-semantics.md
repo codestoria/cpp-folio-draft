@@ -14,9 +14,11 @@ tags:
     - **Standard baseline:** C++17 / C++20. The five-category terminology was introduced in C++11; C++17 refined the object model for prvalues.
     - **Prerequisites:** Variables, expressions, references, function declarations, and basic move semantics.
 
-In C++, why can some expressions sit on the left-hand side of an assignment or have their address taken, while others cannot? And why does passing a `std::string&&` variable — or calling `std::move` — sometimes trigger an unexpected overload?
+In C++, why can some expressions sit on the left-hand side of an assignment or have their address taken, while others cannot?
+And why does passing a `std::string&&` variable — or calling `std::move` — sometimes trigger an unexpected overload?
 
-Two distinct concepts govern this behavior: **value semantics** and **expression value categories**. Value semantics describes how a type behaves when copied, moved, or assigned; value category describes how a specific expression denotes or produces a value in context.
+Two distinct concepts govern this behavior: **value semantics** and **expression value categories**.
+Value semantics describes how a type behaves when copied, moved, or assigned; value category describes how a specific expression denotes or produces a value in context.
 
 Even when a variable is declared with an rvalue reference type (`T&&`), using its name produces an lvalue expression:
 
