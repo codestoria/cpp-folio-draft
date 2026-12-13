@@ -454,7 +454,7 @@ The name `named` is still an lvalue expression inside `main`, even though its de
 When reviewing unfamiliar code, use this sequence:
 
 1. **Identify the exact expression.** Classify the expression itself, not the declared type of a variable it uses.
-2. **Check for a name.** A variable or parameter name is an lvalue—even when declared with type `T&&`.
+2. **Check for a name.** A variable or parameter name is an lvalue — even when declared with type `T&&`.
 3. **Check built-in operator behavior.** Built-in arithmetic typically yields prvalues; built-in assignment, `*p`, and `++x` yield lvalues.
 4. **Check function return types.** Calls returning `T&` yield lvalues; `T&&` yields xvalues; `T` (by value) yields prvalues.
 5. **Check casts and utilities.** `std::move(x)` yields an xvalue for an object expression without moving data by itself.
