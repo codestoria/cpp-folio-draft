@@ -175,8 +175,8 @@ int* q = nullptr;  // Well-formed; known null state
 int& r;            // Ill-formed local definition
 ```
 
-The first declaration assumes automatic storage duration, leaving an uninitialized local `int* p;` with an indeterminate value.
-By contrast, a pointer with static storage duration is zero-initialized (so an uninitialized global `int* p;` starts as null) if no other initialization applies.[^storage-duration]
+The first declaration assumes automatic storage duration—typically local variables whose lifetime ends on scope exit—leaving an uninitialized local `int* p;` with an indeterminate value.
+By contrast, static storage duration (namespace-scope variables, `static` local variables, and `static` class members) persists for the program's duration and zero-initializes uninitialized pointers (so a global `int* p;` starts as null) unless other initialization applies.
 Reference parameters, member declarations, and `extern` declarations follow their own initialization contexts; they do not require an initializer at the declaration site.
 
 ### Assignment cannot reseat a reference
@@ -465,7 +465,7 @@ local_alias:
 
 Under this calling convention, `rdi` holds the incoming address and `eax` holds the returned integer.
 Both access functions can compile to the same load in this configuration, while inlining, constant folding, or register allocation may alter or eliminate instructions in other contexts.
-When a local reference's value is known at compile time, constant folding can eliminate both the reference and its storage—illustrating that a reference has no language-guaranteed memory footprint.[^local-alias]
+In `local_alias` under `-O2`, for instance, the compiler evaluates `value = 42` and `ref + 1` at compile time into the immediate `43` and omits runtime stack slots for both `value` and `ref`—illustrating that a reference has no language-guaranteed memory footprint.
 
 Exact output depends on compiler, optimization settings, target architecture, and ABI.
 Windows x64 uses different argument registers.
@@ -663,15 +663,6 @@ Use a reference for required borrowing, a pointer when absence or reseating is p
 - [Const References and Temporary Lifetimes](../qualifiers-and-mutability/const-references-and-temporary-lifetimes.md) — Trace how long a temporary survives when you pass it through a reference parameter.
 
 
-[^storage-duration]: **Storage duration scope.**
-
-    Automatic storage duration typically applies to local variables whose lifetime ends on scope exit.
-    Static storage duration applies to namespace-scope (global) variables, `static` local variables, and `static` class members, which persist for the program's duration.
-
 [^abi]: **Application binary interface (ABI).**
 
-    An ABI defines low-level binary compatibility—such as argument registers, struct layout, and name mangling — for a target platform and compiler toolchain, separate from the C++ standard's abstract-machine semantics.
-
-[^local-alias]: **Constant folding example.**
-
-    Under `-O2`, the compiler can evaluate `value = 42` and `ref + 1` at compile time into the immediate `43` and omit runtime stack slots for both `value` and `ref`.
+    An ABI defines low-level binary compatibility—such as argument registers, struct layout, and name mangling—for a target platform and compiler toolchain, separate from the C++ standard's abstract-machine semantics.
