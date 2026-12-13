@@ -24,10 +24,10 @@ int main() {
     auto source = std::make_unique<int>(42);
     int* original = source.get();
 
-    auto&& alias = std::move(source);       // A
+    auto&& alias = std::move(source);  // A
     assert(source.get() == original);
 
-    auto owner = std::move(alias);          // B
+    auto owner = std::move(alias);  // B
     assert(source == nullptr);
     assert(owner.get() == original);
     assert(*owner == 42);
@@ -56,10 +56,10 @@ The destination's lifetime determines which operation runs. Even when a declarat
 
 int main() {
     auto source = std::make_unique<int>(42);
-    auto first = std::move(source);          // Move construction
+    auto first = std::move(source);  // Move construction
 
     auto second = std::make_unique<int>(7);
-    second = std::move(first);               // Move assignment
+    second = std::move(first);  // Move assignment
 
     assert(!source && !first);
     assert(*second == 42);
