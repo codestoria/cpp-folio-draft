@@ -410,11 +410,15 @@ Keep three rules in mind during code review:
 - [Implicit conversions](https://en.cppreference.com/cpp/language/implicit_conversion) — Use the qualification conversion rules to see why `int**` cannot convert to `const int**`.
 
 
-[^handle-model]: **Handle mental model (for static access rules):**
-    (1) Viewing pointers and references as "handles" is an analogy — like file descriptors or sockets in broader computing, they act as access paths rather than the target object itself.
-    (2) In C++, `const` is a compile-time type restriction rather than a runtime permission system; access limits apply to *that access path*, while modifying an object originally defined as `const` through any path is undefined behavior.
-    (3) Different access paths to the same underlying object (such as `int*`, `const int*`, and `int&`) can expose different write capabilities.
+[^handle-model]: **Handle mental model (for static access rules).**
+
+    1. **Analogy, not runtime permissions:** Pointers and references act like "handles" (similar to file descriptors or sockets)—they represent access paths rather than the target object itself. `const` is a compile-time type rule rather than a runtime permission system.
+    2. **Path-scoped limits vs. undefined behavior:** `const` restricts operations through *that specific access path*. Modifying an object originally defined as `const` through *any* path is undefined behavior.
+    3. **Different paths, different write capabilities:** Multiple access paths to the same underlying object (such as `int*`, `const int*`, and `int&`) can expose different write permissions.
 
 
-[^qualification-conversion]: **What is a qualification conversion?**
-    In C++, a qualification conversion adjusts `const` and `volatile` qualifiers across pointer or pointer-to-member levels without changing the underlying type structure. Adding `const` to a pointee type — such as converting `int*` to `const int*` — is safe because it narrows allowed operations along that access path, whereas implicitly removing `const` from a target type can turn a read-only path into a writable one and is therefore disallowed.
+[^qualification-conversion]: **Qualification conversion.**
+
+    1. **What it changes:** A qualification conversion adjusts `const` and `volatile` qualifiers across pointer or pointer-to-member levels without changing the underlying type structure.
+    2. **Adding `const`:** Converting `int*` to `const int*` adds pointee qualification and is safe because it narrows allowed operations along that access path.
+    3. **Removing `const`:** Implicitly dropping `const` from a target type can turn a read-only path into a writable one, so it is disallowed.
