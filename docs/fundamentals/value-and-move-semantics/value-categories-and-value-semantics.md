@@ -272,8 +272,10 @@ int main() {
 }
 ```
 
-Under C++17 rules, `make_widget()` initializes `item` directly in place without creating a separate intermediate `Widget` object first.
-When a context requires an object with identity — such as binding a prvalue to a reference or accessing a non-static member — **temporary materialization** produces a temporary object.
+Under C++17 rules (often called **guaranteed copy elision**), `make_widget()` initializes `item` directly in place without creating a separate intermediate `Widget` object first.
+Because no intermediate copy or move occurs, this works even if `Widget` deletes both its copy and move constructors.
+
+When a context actually requires an object with identity — such as binding a prvalue to a reference or accessing a non-static member — **temporary materialization** produces a temporary object.
 Temporary lifetime extension is a separate topic.
 
 ## Classifying expressions in everyday C++
