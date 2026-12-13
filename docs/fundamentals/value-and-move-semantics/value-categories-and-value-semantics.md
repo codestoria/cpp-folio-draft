@@ -623,4 +623,4 @@ Which calls are valid?
 The key habit is to classify the **expression you are using**, not the type you remember from its declaration. Once that distinction is clear, overload selection and move-aware code become much easier to reason about.
 
 
-[^string-literal-lvalue]: Unlike scalar literals (`42`, `3.14`, `true`) that represent pure computed values with no guaranteed memory address, a string literal resides in static storage as a real `const char` array object with program-wide lifetime and a fixed address. That object identity is why `"hello"` is an lvalue—and why a reference like `const char (&text)[6] = "hello"` can bind directly to it without materializing a temporary.
+[^string-literal-lvalue]: Unlike scalar literals (`42`, `3.14`, `true`) that represent pure computed values with no guaranteed memory address, a string literal resides in static storage as a real `const char` array object with program-wide lifetime and a fixed address. That object identity is why `"hello"` is an lvalue — and why a reference like `const char (&text)[6] = "hello"` can bind directly to it without materializing a temporary.
