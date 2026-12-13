@@ -670,7 +670,7 @@ Use a reference for required borrowing, a pointer when absence or reseating is p
 
 [^abi]: **Application binary interface (ABI).**
 
-    An ABI defines low-level binary compatibility—such as argument registers, struct layout, and name mangling—for a target platform and compiler toolchain, separate from the C++ standard's abstract-machine semantics.
+    An ABI defines low-level binary compatibility—such as argument registers, struct layout, and name mangling — for a target platform and compiler toolchain, separate from the C++ standard's abstract-machine semantics.
 
 [^local-alias]: **Constant folding example.**
 
