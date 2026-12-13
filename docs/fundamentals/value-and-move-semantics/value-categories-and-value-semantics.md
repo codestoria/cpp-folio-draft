@@ -349,7 +349,9 @@ The type `int&&` tells you what kind of reference the variable is. It does not m
     rvalue
     ```
 
-    Naming the parameter gives you an lvalue expression. This lets the function inspect or reuse the parameter without implicitly treating it as expiring at every use.
+    Naming the parameter gives you an lvalue expression — a deliberate safety rule in C++.
+    If `input` remained an rvalue expression on every mention inside `process`, the first `use(input)` could move from it, leaving subsequent uses in the same function reading a moved-from object.
+    Requiring an explicit `std::move(input)` ensures you transfer ownership only at the exact point you intend to stop using it.
 
 ### Literals: string literals are the exception
 
