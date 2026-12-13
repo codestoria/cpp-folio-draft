@@ -6,7 +6,6 @@ tags:
   - nrvo
   - copy elision
   - move semantics
-  - prvalues
   - object lifetime
 ---
 
