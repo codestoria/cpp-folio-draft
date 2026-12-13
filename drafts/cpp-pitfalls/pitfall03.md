@@ -26,7 +26,7 @@ In `condition ? first : second`, the condition is evaluated first and converted 
 For example, mixed arithmetic types can produce a surprising result:
 
 ```cpp
-auto result = use_fraction ? 0.5 : 1; // result has type double
+auto result = use_fraction ? 0.5 : 1;  // result has type double
 ```
 
 The integer `1` is converted to `double` when that branch is selected. Make the intended type clear, especially when the result is later converted again.
