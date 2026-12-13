@@ -656,6 +656,12 @@ A function searches a collection for an existing record. It may fail to find one
 The key distinction is identity: a pointer is an object that stores a pointer value; a reference is a binding to another entity.
 Use a reference for required borrowing, a pointer when absence or reseating is part of the contract, and an ownership-aware type when lifetime management is the real requirement.
 
+## Further reading
+
+- [Pointer declaration](https://en.cppreference.com/cpp/language/pointer) — Compare pointers to objects, functions, and class members.
+- [Reference declaration](https://en.cppreference.com/cpp/language/reference) — Check which reference types you can form and when a reference can dangle.
+- [Const References and Temporary Lifetimes](../qualifiers-and-mutability/const-references-and-temporary-lifetimes.md) — Trace how long a temporary survives when you pass it through a reference parameter.
+
 
 [^storage-duration]: Automatic storage duration typically applies to local variables inside a function, whose lifetime ends when execution leaves their enclosing scope. Static storage duration applies to namespace-scope (global) variables, `static` local variables, and `static` class members, which exist for the duration of the program and are zero-initialized when no other initialization applies. That is why an uninitialized global `int* p;` starts as a null pointer, whereas an uninitialized local `int* p;` has an indeterminate value.
 

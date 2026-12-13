@@ -622,5 +622,11 @@ Which calls are valid?
 
 The key habit is to classify the **expression you are using**, not the type you remember from its declaration. Once that distinction is clear, overload selection and move-aware code become much easier to reason about.
 
+## Further reading
+
+- [Value categories](https://en.cppreference.com/cpp/language/value_category) — Look up the category of a conditional expression, a cast, or a member access.
+- [`decltype`](https://en.cppreference.com/cpp/language/decltype) — Compare `decltype(x)` with `decltype((x))` to distinguish a declaration from an expression.
+- [Move Semantics and `std::move`](move-semantics-and-std-move.md) — Follow an xvalue through reference binding and move construction to see when ownership changes.
+
 
 [^string-literal-lvalue]: Unlike scalar literals (`42`, `3.14`, `true`) that represent pure computed values with no guaranteed memory address, a string literal resides in static storage as a real `const char` array object with program-wide lifetime and a fixed address. That object identity is why `"hello"` is an lvalue — and why a reference like `const char (&text)[6] = "hello"` can bind directly to it without materializing a temporary.

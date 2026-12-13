@@ -296,4 +296,9 @@ Suppose only the move assignment operator of `Buffer` changes. It now uses `size
 | Reusing a moved-from object | Rely on the type's guarantees or assign a fresh value first. |
 | Implementing a move | Check the invariants of both objects and account for any resource the destination already owns. |
 
-For examples of how `const` and return-value optimization affect constructor selection, see [Const in Function Parameters and Return Types](../qualifiers-and-mutability/const-in-functions-and-returns.md#returning-const-by-value).
+## Further reading
+
+- [`std::move`](https://en.cppreference.com/cpp/utility/move) — Check the cast’s return type and the guarantees for moved-from library objects.
+- [`std::move_if_noexcept`](https://en.cppreference.com/cpp/utility/move_if_noexcept) — See how copy availability and exception guarantees affect vector reallocation.
+- [The rule of three, five, and zero](https://en.cppreference.com/cpp/language/rule_of_three) — Compare designs that manage a resource directly with those that delegate ownership to members.
+- [Const in Function Parameters and Return Types](../qualifiers-and-mutability/const-in-functions-and-returns.md#returning-const-by-value) — See why returning a `const` value can change which assignment operator runs.

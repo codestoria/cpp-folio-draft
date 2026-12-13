@@ -542,3 +542,9 @@ A function computes a new report. Another function exposes an existing report ow
 | Can return types alone distinguish overloads? | No. |
 
 The guiding rule is to place `const` where it expresses a useful restriction: on local parameter objects when the implementation benefits, on borrowed access paths when the interface requires read-only access, and generally not on values returned to callers.
+
+## Further reading
+
+- [Function declaration](https://en.cppreference.com/cpp/language/function) — Check which parameter qualifiers survive when the compiler forms a function type.
+- [Overload resolution](https://en.cppreference.com/cpp/language/overload_resolution) — Compare how reference binding and qualification conversions affect candidate ranking.
+- [RVO, NRVO, and Copy Elision](../value-and-move-semantics/rvo-nrvo-and-copy-elision.md) — Trace the difference between initializing a result and assigning it to an existing object.

@@ -404,6 +404,12 @@ Keep three rules in mind during code review:
 - Distinguish copying an object from preserving access to another object.
 - Check qualification conversions at every pointer level rather than assuming that adding `const` is always valid.
 
+## Further reading
+
+- [CV-qualifiers](https://en.cppreference.com/cpp/language/cv) — Check how a type’s qualifiers restrict access through a particular expression.
+- [Implicit conversions](https://en.cppreference.com/cpp/language/implicit_conversion) — Use the qualification conversion rules to see why `int**` cannot convert to `const int**`.
+- [Const in Function Parameters and Return Types](const-in-functions-and-returns.md) — Compare the effects of `int* const` and `const int*` on overloads.
+
 
 [^handle-model]: **Handle mental model (for static access rules):**
     (1) Viewing pointers and references as "handles" is an analogy — like file descriptors or sockets in broader computing, they act as access paths rather than the target object itself.

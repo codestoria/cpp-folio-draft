@@ -400,3 +400,9 @@ Keep two questions separate:
 
 - What object does this reference denote?
 - Will that object still be alive when it is used?
+
+## Further reading
+
+- [Reference initialization](https://en.cppreference.com/cpp/language/reference_initialization) — Check when a reference binds directly and when a conversion creates a temporary.
+- [Object lifetime](https://en.cppreference.com/cpp/language/lifetime) — Look up the lifetime rules for temporaries in function calls and `new` expressions.
+- [Const in Function Parameters and Return Types](const-in-functions-and-returns.md) — Decide when a function can safely return a borrowed reference.

@@ -898,5 +898,6 @@ The mental model is to separate three steps: deduce the template argument, colla
 
 ## Further reading
 
-- [Reference declaration and forwarding references](https://en.cppreference.com/cpp/language/reference.html)
-- [`std::forward`](https://en.cppreference.com/cpp/utility/forward)
+- [Reference declaration and forwarding references](https://en.cppreference.com/cpp/language/reference) — Check the collapsing rules and the cases where `auto&&` is a forwarding reference.
+- [`std::forward`](https://en.cppreference.com/cpp/utility/forward) — Compare the two overloads when forwarding an argument or the result of a member call.
+- [RVO, NRVO, and Copy Elision](rvo-nrvo-and-copy-elision.md) — Explore why forwarding a prvalue through a wrapper can introduce a move.

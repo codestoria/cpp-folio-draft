@@ -1124,6 +1124,7 @@ Efficient value-returning C++ is usually less complicated than it first appears:
 
 ## Further reading
 
-- [Copy elision and prvalue semantics](https://en.cppreference.com/cpp/language/copy_elision)
-- [Guaranteed Copy Elision Does Not Elide Copies](https://devblogs.microsoft.com/cppblog/guaranteed-copy-elision-does-not-elide-copies/)
-- [Reference initialization and temporary lifetime](https://en.cppreference.com/cpp/language/reference_initialization)
+- [Copy elision and prvalue semantics](https://en.cppreference.com/cpp/language/copy_elision) — Check which forms of elision are optional and which initializations construct the result directly.
+- [Guaranteed Copy Elision Does Not Elide Copies](https://devblogs.microsoft.com/cppblog/guaranteed-copy-elision-does-not-elide-copies/) — Follow the C++17 change through examples involving types that cannot be copied or moved.
+- [Reference initialization and temporary lifetime](https://en.cppreference.com/cpp/language/reference_initialization) — Identify when binding a reference requires temporary materialization.
+- [Move Semantics and `std::move`](move-semantics-and-std-move.md) — See how an eligible local can move into the result when the compiler skips NRVO.
