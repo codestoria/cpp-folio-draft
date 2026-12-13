@@ -14,11 +14,11 @@ tags:
     - **Standard baseline:** C++17 / C++20. The five-category terminology was introduced in C++11; C++17 refined the object model for prvalues.
     - **Prerequisites:** Variables, expressions, references, function declarations, and basic move semantics.
 
-In C++, why can some expressions sit on the left-hand side of an assignment or have their address taken, while others cannot?
+In C++, why can some expressions appear on the left-hand side of an assignment or have their address taken, while others cannot?
 And why does passing a `std::string&&` variable — or calling `std::move` — sometimes trigger an unexpected overload?
 
-Two distinct concepts govern this behavior: **value semantics** and **expression value categories**.
-Value semantics describes how a type behaves when copied, moved, or assigned; value category describes how a specific expression denotes or produces a value in context.
+Two separate concepts govern this behavior: **value semantics** and **expression value categories**.
+Value semantics describes how a type behaves when copied, moved, or assigned; value category describes how a specific expression refers to or produces a value in context.
 
 Even when a variable is declared with an rvalue reference type (`T&&`), using its name produces an lvalue expression:
 
@@ -271,9 +271,9 @@ int main() {
 }
 ```
 
-Since C++17, `item` is initialized directly from the prvalue returned by `make_widget()`, without a separate intermediate `Widget` object.
-When a context requires an object with identity, such as binding the prvalue to a reference or accessing a non-static member, **temporary materialization** creates a temporary object.
-Lifetime extension rules are covered separately.
+Under C++17 rules, `make_widget()` initializes `item` directly in place without creating a separate intermediate `Widget` object first.
+When a context requires an object with identity — such as binding a prvalue to a reference or accessing a non-static member — **temporary materialization** produces a temporary object.
+Temporary lifetime extension is a separate topic.
 
 ## Classifying expressions in everyday C++
 
@@ -453,12 +453,12 @@ The name `named` is still an lvalue expression inside `main`, even though its de
 
 When reviewing unfamiliar code, use this sequence:
 
-1.  **Find the expression being classified.** Do not substitute the declared type of the variable for the category of its name.
-2.  **Check whether it is a name.** A variable name is an lvalue, including the name of an rvalue-reference variable or parameter.
-3.  **Check the operation.** Built-in arithmetic usually produces prvalues; built-in assignment, dereference, and prefix increment produce lvalues.
-4.  **Check function return types.** `T&` gives an lvalue call, `T&&` gives an xvalue call, and `T` gives a prvalue call.
-5.  **Check for an explicit cast or utility.** `std::move(x)` produces an xvalue when `x` is an object expression; it does not perform the move itself.
-6.  **Check whether an operator is overloaded.** For overloaded operators, inspect the selected function's return type.
+1. **Identify the exact expression.** Classify the expression itself, not the declared type of a variable it uses.
+2. **Check for a name.** A variable or parameter name is an lvalue—even when declared with type `T&&`.
+3. **Check built-in operator behavior.** Built-in arithmetic typically yields prvalues; built-in assignment, `*p`, and `++x` yield lvalues.
+4. **Check function return types.** Calls returning `T&` yield lvalues; `T&&` yields xvalues; `T` (by value) yields prvalues.
+5. **Check casts and utilities.** `std::move(x)` yields an xvalue for an object expression without moving data by itself.
+6. **Check overloaded operators.** For overloaded operators, follow the selected operator function's return type rather than the symbol alone.
 
 !!! tip "Do not classify from spelling alone"
 
