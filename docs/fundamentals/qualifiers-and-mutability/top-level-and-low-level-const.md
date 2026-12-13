@@ -406,9 +406,8 @@ Keep three rules in mind during code review:
 
 ## Further reading
 
-- [CV-qualifiers](https://en.cppreference.com/cpp/language/cv) — Check how a type’s qualifiers restrict access through a particular expression.
+- [CV-qualifiers](https://en.cppreference.com/cpp/language/cv) — Check how a type's qualifiers restrict access through a particular expression.
 - [Implicit conversions](https://en.cppreference.com/cpp/language/implicit_conversion) — Use the qualification conversion rules to see why `int**` cannot convert to `const int**`.
-- [Const in Function Parameters and Return Types](const-in-functions-and-returns.md) — Compare the effects of `int* const` and `const int*` on overloads.
 
 
 [^handle-model]: **Handle mental model (for static access rules):**
