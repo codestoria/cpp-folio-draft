@@ -229,7 +229,7 @@ An xvalue still identifies an object. The object does not disappear merely becau
 
 ### `prvalue`: an expression that computes a value
 
-A prvalue (pure rvalue) computes a value or initializes a result object. It is an rvalue expression, but it does not identify an existing object in the way an lvalue or xvalue does.
+A **prvalue** (pure rvalue) computes a value or initializes a result object. Unlike an lvalue or xvalue, a prvalue does not by itself denote an existing object with identity.
 
 Common examples include the following prvalue expressions (expression excerpt, not a standalone program):
 
@@ -254,7 +254,8 @@ int main() {
 
 #### A prvalue is not always a separate temporary object
 
-Before C++17, explanations often described class-type prvalues primarily in terms of temporary objects. C++17 clarified the model: a class-type prvalue can initialize its result object directly, without first creating a separate temporary that must then be moved or copied.
+Before C++17, class-type prvalues were often explained as temporary objects that were then copied or moved.
+C++17 changed the model: a prvalue describes initialization of a result object, allowing direct construction in place without an intermediate object to copy or move from.
 
 ```cpp
 struct Widget {
@@ -270,9 +271,9 @@ int main() {
 }
 ```
 
-With the C++17 prvalue rules, this initialization can construct the result directly in `item`. There is no required intermediate `Widget` object to move from.
-
-A temporary object can still be materialized when a context needs an object with identity, such as when a prvalue is bound to a reference. The details of temporary lifetime extension are a separate topic.
+Since C++17, `item` is initialized directly from the prvalue returned by `make_widget()`, without a separate intermediate `Widget` object.
+When a context requires an object with identity, such as binding the prvalue to a reference or accessing a non-static member, **temporary materialization** creates a temporary object.
+Lifetime extension rules are covered separately.
 
 ## Classifying expressions in everyday C++
 
