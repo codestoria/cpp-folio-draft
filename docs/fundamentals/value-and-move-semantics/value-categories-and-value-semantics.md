@@ -606,8 +606,8 @@ Which calls are valid?
 
 ### Rules worth memorizing
 
-- $\text{glvalue} = \text{lvalue} \cup \text{xvalue}$.
-- $\text{rvalue} = \text{xvalue} \cup \text{prvalue}$.
+- $\text{glvalue} = \text{lvalue} \cup \text{xvalue}$
+- $\text{rvalue} = \text{xvalue} \cup \text{prvalue}$
 - A named variable is an lvalue expression, including a variable declared as `T&&`.
 - Ordinary string literals are lvalue array expressions; numeric, Boolean, and character literals are prvalues.
 - For built-in operators, `++x` is an lvalue and `x++` is a prvalue.
