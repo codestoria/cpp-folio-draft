@@ -88,7 +88,10 @@ hello world
 
 This is the behavior programmers usually expect from a value type: after copying, the two objects can be used independently.
 
-Value semantics is a design property, not a rule automatically imposed on every C++ class. A class may intentionally share internal state, use identity-based behavior, or restrict copying. Its public contract determines what copying and assignment mean.
+Value semantics is a design property, not a rule automatically imposed on every C++ class.
+Some types are inherently **identity-based**: copying a file handle or a `std::shared_ptr` does not duplicate the underlying file or managed object; instead, both copies refer to the same shared entity.
+In those types, *which* instance you hold matters more than an independent value copy.
+A class's public contract determines what copying and assignment mean.
 
 ### Move semantics complements value semantics
 
