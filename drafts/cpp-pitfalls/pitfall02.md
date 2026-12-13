@@ -1,4 +1,4 @@
-# Pitfall 02: The Dangling `else`
+# Pitfall: The Dangling `else`
 
 > **Takeaway:** An `else` belongs to the nearest unmatched `if` allowed by the syntax, regardless of indentation. Use braces to make the intended branch structure explicit.
 

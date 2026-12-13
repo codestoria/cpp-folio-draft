@@ -1,4 +1,4 @@
-# Pitfall 01: Declaring Different Types in a `for` Loop
+# Pitfall: Declaring Different Types in a `for` Loop
 
 > **Takeaway:** A `for` loop's initialization can contain one declaration, but that declaration cannot introduce independent type specifiers. Declare differently typed variables separately, or use a structured binding when it makes the code clearer.
 

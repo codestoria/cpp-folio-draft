@@ -1,4 +1,4 @@
-# Pitfall 03: Conditional Operator Types and Side Effects
+# Pitfall: Conditional Operator Types and Side Effects
 
 > **Takeaway:** The conditional operator `?:` selects between expressions and has a type determined at compile time. Use it for clear value selection; prefer `if` and `else` when branches perform several actions.
 
