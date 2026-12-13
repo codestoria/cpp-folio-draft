@@ -1,2 +1,4 @@
 - [Value Categories and Value Semantics](value-categories-and-value-semantics.md)
 - [Move Semantics and std::move](move-semantics-and-std-move.md)
+- [Reference Collapsing and Perfect Forwarding](reference-collapsing-and-forwarding.md)
+- [RVO, NRVO, and Copy Elision](rvo-nrvo-and-copy-elision.md)
