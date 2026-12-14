@@ -254,11 +254,17 @@ Each row assumes the listed declaration is the only one you supply among the fiv
 | Move constructor | User-declared | Suppressed |
 | Move assignment | Suppressed | User-declared |
 
-**Suppressed** means the compiler declares no such move operation. A copy taking `const T&` may still accept an rvalue. By contrast, explicitly writing `T(T&&) = delete;` can make construction from an rvalue fail because overload resolution selects the deleted constructor.
+**Suppressed** means the compiler does not implicitly declare that move operation (though you can still explicitly request it with `= default` when valid).
+A copy taking `const T&` may still accept an rvalue.
+By contrast, explicitly writing `T(T&&) = delete;` can make construction from an rvalue fail because overload resolution selects the deleted constructor.
 
-Declaring either move operation causes any implicitly declared copy constructor and copy assignment operator to be defined as deleted. If you want copies too, declare them explicitly.
+Declaring either move operation causes any implicitly declared copy constructor and copy assignment operator to be defined as deleted.
+If you want copies too, declare them explicitly.
 
-An implicitly declared move is defaulted. The compiler defines it when needed, provided the required base and member operations are usable. For example, a `const int` member makes defaulted move assignment deleted. Explicitly defaulting a suppressed move requests memberwise behavior under the same constraints.
+An implicitly declared move is defaulted.
+The compiler defines it when needed, provided the required base and member operations are usable.
+For example, a `const int` member makes defaulted move assignment deleted.
+Explicitly defaulting a suppressed move requests memberwise behavior under the same constraints.
 
 !!! info "Memberwise move does not mean every member transfers a resource"
 
@@ -371,7 +377,8 @@ int main() {
 }
 ```
 
-Requesting more than the current capacity forces reallocation without adding a new element.
+In real code, reallocation typically happens when inserting new elements (such as `push_back`).
+Calling `reserve` with more than the current capacity forces reallocation without adding a new element so the relocation trace stays focused.
 
 Typical output with `noexcept(false)`:
 
@@ -405,12 +412,12 @@ For `Buffer`, the non-throwing move constructor lets a vector relocate its eleme
 
 ## Common pitfalls and engineering habits
 
-- **Treating `std::move` as a transfer:** the cast alone leaves the object unchanged. Check which operation actually receives the result.
-- **Forgetting that named rvalue references are lvalues:** a named `T&&` parameter does not automatically select another move operation.
-- **Moving too early:** finish any work that depends on the original value before passing it to a consuming operation.
-- **Assuming moved-from objects are empty:** rely on the type's documented postconditions, not on observations from one implementation.
-- **Forcing a move in a return statement:** return eligible local objects by name to preserve NRVO and implicit move.
-- **Defaulting moves without checking invariants:** inspect both the source and destination, especially when members describe shared state.
+- **Treating `std::move` as a transfer:** The cast alone leaves the object unchanged. Check which operation actually receives the result.
+- **Forgetting that named rvalue references are lvalues:** A named `T&&` parameter does not automatically select another move operation.
+- **Moving too early:** Finish any work that depends on the original value before passing it to a consuming operation.
+- **Assuming moved-from objects are empty:** Rely on the type's documented postconditions, not on observations from one implementation.
+- **Forcing a move in a return statement:** Return eligible local objects by name to preserve NRVO and implicit move.
+- **Defaulting moves without checking invariants:** Inspect both the source and destination, especially when members describe shared state.
 
 When reviewing a move, trace the resource owner before and after the operation. Then check whether both objects still satisfy their contracts.
 
