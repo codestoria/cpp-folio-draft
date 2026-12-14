@@ -43,7 +43,8 @@ int main() {
 - **Line A** binds a reference. `alias` and `source` name the same smart pointer. No second smart pointer exists yet.
 - **Line B** constructs a new smart pointer. The expression `alias` is an lvalue, so `std::move(alias)` lets the constructor take ownership. The move constructor of `std::unique_ptr` leaves the original pointer null.
 
-If you replace line B with `auto owner = alias;`, the compiler tries to copy the smart pointer. That fails because `std::unique_ptr` prohibits copying. With a copyable type such as `std::string`, the same omission can silently produce a copy.
+If you replace line B with `auto owner = alias;`, the compiler tries to copy the smart pointer. That fails because `std::unique_ptr` prohibits copying.
+With a copyable type such as `std::string`, the same omission can silently produce a copy.
 
 For a concrete, non-const type `T`, an ordinary `T&&` parameter binds directly to an rvalue of type `T` (a prvalue or an xvalue). It cannot bind directly to an lvalue of that type. A `const T&` parameter accepts both lvalues and rvalues. In line A, you could spell out the reference type as `std::unique_ptr<int>&&`.
 
