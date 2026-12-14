@@ -23,7 +23,16 @@ const int* ptr = &value;
 // int* other = ptr;  // Compile-time error
 ```
 
-Both operations copy something. The difference is what gets copied: an integer value in the first case and a pointer value in the second. Copying an integer creates an independent object; copying a pointer preserves access to the same target.
+Ask what you could write to after the copy. Assigning to `copy` would change only the new integer. The original `value` would still be `42`.
+
+A copy of `ptr` would still point to `value`. If C++ allowed `int* other = ptr;`, you could write to that same integer through `*other`, even though you can only read it through `ptr`. The compiler rejects the initialization because it would turn a read-only access path into a writable one.
+
+??? info "Mental model: access paths vs. runtime locks"
+
+    `const` is part of the compile-time type system, not a runtime lock placed on an object.
+    It restricts what operations are allowed through a particular typed access path.
+
+    In the opening example, copying `value` creates a separate integer. Copying `ptr` creates a separate pointer that still points to `value`. A reference bound directly to `value` also gives you another way to read that same integer.
 
 ## What you'll learn
 
@@ -41,7 +50,8 @@ Start with two questions whenever you encounter a `const` declaration:
 1. Can I modify the declared object itself?
 2. Can I modify another object through this pointer or reference?
 
-Top-level `const` answers the first question. Low-level `const` describes qualification below the outermost level of a type, such as the type pointed to by a pointer or the type referred to by a reference.
+Top-level `const` answers the first question.
+Low-level `const` describes qualification below the outermost level of a type, such as the type pointed to by a pointer or the type referred to by a reference.
 
 ### Top-level `const`
 
@@ -67,13 +77,13 @@ const int* p = &x;
 const int& r = x;
 ```
 
-Neither `*p` nor `r` permits ordinary modification of the integer. However, `x` remains mutable and can be modified directly.
-
-A useful mental model is a read-only handle[^handle-model]: a handle may restrict what you can do to a target without making the target immutable everywhere. The analogy stops at compile-time type checking. C++ does not implement `const` as a runtime permission system, and it does not guarantee that a target will remain unchanged through other access paths.
+C++ enforces `const` through compile-time type checking. Think of `p` and `r` as read-only handles[^handle-model] to `x`. The compiler rejects both `*p = 20;` and `r = 20;`, but `x = 20;` is valid. After that assignment, both `*p` and `r` read as `20`. The restriction applies to the access path.
 
 !!! note "References are not objects"
 
-    A reference cannot be reseated after initialization, regardless of `const`. In `const int& r`, `const` qualifies the referred-to integer type, not the reference itself. References do not have top-level cv-qualification.
+    A reference is an alias for its target. Even a plain `int&` stays bound to the same integer for its entire lifetime. An assignment through the reference changes the integer without rebinding the reference.
+
+    There is no separate reference object for a top-level `const` to qualify. In `const int& r = x;`, the `const` qualifies the referred-to type, `int`. This low-level `const` makes access through `r` read-only even though `x` itself is mutable.
 
 ## The four basic pointer forms
 
@@ -86,7 +96,7 @@ A useful mental model is a read-only handle[^handle-model]: a handle may restric
 
 The declarations in the table describe types, not complete initialized definitions. The modification column assumes that the pointer designates a live, valid object of the appropriate type.
 
-The diagram illustrates these two independent restrictions: redirecting the pointer and writing through it.
+Each pointer starts at `&x`. Consider the two operations independently. Can `p = &y` redirect the pointer to `y`? Can `*p = 25` change `x` through the original pointer?
 
 ![Four pointer constness combinations: pointer reassignment and modification through the pointer](../../assets/figures/fundamentals/qualifiers-and-mutability/top-level-and-low-level-const/cpp-pointer-constness.jpg)
 
@@ -158,9 +168,18 @@ Output:
 10 20
 ```
 
-For these scalar copies, the source's top-level `const` does not need to appear in the destination type. The destination's declaration determines whether the new object is const-qualified.
+For these scalar copies, the destination's declaration determines whether the new object is const-qualified. That is why `copy = 100;` succeeds while `source` keeps its original value.
 
-The pointer copy creates an independent pointer object, not an independent copy of the pointed-to integer.
+The same rule explains why `int* movable = fixed;` works. The top-level `const` in `int* const` prevents reassignment of `fixed`. You can still read its value, `&x`, to initialize another pointer.
+
+At first, `fixed` and `movable` are two distinct pointers to the same integer, `x`. The assignment `movable = &y;` changes only the address stored in `movable`. That leaves `fixed` pointing to `x`, which explains the second line of output, `10 20`.
+
+!!! info "Integer copies and pointer copies"
+
+    Integers and pointers are both scalar types. In each case, the new object can have different top-level `const` qualification from the source. What matters is what the two objects share after the copy.
+
+    - **Integer copy.** Changing `copy` leaves `source` unchanged.
+    - **Pointer copy.** Before `movable` is redirected, writing through `*movable` would change the integer that `*fixed` reads. The compiler still checks the pointed-to type when you copy a pointer.
 
 !!! warning "Initialization is not assignment"
 
@@ -190,7 +209,9 @@ Output:
 25
 ```
 
-Converting `int*` to `const int*` adds qualification to the pointed-to type[^qualification-conversion]. The reverse implicit conversion is prohibited because it would grant writable access through a pointer type that only provides read-only access.
+Converting `int*` to `const int*` adds qualification to the pointed-to type[^qualification-conversion]. This conversion is safe because it narrows access to the integer. The original pointer, `writable`, can still change `x`, and `*readable` observes the new value.
+
+Why does the compiler reject `int* invalid = readable;` even though `x` is mutable here? A `const int*` can also point to an integer defined as `const`, such as `value` in the opening example. If the reverse conversion were allowed in that case, `*invalid = 99;` would modify a const object, causing undefined behavior. C++ therefore rejects the implicit conversion based on the pointer types alone.
 
 | Operation | Valid? | Reason |
 | --- | --- | --- |
@@ -228,9 +249,11 @@ Output:
 30 20
 ```
 
-Binding a reference does not copy the target. A mutable lvalue reference of type `int&` cannot bind to a `const int` object. A `const int&` can bind to either a mutable or const integer.
+Binding a reference creates no copy of the integer. Here, `writable = 30;` assigns directly to `x`, so `readable` also observes `30`. If `int& invalid = y;` were allowed, `invalid = 40;` would likewise assign directly to `y`, which was defined as `const`. That is why the compiler rejects the binding.
 
-For which object a reference binds to, including temporary objects, and how long that object remains alive, continue with [Const References and Temporary Lifetimes](const-references-and-temporary-lifetimes.md).
+A `const int&` permits no such assignment. It can safely bind to either the mutable `x` or the const `y`, as `readable` and `fixed_value` do here.
+
+To learn when a reference binds to a temporary and how long the temporary lives, see [Const References and Temporary Lifetimes](const-references-and-temporary-lifetimes.md).
 
 ## Reading complex declarations
 
@@ -266,7 +289,7 @@ The outermost pointer is mutable. Both inner qualifications are low-level relati
 
 For declarations involving arrays, functions, and parentheses, the clockwise / spiral rule can be a useful reading aid. It is not a substitute for the declaration grammar: postfix array and function declarators bind more tightly than prefix pointer declarators unless parentheses change the grouping.
 
-??? info "Declarator grouping examples"
+!!! info "Declarator grouping examples"
 
     - `int* p[3]`: array of 3 pointers to `int` (`[3]` binds before `*`).
     - `int (*p)[3]`: pointer to an array of 3 `int`s (parentheses bind `*` first).
@@ -282,7 +305,9 @@ int x = 10;
 const IntPtr p = &x;
 ```
 
-`p` has type `int* const`, not `const int*`. The alias represents the entire pointer type, so applying `const` qualifies that pointer.
+Read `IntPtr` as a single type. It already means “pointer to `int`,” so `const IntPtr` means “const pointer to `int`” (`int* const`). Treating the alias as a text substitution would give you `const int*` and put the qualifier on the wrong level.
+
+You can check the distinction by asking which assignment compiles. Here, `*p = 20;` changes `x`, but `p = nullptr;` would try to reassign the const pointer.
 
 ## Why do multiple pointer levels need extra care?
 
@@ -325,7 +350,7 @@ For a function that only reads an integer through a pointer, prefer a parameter 
 
 ## Self-check
 
-### Exercise 1: Which operations compile
+### Exercise 1: Which operations compile?
 
 ```cpp
 // Exercise excerpt. Evaluate each commented line independently.
@@ -412,7 +437,7 @@ Keep three rules in mind during code review:
 
 [^handle-model]: **Handle mental model (for static access rules).**
 
-    1. **Analogy, not runtime permissions:** Pointers and references act like "handles" (similar to file descriptors or sockets)—they represent access paths rather than the target object itself. `const` is a compile-time type rule rather than a runtime permission system.
+    1. **Analogy, not runtime permissions:** Pointers and references act like "handles" (similar to file descriptors or sockets) — they represent access paths rather than the target object itself. `const` is a compile-time type rule rather than a runtime permission system.
     2. **Path-scoped limits vs. undefined behavior:** `const` restricts operations through *that specific access path*. Modifying an object originally defined as `const` through *any* path is undefined behavior.
     3. **Different paths, different write capabilities:** Multiple access paths to the same underlying object (such as `int*`, `const int*`, and `int&`) can expose different write permissions.
 

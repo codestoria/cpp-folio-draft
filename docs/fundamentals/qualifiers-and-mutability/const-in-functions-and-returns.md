@@ -14,9 +14,9 @@ tags:
     - **Standard baseline:** C++17 / C++20
     - **Prerequisites:** Pointers, references, overloads, and basic move semantics.
 
-Why can you declare `void process(int)` and define it as `void process(const int)`, but overload `void process(int*)` with `void process(const int*)`? And why can adding `const` to a return type make an otherwise efficient move operation fall back to copying?
+Why can you declare `void process(int)` and define it as `void process(const int)`? Why do `void process(int*)` and `void process(const int*)` declare two overloads? And how can adding `const` to a return type turn a move into a copy?
 
-These puzzles share a theme: where you place `const` determines which operations are permitted, which types participate in overload resolution, and which guarantees an API communicates.
+In each case, start by asking what `const` qualifies. It can restrict a local parameter, limit access to an object in the caller, or affect what the caller can do with a returned value.
 
 ## What you'll learn
 
@@ -25,26 +25,26 @@ These puzzles share a theme: where you place `const` determines which operations
 - Explain how returning a `const` value affects move operations and copy elision.
 - Design read-only reference and pointer return interfaces without introducing dangling handles.
 
-Focus on parameter rules and lifetime safety first. The finer details of copy elision become especially useful when reviewing resource-owning classes and performance-sensitive APIs.
-
 ## Recall: const at the function boundary
 
 The earlier articles distinguish [top-level and low-level `const`](top-level-and-low-level-const.md) and explain [reference binding and temporary lifetimes](const-references-and-temporary-lifetimes.md).
 
-This tutorial applies those distinctions to functions:
+A by-value parameter is a separate object initialized from the argument. When you pass an `int`, incrementing the parameter leaves the caller's integer unchanged. When you pass a pointer to that integer, the function gets its own pointer, but both pointers still designate the same integer. Reassigning the local pointer and writing through it have different effects.
 
-- Top-level `const` on a by-value parameter restricts the local parameter object.
-- Pointee or referred-to `const` remains part of the parameter type and can affect overload resolution.
-
-A by-value parameter is a separate object, though it may be copied, moved, or constructed directly. A pointer parameter does not copy its pointee.
+That distinction explains why `int* const p` prevents the function from reassigning `p`, while `const int* p` prevents it from modifying the integer through `p`. Only `const int*` gives you a distinct overload alongside `int*`.
 
 ## Top-level const in function parameters
 
+!!! info "Why does distinguishing top-level from low-level const matter here?"
+
+    A function type describes **how a caller invokes the function** (its parameter types and return type), not how the function is implemented inside its body.
+
+    - **Top-level `const` on a by-value parameter:** Does not change how callers invoke the function or alter the parameter type list. It only restricts that local parameter copy inside the function body.
+    - **Low-level `const` on a pointee or referent:** In `const int*`, the `const` qualifies the pointed-to integer rather than the local pointer copy itself. Because it stays part of the parameter type, it participates in overload resolution.
+
 ### Declarations and definitions describe the same function
 
-When forming a function type, C++ removes top-level cv-qualifiers from parameter types. This does not remove the qualifiers from the actual parameter objects inside a function definition.
-
-The following complete program demonstrates both rules.
+When forming a function type, C++ drops top-level `const` and `volatile` from each parameter type. Inside the function body, the parameter keeps the qualifiers written in the definition.
 
 ```cpp
 #include <iostream>
@@ -75,7 +75,7 @@ Output:
 42
 ```
 
-The declaration and definition match. The caller's `number` is unaffected because `value` is a separate parameter object.
+The first `static_assert` confirms that `void(int)` and `void(const int)` are the same function type. The declaration tells the caller that `process` takes an integer by value. The definition makes its local copy read-only, so uncommenting `++value;` would cause a compile-time error.
 
 The reverse is also valid: a declaration can include top-level `const` while the definition omits it. This non-runnable excerpt illustrates the difference:
 
@@ -87,7 +87,7 @@ void transform(int value) {
 }
 ```
 
-The declaration and definition match because both describe the function type `void(int)`. The definition determines whether its local parameter object is `const`, so `value` can be modified here.
+If you call `transform(number)` with `number` equal to `42`, the local `value` becomes `43`. The caller's `number` remains `42`. The definition controls whether the function can change its parameter, and passing by value keeps that change local.
 
 ### Why can't top-level const create an overload?
 
@@ -98,9 +98,9 @@ void update(int value) {}
 void update(const int value) {}  // Error: redefinition.
 ```
 
-Two declarations without bodies would be legal redeclarations. Two definitions in the same translation unit are not legal because they define the same function twice.
+Both definitions declare the same `update(int)` function. Overload resolution has no second function to choose from. Providing a second body in the same translation unit causes a redefinition error. With the bodies replaced by semicolons, the two declarations would be legal.
 
-The same rule applies to `T*` and `T* const`. Making the local pointer non-reassignable does not create a new overload.
+The other two `static_assert` checks above show where the rule stops. Dropping the top-level `const` from `int* const` leaves `int*`. In `const int*`, the qualifier belongs to the integer, so it survives when the compiler forms the function type.
 
 !!! tip "Header vs. implementation"
 
@@ -108,7 +108,7 @@ The same rule applies to `T*` and `T* const`. Making the local pointer non-reass
 
 ## Low-level const and overload resolution
 
-Unlike top-level parameter constness, the constness of a pointee or referred-to object remains part of the parameter type. This permits separate mutable and read-only overloads.
+Just as `int*` and `const int*` designate different pointer types, `int&` and `const int&` designate different reference types. The four overloads below use that distinction to decide when to increment an integer and when to simply read it.
 
 ![Top-level vs. low-level const in C++ function parameters and overload resolution](../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-param-overload-resolution.jpg)
 
@@ -159,31 +159,34 @@ read-only reference: 30
 read-only pointer: 12
 ```
 
-For `&x`, the mutable pointer overload requires no qualification conversion and wins over the read-only overload. For `&y`, removing pointee constness is not an implicit conversion, so only the read-only overload is viable.
+Why does the last line say `read-only pointer: 12`? Two earlier calls change `x`:
 
-For a mutable `int` lvalue, both reference overloads can bind, but overload ranking prefers `int&`. A const lvalue or an integer temporary cannot bind to `int&`, so `const int&` is selected in this overload set.
+1. `inspect(&x)` selects `inspect(int*)`. Passing `&x` to that overload requires no qualification conversion. The expression `++*p` increments `x` from `10` to `11`.
+2. `inspect(x)` selects `inspect(int&)`. Both reference overloads can bind to the mutable lvalue, but overload resolution prefers `int&`. The expression `++value` increments the same integer from `11` to `12`.
 
-The final call selects the read-only pointer overload even though `x` itself is mutable. Overload resolution uses the static argument type, not the mutability of the underlying object discovered at runtime.
+The calls involving `y` select the read-only overloads because `y` is const. The literal `30` cannot bind to `int&`, so `inspect(30)` also selects `inspect(const int&)`.
+
+Finally, `view` points to `x`, but its static type is `const int*`. Passing it to `inspect(int*)` would discard low-level `const`, which an implicit conversion cannot do. The compiler selects `inspect(const int*)` based on the type of `view`. At runtime, `*view` reads the current value of `x`, which is `12`.
 
 !!! warning "Null pointer ambiguity"
 
-    With both `inspect(int*)` and `inspect(const int*)` available, `inspect(nullptr)` is ambiguous: neither null pointer conversion is better. If null is meaningful, design an explicit null-handling policy or provide an appropriate overload. The example above requires non-null pointers.
+    The literal `nullptr` has type `std::nullptr_t`. It can convert directly to either `int*` or `const int*` by a standard null pointer conversion. Neither conversion ranks higher, so `inspect(nullptr)` is ambiguous.
+
+    Both pointer overloads dereference their arguments. If the API should accept null, give it explicit behavior, for example with an `inspect(std::nullptr_t)` overload.
 
 ## Returning const by value
 
 ### Why const can interfere with moving
 
-A conventional move constructor accepts `T&&`, and a conventional move assignment operator accepts `T&&`. Neither can bind to a `const T` rvalue because that would discard constness.
+A conventional move constructor `T(T&&)` can modify its source, for example by taking ownership of a buffer and clearing the source pointer. Binding its `T&&` parameter to a `const T` rvalue would allow those writes through a non-const reference. C++ rejects that binding.
 
-`std::move` does not remove `const`. It casts its argument to an rvalue reference type, preserving cv-qualification. A `const T` object therefore becomes `const T&&` when passed to `std::move`.
+For a `const T` object `x`, `std::move(x)` returns `const T&&`. The expression is an xvalue, but it still designates a const object. A copy constructor `T(const T&)` can bind to it. The same reasoning applies to assignment. If no suitable operation is available, the code fails to compile.
 
-A copy operation accepting `const T&` may remain viable. If no suitable copy or other overload exists, the operation may fail to compile instead.
-
-![Returning const T by value inhibits move semantics and falls back to copy](../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-return-value-blocks-move.jpg)
+![Both Buffer results initialize objects directly. Assignment moves from the ordinary result and copies from the const result.](../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-return-value-blocks-move.jpg)
 
 ### A reproducible copy and move experiment
 
-This program deliberately separates direct initialization from assignment and construction through an existing reference. That distinction matters because C++17 guaranteed copy elision can hide the cost of a const-qualified return value in direct initialization.
+The two factories below differ only in the top-level `const` on their return types. Each copy or move operation prints a message so you can see which overload runs. The default constructor is silent.
 
 ```cpp
 #include <iostream>
@@ -220,7 +223,7 @@ const Buffer make_const_buffer() {
 }
 
 int main() {
-    std::cout << "Direct initialization:\n";
+    std::cout << "Initialization from prvalues:\n";
     Buffer a = make_buffer();
     Buffer b = make_const_buffer();
 
@@ -240,7 +243,7 @@ int main() {
 Expected output under C++17 and C++20:
 
 ```text
-Direct initialization:
+Initialization from prvalues:
 Assignment:
 move assignment
 copy assignment
@@ -249,13 +252,18 @@ move construction
 copy construction
 ```
 
-`Buffer` is an instrumented teaching type rather than a real resource-owning buffer. Its operations print which overload was selected; they do not allocate or transfer resources.
+**Initialization from prvalues.** There is no message between the first two headings. Since C++17, the prvalues in `Buffer a = make_buffer();` and `Buffer b = make_const_buffer();` initialize their destination objects directly. The class types match after ignoring top-level `const`, so neither initialization calls a copy or move constructor.
 
-The two named rvalue references extend the lifetimes of their respective temporary objects to the end of their scope. Named references are lvalue expressions, which is why the final two constructions explicitly use `std::move`.
+**Assignment.** Now `a` and `b` already exist. In `a = make_buffer();`, the `Buffer` rvalue can bind to both assignment overloads, and the compiler prefers `Buffer&&`. In `b = make_const_buffer();`, the `const Buffer` rvalue cannot bind to `Buffer&&`. The overload taking `const Buffer&` performs copy assignment.
+
+**Construction from named references.** The declarations deduce `Buffer&&` for `movable` and `const Buffer&&` for `read_only`. Both references extend the lifetimes of their temporary objects to the end of the scope. Using either name by itself gives an lvalue, so the example applies `std::move` to each. The resulting xvalues differ in one crucial respect:
+
+- `std::move(movable)` can bind to `Buffer&&`, so `c` is move-constructed.
+- `std::move(read_only)` preserves `const`, so `d` is copy-constructed via `Buffer(const Buffer&)`.
 
 ### Guaranteed copy elision vs. NRVO
 
-These mechanisms are related but distinct.
+What changes if the factory creates a named local variable and returns it? In that case, constructing the local directly in the result object is an optional optimization.
 
 | Mechanism | Example return statement | C++17 / C++20 behavior |
 | --- | --- | --- |
@@ -263,11 +271,7 @@ These mechanisms are related but distinct.
 | Named return value optimization (NRVO) | `return local;` | Permitted, not guaranteed, for an eligible named local |
 | Implicit move on return | `return local;` when NRVO is not performed | Move-aware overload resolution for eligible local variables |
 
-The direct initialization of `a` and `b` in the experiment does not invoke a copy or move constructor. The class prvalues initialize the destination objects directly, even when the return type is `const Buffer`.
-
-A const-qualified return type does not inherently disable NRVO. A separate issue arises when the local object itself is `const`: if NRVO is not performed, a conventional move constructor cannot move from that const source.
-
-The following complete example illustrates the distinction. Constructor logging may differ depending on whether the compiler performs NRVO.
+The next example puts `const` on the return type in one function and on the local variable in the other. Predict which constructor each function will use if the compiler skips NRVO.
 
 ```cpp
 #include <iostream>
@@ -296,27 +300,33 @@ int main() {
 }
 ```
 
-With NRVO, neither function needs to print a constructor message. Without NRVO, the first function moves and the second copies. The return type's constness and the source object's constness are separate concerns.
+Both functions qualify for NRVO. If the compiler applies it to both, the program prints just the two headings. To see the alternative with GCC, compile this example with `-fno-elide-constructors`. This disables optional elision while preserving C++17's guaranteed prvalue behavior. Without NRVO, the output is:
 
-!!! tip "Keep value returns movable"
+```text
+Mutable local:
+move
+Const local:
+copy
+```
 
-    Prefer `T make_value()` over `const T make_value()`. Returning an ordinary value allows callers to choose whether their own object should be const. For move-only types, returning a const value can make downstream operations ill-formed.
+In `make_item()`, the source `local` is mutable. Without NRVO, `return local;` can use `Item(Item&&)` to construct the result. The return type makes the call expression a `const Item` prvalue, which can restrict what the **caller** does with that result.
 
-For scalar prvalues such as `int`, top-level constness is stripped from the expression's type. Returning `const int` provides no meaningful read-only contract to callers — whether the result is read-only or mutable is controlled by how the caller declares the receiving variable or reference, not by a `const` scalar return type.
+In `make_from_const_local()`, the caller receives an ordinary `Item` prvalue. Inside the **function**, however, `local` is const. Without NRVO, the implicit move rules still preserve that qualification. The source cannot bind to `Item&&`, so the copy constructor runs.
 
-Class prvalues, in contrast, can retain top-level constness, which can affect overload resolution (such as blocking standard `T&&` move overloads and falling back to copying or failing to compile).
+!!! tip "Why an explicit move can cost more"
+
+    In C++17 and C++20, `return local;` lets the compiler construct an eligible local directly in the result object. If it skips NRVO, a mutable local can still move implicitly. In `return std::move(local);`, the operand is a function call that produces an xvalue. It no longer names the local directly, so it is ineligible for NRVO. In `make_item()`, that change can turn zero moves into one.
+
+### Scalar and class return values
+
+The declared return type and the type of the call expression can differ. C++ drops top-level cv-qualifiers from scalar prvalues such as `int`. A class prvalue can retain them. The two `static_assert` checks below show the difference before any variable is initialized.
 
 ```cpp
 #include <iostream>
+#include <type_traits>
 #include <utility>
 
-int make_scalar() {
-    return 42;
-}
-
 const int make_const_scalar() {
-    // For scalar prvalues, top-level const is discarded from the expression type;
-    // the caller still decides whether the bound variable or reference is const.
     return 42;
 }
 
@@ -335,26 +345,36 @@ struct Widget {
 };
 
 const Widget make_const_widget() {
-    // Class prvalues can retain constness; if materialized or moved later,
-    // a const class type cannot bind to a non-const rvalue reference (Widget&&).
     return Widget{};
 }
 
+static_assert(std::is_same_v<decltype(make_const_scalar()), int>);
+static_assert(std::is_same_v<decltype(make_const_widget()), const Widget>);
+
 int main() {
     int a = make_const_scalar();
-    const int& b = make_const_scalar();  // Read-only view comes from 'const int&', not the return type.
+    const int& b = make_const_scalar();
     std::cout << a << ", " << b << '\n';
 
     Widget w;
-    // Direct initialization from a prvalue may elide construction in C++17+,
-    // but assignment from a const class prvalue cannot select Widget::operator=(Widget&&).
-    w = make_const_widget();  // Selects copy assignment (Widget copy assign).
+    w = make_const_widget();
 
     auto&& r = make_const_widget();
-    // std::move(r) has type 'const Widget&&', which cannot bind to Widget(Widget&&).
-    Widget moved_or_copied(std::move(r));  // Falls back to copy ctor (Widget copy ctor).
+    Widget copy(std::move(r));
 }
 ```
+
+Output:
+
+```text
+42, 42
+Widget copy assign
+Widget copy ctor
+```
+
+Both calls to `make_const_scalar()` produce an `int`. The caller chooses a mutable integer for `a` and a read-only reference for `b`. Returning `const int` adds no protection here.
+
+The assignment to `w` uses a `const Widget` prvalue. The expression `std::move(r)` produces a `const Widget` xvalue. Neither can bind to `Widget&&`, so both operations copy. For a class that owns a large resource, those copies may be expensive. For a move-only class, the same operations may fail to compile.
 
 ## Returning const references and pointers
 
@@ -402,9 +422,15 @@ Ada
 Ada
 ```
 
-The leading `const` qualifies the returned access path. The trailing `const` qualifies the member function's implicit object access. The `&` and `&&` ref-qualifiers constrain calls according to the value category of the receiver; the deleted rvalue overloads prevent this particular API from lending references or pointers directly from temporary profiles.
+The two occurrences of `const` in `const std::string& name() const &` serve different purposes. The first gives the caller read-only access to the string. The second qualifies the member function, so it can also be called on a const profile.
 
-Member function cv- and ref-qualification deserves its own treatment; here it serves to make the lifetime contract explicit.
+For overload resolution, think of the trailing `const &` and `const &&` as specifying an implicit object parameter of type `const Profile&` and `const Profile&&`, respectively. The expression `profile` is an lvalue, so only the first can bind to it.
+
+### Why delete the `const &&` overload?
+
+A `const Profile&` can also bind to a temporary. **The `const &` overload alone would allow `Profile{}.name()`.** When both overloads are present, the temporary is a better match for the `const &&` overload. The compiler selects it and then rejects the call because that overload is deleted. The same rule protects `name_ptr()`.
+
+Without the deleted overload, `const auto& saved = Profile{}.name();` would bind `saved` to the temporary profile's `name_` member. The temporary and its member would be destroyed at the semicolon, leaving `saved` dangling. Returning a pointer to the member would have the same lifetime problem.
 
 ### Document the lifetime of a borrowed result
 
@@ -412,7 +438,9 @@ As discussed in [Const References and Temporary Lifetimes](const-references-and-
 
 For a function returning `const T&` or `const T*`, document which object owns the result and which operations invalidate it. For example, destroying the owner or reallocating a container can invalidate a previously returned handle. `const` restricts access through the handle; it does not keep the object alive.
 
-![Returning const T& grants read-only borrowed access without extending object lifetime](../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-ref-return-lifetime-safety.jpg)
+The example reads both `name` and `*ptr` while `profile` is alive. Suppose a caller kept a reference beyond the owner's lifetime. The reference would become dangling when the string was destroyed. That event alone does not cause undefined behavior. Reading the destroyed string or calling `name.size()` afterward would. A caller must likewise stop accessing the string through `ptr` once the owner is gone.
+
+![Profile::name() returns a reference to name_. The reference dangles once the profile is destroyed.](../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-ref-return-lifetime-safety.jpg)
 
 ### Choosing a return type
 
@@ -425,14 +453,16 @@ For a function returning `const T&` or `const T*`, document which object owns th
 | `T*` | Mutable object access | Nullability, ownership, and lifetime |
 | `const T*` | Read-only object access | Nullability, ownership, and lifetime |
 
-Raw pointers do not encode ownership by themselves. For a borrowing API, document that the caller must not delete the pointee. Use a reference when the result must denote an existing object, or a pointer when absence is a meaningful result.
+For a borrowed result, ask whether the lookup can fail. Every `Profile` contains a string, even if the string is empty, so `const std::string&` fits `name()`. A lookup such as `find_profile(id)` may find no match. Returning `const Profile*` lets it signal that outcome with `nullptr`, which callers must check before dereferencing.
+
+Neither borrowed result transfers ownership. Document how long the result stays valid and what can invalidate it. If the caller needs an independent result, return a value. To transfer exclusive ownership of a dynamically allocated object, consider `std::unique_ptr<T>`.
 
 ## Common pitfalls and code review guidelines
 
 - Do not attempt to overload functions using only top-level parameter constness.
 - Do not add `const` to a by-value return type to protect the caller's future object. The caller controls the destination object's constness.
 - Avoid const-qualified local values when you intend to move from them. `std::move` preserves constness.
-- Do not use `return std::move(local);` as a routine optimization. For an eligible named local, `return local;` permits NRVO and implicit move; the explicit cast can prevent NRVO under the stated standards.
+- Prefer `return local;` for an eligible named local so the compiler can use NRVO or implicit move.
 - Treat read-only access, ownership, lifetime, and thread safety as separate API properties. Constness alone does not guarantee any of the latter three.
 
 ## Self-check
@@ -541,9 +571,14 @@ A function computes a new report. Another function exposes an existing report ow
 | Does returning `const T&` extend the referent's lifetime? | No. |
 | Can return types alone distinguish overloads? | No. |
 
-The guiding rule is to place `const` where it expresses a useful restriction: on local parameter objects when the implementation benefits, on borrowed access paths when the interface requires read-only access, and generally not on values returned to callers.
+When reviewing a function, decide who needs the restriction:
+
+- **Inside the function**, add top-level `const` to a by-value parameter in the definition if it helps prevent accidental changes to the local copy.
+- **When borrowing an object**, use `const T&` or `const T*` for read-only access. On a parameter, this limits what the function can do through that path. On a return type, it limits what the caller can do through it.
+- **When returning a new value**, usually return plain `T`. The caller can still declare a const destination, and an ordinary class result remains eligible for conventional move operations.
 
 ## Further reading
 
 - [Function declaration](https://en.cppreference.com/cpp/language/function) — Check which parameter qualifiers survive when the compiler forms a function type.
 - [Overload resolution](https://en.cppreference.com/cpp/language/overload_resolution) — Compare how reference binding and qualification conversions affect candidate ranking.
+- [Copy elision](https://en.cppreference.com/cpp/language/copy_elision) — Compare guaranteed prvalue construction with optional NRVO.

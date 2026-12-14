@@ -26,10 +26,10 @@ const int& temporary = value + 1;
 
 ## What you'll learn
 
-- Distinguish binding to an existing object from binding to a converted or expression temporary.
+- Identify whether a reference binds to an existing object or to a temporary created by a conversion or calculation.
 - Identify when reference binding extends a temporary object's lifetime.
 - Explain why lifetime extension does not pass through a function call.
-- Read const-qualified reference types and recognize a deleted rvalue overload.
+- Identify what `const` qualifies in a reference declaration and explain why an API might delete an rvalue overload.
 - Avoid dangling references when borrowing objects.
 
 ## Recall: const access paths
@@ -40,9 +40,7 @@ An earlier article, [Top-Level and Low-Level `const`](top-level-and-low-level-co
 
 ### Binding is not assignment
 
-A reference is an entity that aliases an object or function; it is not itself an object. Once initialized, it cannot be reseated.
-
-Intuitively, think of `const T&` as a non-reseatable read-only alias label attached to a target rather than a separate pointer object with its own address or target-swapping slot. Under the hood, `const T&` declares an lvalue reference to const-qualified `T` with low-level constness: it restricts modification through that reference path, not by creating a snapshot or locking the underlying object everywhere. For an ordinary scalar, it provides read-only access to the referenced object.
+A reference is an alias for an object or function and is not itself an object. Once initialized, it stays bound to that target. In the following example, `alias` and `reader` both refer to `x`, but only `alias` lets you write to it.
 
 ```cpp
 #include <iostream>
@@ -54,7 +52,7 @@ int main() {
     int& alias = x;
     const int& reader = x;
 
-    alias = y;  // Assigns y's value to x; does not rebind alias.
+    alias = y;      // Assigns y's value to x; does not rebind alias.
     // reader = y;  // Ill-formed: cannot assign through reader.
 
     y = 30;
@@ -68,7 +66,9 @@ Output:
 20 20
 ```
 
-Neither reference changes its binding. `alias = y` modifies `x`, and `reader` observes that modification.
+The declaration `int& alias = x;` binds `alias` to `x`. By the time `alias = y;` runs, `alias` already names `x`. The assignment has the same effect as `x = y;` and copies the value `20` into `x`.
+
+Changing `y` to `30` afterward leaves `x` at `20`. Both references remain bound to `x`, so reading through `reader` still gives `20`.
 
 ### What can a const reference bind to?
 
@@ -112,17 +112,21 @@ Output:
 100 20 42 11 9
 ```
 
-`a` aliases `x`. In contrast, `e` binds to a temporary `int` produced by converting `price`; it does not alias the `double` object. Because `e` is a local const lvalue reference directly bound to this converted temporary, the temporary's lifetime extends with `e`, and changing `price` therefore has no effect on `e`.
+Why does `a` track changes to `x` while `e` still reads `9`? The variable `x` is already an `int`, so `a` binds directly to it. The variable `price` is a `double`, and a `const int&` cannot bind directly to a `double` object.
 
-Implicit conversions must be valid, and not every possible type can bind to every `const T&`.
+To initialize `e`, C++ converts `9.75` to `int`, discarding the fractional part. The reference `e` binds to a temporary `int` initialized with the result, `9`. The conversion happens only once. Assigning `12.5` to `price` later changes the original `double` and leaves the temporary untouched.
+
+What keeps that temporary alive until the program prints its value?
 
 ## Temporary lifetime extension
 
 ### Why can a temporary outlive its initializer?
 
-A temporary object is normally destroyed at the end of the full-expression that creates it. Directly binding a local const lvalue reference to a materialized temporary in an eligible initializer extends the temporary's lifetime to the lifetime of that reference.
+A temporary is normally destroyed at the end of the **full-expression** that creates it. For the examples here, think of a full-expression as one complete unit of evaluation, including its subexpressions and any implicit conversions.
 
-This is a lifetime rule, not a consequence of read-only access alone. Rvalue references can also extend temporary lifetimes under the applicable rules.
+In `const int& e = price;`, that unit includes converting `price` to `int` and binding `e` to the result. The semicolon marks its end here, but a full-expression need not end with a semicolon. The condition in `if (ready())` is another example.
+
+The temporary `int` survives the semicolon because binding it to the local reference `e` extends its lifetime to match that of `e`. To see exactly when a temporary is destroyed, try the same pattern with a class whose destructor prints a message.
 
 ```cpp
 #include <iostream>
@@ -158,9 +162,9 @@ destroyed
 after block
 ```
 
-The temporary survives the declaration's semicolon and remains alive until the block ends. This example demonstrates object lifetime, not a guarantee about stack placement or storage allocation.
+Compare `Trace{};` on its own with `const Trace& ref = Trace{};`. In the first case, the temporary would be destroyed at the semicolon. In the second, `ref` binds directly to the temporary and keeps it alive until the closing brace of the inner block.
 
-![C++ Temporary Lifetime Extension vs Dangling Reference](../../assets/figures/fundamentals/qualifiers-and-mutability/const-references-and-temporary-lifetimes/cpp-temporary-lifetime.jpg)
+The output shows that boundary precisely. The destructor prints `destroyed` after `leaving block` and before `after block`. A local rvalue reference such as `Trace&& ref = Trace{};` would extend the lifetime in the same way.
 
 ### Lifetime extension is not transitive
 
@@ -185,7 +189,15 @@ int main() {
 }
 ```
 
-The temporary bound to the function's reference parameter survives until the end of the full-expression containing the call. Here, that is the semicolon of the `dangling` declaration. Returning the parameter does not extend that lifetime again.
+The two declarations create separate temporary strings. The local reference `safe` binds directly to the first string, extending its lifetime to the end of `main`. Follow the second string through the call to `identity`:
+
+1. The temporary `std::string{"hello"}` binds to the reference parameter `text`.
+2. `return text;` returns a reference to that same string. The string is still alive when `dangling` binds to it.
+3. At the semicolon ending the declaration of `dangling`, the full-expression containing the call ends. The temporary bound to the parameter is destroyed.
+
+Binding `dangling` to the returned reference does not extend the string's lifetime a second time. The reference now dangles. Uncommenting the output statement would read the destroyed string and cause undefined behavior.
+
+![Direct binding keeps the temporary alive until block exit. After identity returns, the temporary dies at the semicolon and the reference dangles.](../../assets/figures/fundamentals/qualifiers-and-mutability/const-references-and-temporary-lifetimes/cpp-temporary-lifetime.jpg)
 
 | Binding situation | Temporary lifetime |
 | --- | --- |
@@ -213,7 +225,7 @@ int& const invalid = value;  // Ill-formed.
 const int& valid = value;    // Reference to const int.
 ```
 
-There is a subtle exception in type construction: cv-qualifiers introduced through a type alias, template type parameter, or `decltype` that denotes a reference type are ignored rather than making the reference const-qualified.
+What happens if the reference type is hidden behind a type alias? Compare the invalid declaration above with `const Ref` below.
 
 ```cpp
 #include <type_traits>
@@ -228,7 +240,9 @@ int main() {
 }
 ```
 
-`const Ref` is not equivalent to `const int&` when `Ref` is an alias for `int&`.
+The alias `Ref` already denotes the complete type `int&`. In `const Ref`, the qualifier applies to that reference type as a whole. When a type alias, a template type parameter, or `decltype` denotes a reference type, C++ ignores any top-level `const` or `volatile` added to that type.
+
+As the `static_assert` confirms, `const Ref` is still `int&`. That is why `ref = 20;` writes to `value`. To make access through `ref` read-only, qualify the integer instead by writing `const int& ref = value;`.
 
 ### Why is `const T&&` valid?
 
@@ -252,7 +266,7 @@ template<class T>
 void as_const(const T&&) = delete;
 ```
 
-The deleted overload prevents calls with rvalues, including const rvalues. This avoids returning a borrowed reference to a temporary through this utility.
+The first overload accepts an lvalue. The second participates in overload resolution for rvalues, including const rvalues. If the compiler selects that overload, the call is ill-formed because the function is deleted.
 
 ```cpp
 #include <iostream>
@@ -280,7 +294,11 @@ Output:
 Ada Lovelace
 ```
 
-`std::as_const` neither copies nor freezes the original object. It changes the type of the access path exposed to the caller.
+`std::as_const(name)` gives `view` read-only access to the original string. Appending to `name` changes what `view` sees, which explains the output `Ada Lovelace`.
+
+The first commented call illustrates the same lifetime hazard as `identity`. If `std::as_const(std::string{"temporary"})` could return a reference to its argument, the temporary would be destroyed at the end of the full-expression. Any reference saved by the caller would then dangle.
+
+The second call shows how the rule works. `std::move(name)` is an xvalue, so `std::as_const(std::move(name))` selects the deleted overload even though `name` is still alive. The overload set distinguishes lvalues from rvalues without trying to predict how long the underlying object will live.
 
 ## Engineering guidelines
 
@@ -288,7 +306,17 @@ Ada Lovelace
 
 A `const T&` parameter is useful for read-only access to an existing object without copying it. A temporary passed as an argument remains alive through the full-expression containing the call, so the function can use it during that call. The function must not retain a reference beyond the object's lifetime.
 
-For example, a local object is destroyed when its function exits; returning a reference to it leaves a dangling reference. Return an owned value when the caller needs an independent result. See [Const in Function Parameters and Return Types](const-in-functions-and-returns.md) for parameter and return type design.
+A local object with automatic storage duration is destroyed when execution leaves its scope. Returning a reference to that object leaves the caller with a dangling reference. A local `static` object has a different lifetime. It survives the function call, so a reference to it can remain valid after the function returns.
+
+When the caller needs an independent result, return an owned value. See [Const in Function Parameters and Return Types](const-in-functions-and-returns.md) for guidance on choosing a return type.
+
+!!! info "What does borrowing mean in this context?"
+
+    **Borrowing** means a function temporarily uses an object supplied by the caller without taking ownership of it or extending its lifetime.
+    A `const T&` parameter is a typical borrowing interface.
+
+    - **Lifetime precondition:** The underlying object must stay alive for the entire duration in which the function uses the reference.
+    - **Retaining or returning references:** If a function stores the reference in a member variable or global variable — or returns a reference to the caller — it must ensure the target object outlives all uses of that reference; otherwise, prefer copying or returning an owned value.
 
 ## Common pitfalls
 
@@ -296,7 +324,7 @@ For example, a local object is destroyed when its function exits; returning a re
 | --- | --- | --- |
 | Assuming `const T&` creates a snapshot | Changes through another alias remain visible | Copy by value when a snapshot is required |
 | Assuming every const reference extends lifetime | Dangling references and possible UB | Trace the initializer and original object's lifetime |
-| Returning a reference to a local object | Dangling reference | Return by value |
+| Returning a reference to a local object with automatic storage duration | Dangling reference | Return by value |
 | Casting away constness to write | UB if the modified object is actually const | Preserve const correctness across the API |
 
 Constness is also not automatically deep or transitive through pointer members, and it does not imply thread safety. Those issues become important when designing const member functions and concurrent APIs.
