@@ -611,7 +611,8 @@ A reference returned from a function does not generally extend a temporary's lif
 
 ### Ordinary members and aggregate initialization
 
-The direct construction rule is not limited to complete objects declared as local variables. It can also apply to ordinary, non-potentially-overlapping member subobjects.
+The direct construction rule is not limited to complete objects declared as local variables.
+It can also apply to ordinary, non-potentially-overlapping member subobjects.
 
 ```cpp
 #include <iostream>
