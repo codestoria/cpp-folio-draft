@@ -116,7 +116,9 @@ move
 copy
 ```
 
-The first cast produces an `Item` xvalue, which can bind to `Item&&`. The second produces a `const Item` xvalue, which cannot bind to `Item&&` without discarding `const`. The copy constructor accepts `const Item&`, so it is selected instead.
+The first cast produces an `Item` xvalue, which can bind to `Item&&`.
+The second produces a `const Item` xvalue, which cannot bind to a non-const `Item&&`.
+The copy constructor accepts `const Item&`, so it is selected instead.
 
 If copying is unavailable, as with `std::unique_ptr`, moving from a const source in this way can fail to compile.
 
@@ -227,7 +229,7 @@ In C++17 and C++20, `return std::move(message);` loses that opportunity because 
 | --- | --- |
 | `return local;` | Permits NRVO; otherwise implicit move is considered. |
 | `return std::move(local);` | Prevents NRVO; initialization proceeds from an xvalue. |
-| `return T{};` | Constructs the result directly when the cv-unqualified types match. |
+| `return T{};` | Prvalue materializes directly in place when the cv-unqualified types match. |
 
 !!! note "NRVO is not guaranteed copy elision"
 
@@ -343,7 +345,9 @@ int main() {
 
 The two member operations serve different purposes. `std::move(other.data_)` lets the destination's smart pointer take the array. `std::exchange(other.size_, 0)` returns the old count and writes zero into the source. Writing `std::move(other.size_)` would leave that count unchanged.
 
-During assignment, the smart pointer releases the destination's previous array. The `this != &other` check makes self-move assignment a no-op for this class. Both move operations are `noexcept` because the smart pointer transfer and the integer operations used here cannot throw.
+During assignment, assigning to `data_` releases the destination's previous array before taking ownership of `other.data_`.
+The `this != &other` check makes self-move assignment a no-op for this class.
+Both move operations are `noexcept` because `std::unique_ptr` pointer transfer and integer operations do not throw here.
 
 ??? info "Mental model: member validity vs. class invariants"
 
@@ -475,7 +479,9 @@ Item c = std::move(fixed);
 
 ??? note "Solution"
 
-    `a` uses the copy constructor because the expression `ref` is an lvalue. `b` uses the move constructor because `std::move(ref)` is a non-const xvalue. `c` uses the copy constructor because `std::move(fixed)` is a const xvalue and cannot bind to `Item&&`.
+    `a` uses the copy constructor because the expression `ref` is an lvalue.
+    `b` uses the move constructor because `std::move(ref)` is a non-const xvalue.
+    `c` uses the copy constructor because `std::move(fixed)` is a `const Item&&` xvalue and cannot bind to `Item&&`.
 
     The initialization of `ref` itself invokes neither constructor.
 
