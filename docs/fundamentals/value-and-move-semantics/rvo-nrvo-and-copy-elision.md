@@ -16,9 +16,9 @@ tags:
     - **Standard baseline:** C++17 / C++20. Earlier standards are discussed where their behavior differs; C++23 return-expression changes are identified separately.
     - **Prerequisites:** Constructors and destructors, copy and move semantics, expression value categories, and basic reference binding.
 
-Returning an object by value can look expensive. If a function creates a large object and returns it, you might expect the object to be copied or moved into the caller's variable. You might even be tempted to add `std::move` to the return statement.
+Why can a function return an object by value even when both its copy and move constructors are deleted?
 
-Consider a type that cannot be copied or moved at all:
+Predict whether the following program compiles under C++17:
 
 ```cpp
 #include <iostream>
@@ -46,11 +46,19 @@ construct
 destroy
 ```
 
-The code compiles even though both copy and move constructors are deleted. Only one `Token` object is constructed and destroyed.
+Look at the two lines of output. There is only one construction and one destruction. The expression `Token{}` initializes the result directly, and that result is the caller's `token`. There is no intermediate `Token` to copy or move.
 
 Now replace the body of `make_token` with a declaration of a named local `Token token;` followed by `return token;`. The resulting function is ill-formed: returning that named local would require a viable, accessible, non-deleted copy or move operation even if a compiler could omit it.
 
-These two return statements appear to do the same thing, but they follow different language rules. Understanding that distinction is the foundation for writing efficient and reliable return-by-value code.
+Both functions return a `Token` by value. The difference is whether the return expression initializes a new object directly or names an existing object.
+
+??? info "Mental model: constructing a result vs. transferring an existing object"
+
+    Start by asking whether there is already a source object whose value must be transferred to the destination.
+
+    In `return Token{};`, the prvalue supplies the initialization of the result object. No separate source `Token` is required. In `return token;`, the name denotes an existing local object. The compiler may combine that object with the result through NRVO, but the return must still be valid without that optimization.
+
+    The distinction is part of the C++ object model, not simply a question of how aggressively the compiler optimizes the code.
 
 ## What you'll learn
 
@@ -60,11 +68,9 @@ These two return statements appear to do the same thing, but they follow differe
 - Recognize the boundaries involving function parameters, subobjects, `emplace`, and reference binding.
 - Write return statements that enable NRVO and avoid unnecessary moves.
 
-## The mental model: Construct the result where it belongs
+## Where is the returned object constructed?
 
-Imagine a function that creates an object and a caller that needs the result. A conceptual implementation could allocate space for a local object, construct it there, and then move it into the caller's destination.
-
-For a class returned by value, a more efficient construction path can place the object directly in its final destination, avoiding an intermediate copy or move.
+Consider a function returning a class object by value. Compare two construction paths: first construct a separate source and then move from it, or construct the result in its destination from the beginning.
 
 ```text
 Conceptual construction with a move:
@@ -86,13 +92,17 @@ Direct construction:
     Use destination object
 ```
 
-This is an object-model diagram, not a required machine-level implementation. Many ABIs use caller-provided result storage for certain class return types, often described as a hidden return slot, but the C++ standard does not mandate that calling convention or a physical stack layout. Small or trivial objects may use registers or other implementation-specific mechanisms.
+The first path involves two objects with separate lifetimes. The second requires no intermediate source object.
 
-The important question is whether the language requires a distinct source object and a copy or move construction step, not which stack frame holds the bytes.
+??? info "Mental model: object construction vs. machine-level storage"
+
+    The diagram describes object construction, not a required stack layout. Many ABIs implement certain class returns using caller-provided result storage, sometimes called a hidden return slot. Small or trivial objects may instead use registers or other mechanisms.
+
+    The C++ standard does not require a particular calling convention. When reasoning about copy elision, count the objects and construction operations required by the language rather than assuming where their bytes are stored.
 
 ### Two mechanisms with similar results
 
-The term *copy elision* is often used for both an optional compiler transformation and a mandatory consequence of modern prvalue semantics. The two can produce identical constructor traces, but they have different well-formedness requirements.
+Two return statements can produce the same constructor trace without relying on the same rule. The term *copy elision* is commonly used for both optional elision and the required direct construction introduced by C++17. Keep their well-formedness requirements separate.
 
 | Mechanism | Typical return statement | C++17 / C++20 behavior |
 | --- | --- | --- |
@@ -102,11 +112,11 @@ The term *copy elision* is often used for both an optional compiler transformati
 
 In older standards, unnamed return value optimization could omit a copy or move from a temporary. Starting in C++17, a same-type class prvalue can initialize its result object directly, with no intermediate object that needs to be copied or moved. The familiar name RVO remains useful, but the underlying language mechanism has changed.
 
-## Return value optimization (RVO)
+## Returning a prvalue: RVO before and after C++17
 
 ### Returning a prvalue
 
-The following program records every construction and destruction operation so you can see the object construction path:
+Use a class that prints a message from each constructor and its destructor. How many messages would you expect if the result were moved through a separate temporary?
 
 ```cpp
 #include <iostream>
@@ -155,11 +165,11 @@ Before C++17, the conceptual model involved temporary objects and copy or move c
 
     C++17's same-type prvalue rule is often called *guaranteed copy elision* or *mandatory copy elision*. Strictly speaking, no existing copy or move operation is removed in these cases: the language does not require an intermediate source object or such an operation in the first place.
 
-## Named return value optimization (NRVO)
+## Returning a named local: NRVO
 
 ### Returning a named local object
 
-Sometimes a function needs to construct a result, modify it, and then return it. A named local object makes those steps easy to express:
+What changes if the factory needs to modify the object before returning it? Instead of returning `Trace{}`, give the object a name, set its value, and return that name:
 
 ```cpp
 #include <iostream>
@@ -210,6 +220,12 @@ destroy
 With NRVO, `local` and the result object are treated as two names for the same object. Construction occurs directly in result storage, and the object survives the return from `make_trace`. Without NRVO, the local object initializes the result through the selected constructor and is then destroyed as the function exits.
 
 Both outputs are permitted by the language. **NRVO is optional**, even in C++17 and C++20.
+
+??? info "Mental model: identical output vs. identical language rules"
+
+    With NRVO, the local and the result are two ways of referring to the same object. Without NRVO, they are distinct objects, and a constructor initializes the result from the local.
+
+    The first trace looks just like the earlier prvalue example. That does not make the rules interchangeable: the prvalue case does not require a copy or move constructor, while the named-local case must be valid even if NRVO is skipped.
 
 ### Conditions for NRVO
 
@@ -269,9 +285,7 @@ In C++17 and C++20, the applicable return rules provide special overload-resolut
 
 ### Multiple return paths and NRVO
 
-A function can have more than one return statement. That fact alone does not rule out NRVO. What matters is the construction and return path for each candidate object.
-
-The following example shows three designs (standalone program; output is not specified because the example does not instrument its constructors):
+Does adding a second return statement prevent NRVO? Compare these three functions. Pay attention to which objects are alive together and which object each branch returns. The program does not print constructor traces; it illustrates the structure of the return paths.
 
 ```cpp
 #include <string>
@@ -387,11 +401,11 @@ The same principle applies to a same-type prvalue. `return std::move(Widget{});`
 
 Likewise, `Widget item = std::move(make_widget());` can introduce a move where `Widget item = make_widget();` would initialize `item` directly. Use a prvalue as-is when the destination can be initialized from it directly.
 
-## C++17 prvalue semantics and direct construction
+## What exactly does a C++17 prvalue initialize?
 
 ### A prvalue initializes its result object
 
-The C++17 object model describes a class prvalue in terms of the result object it initializes, rather than requiring a separate temporary object for each prvalue expression.
+So far, the examples have focused on return statements. The same rule also explains why an immovable object can be initialized in a variable or passed directly to a by-value parameter.
 
 For initialization from a prvalue of the same class type as the destination (ignoring cv-qualification), the initializer can directly initialize the destination when it is not a potentially-overlapping subobject. This applies to more than return statements.
 
@@ -437,7 +451,7 @@ The term *copy-initialization* in a declaration such as `Immovable a = Immovable
 
 ### Initialization is not assignment
 
-The direct construction rule applies to initialization of a new object. It does not eliminate assignment to an object that already exists.
+Compare `Trace item = make_trace();` with `item = make_trace();`. Both use `=`, but only the first initializes a new object. The second must operate on an object whose lifetime has already begun.
 
 ```cpp
 #include <iostream>
@@ -490,11 +504,11 @@ NoDestroy make_value() {
 
 Guaranteed direct construction does not waive the rules governing object destruction.
 
-## Temporary materialization
+## When does a prvalue become a temporary object?
 
 ### When a prvalue must become an identifiable object
 
-A prvalue can initialize an object directly when its context permits that construction path. Other contexts need an object with identity instead of an initializer alone.
+A variable of type `Widget` can be initialized directly from `Widget{}`. But what if you bind a reference to that same expression? A reference needs an object to denote, even when there is no separately declared destination variable.
 
 The **temporary materialization conversion** converts a prvalue of type `T` to an xvalue of type `T` by initializing a temporary object as the prvalue's result object. The resulting xvalue denotes that temporary.
 
@@ -528,7 +542,13 @@ destroy
 
 Here, the result object is a materialized temporary, not a separately declared `Trace` variable. Because the local reference binds directly to that materialized temporary in this initialization, the temporary's lifetime is extended to the lifetime of `ref`.
 
-Temporary materialization is not an additional copy or move. It identifies the temporary result object that is initialized by the prvalue.
+Temporary materialization is not an additional copy or move. The temporary is itself the result object initialized by the prvalue.
+
+??? info "Mental model: materialization vs. lifetime extension"
+
+    Materialization answers which temporary object a prvalue initializes when the context requires an identifiable object. Lifetime extension answers how long that temporary remains alive.
+
+    Binding `const Trace& ref = make_trace();` involves both rules. Passing a temporary through a reference parameter can also require materialization, but that does not mean a reference returned from the function extends its lifetime. Check the binding context separately.
 
 ### Materialization contexts
 
@@ -587,7 +607,7 @@ The discarded prvalue in the first statement produces a temporary that is destro
 
 A reference returned from a function does not generally extend a temporary's lifetime again. For example, `auto&& ref = std::move(Widget{});` does not keep the original temporary alive beyond that initialization's full-expression. Using that reference afterward would access an object whose lifetime has ended.
 
-## Direct construction of subobjects and members
+## Where does direct construction need extra care?
 
 ### Ordinary members and aggregate initialization
 
@@ -709,13 +729,13 @@ using destination
 
 The `Source` prvalue is materialized to bind to the constructor's `Source&&` parameter. The constructor then initializes a distinct `Destination` object. A different class type does not share the same-type prvalue construction guarantee, although other initialization or optimization rules may still apply.
 
-## Emplacement and the forwarding boundary
+## Why can emplacement still call a move constructor?
 
 ### Emplacing constructor arguments is not copy elision
 
-A container's `emplace` interface can construct an element directly from its constructor arguments through perfect forwarding. This is related to avoiding intermediate objects, but it is not itself the C++17 prvalue rule.
+Compare `slot.emplace(1)` with `slot.emplace(Trace{2})`. Both calls use emplacement, but only the first supplies the arguments needed to construct a `Trace` without first creating a separate `Trace` object.
 
-`std::optional::emplace` makes the distinction visible without involving relocation of existing container elements:
+Use `std::optional::emplace` to observe the difference without involving relocation of existing container elements:
 
 ```cpp
 #include <iostream>
@@ -827,9 +847,15 @@ move
 
 The direct call initializes the by-value parameter from a prvalue. The forwarded call materializes a temporary for the reference parameter and then initializes the destination from the forwarded xvalue. For an immovable class, the direct call can be valid while the forwarded call is ill-formed.
 
-This is an important limit of perfect forwarding: preserving overload-relevant lvalue/rvalue behavior is not the same as preserving every possible object construction path.
+??? info "Mental model: forwarding arguments vs. forwarding constructed objects"
 
-## Observing elision with compiler options
+    Emplacement can construct an object from its constructor arguments. If you supply an already constructed object instead, the forwarding-reference parameter binds to that object and forwarding produces a glvalue.
+
+    In the direct call `take(Trace{})`, the parameter is the result object of the prvalue. In `relay(Trace{})`, the reference parameter first needs a temporary to denote. The forwarded xvalue then initializes the by-value parameter of `take` from that existing temporary.
+
+    Perfect forwarding preserves the lvalue/rvalue distinction and cv-qualification, not every possible construction path. See [Reference Collapsing and Perfect Forwarding](reference-collapsing-and-forwarding.md) for the deduction rules.
+
+## How can you observe the difference in practice?
 
 Constructor traces can help you distinguish the permitted NRVO path from the required C++17 direct construction path. Save the following standalone program as `trace.cpp`:
 
@@ -932,7 +958,7 @@ For ordinary factory functions and functions that compute values, return objects
 
 These are defaults for ordinary same-type value-returning functions, not a substitute for ownership or lifetime design. A function returning a borrowed reference has a different contract from a function returning a new value.
 
-## Common pitfalls
+## Common pitfalls and engineering habits
 
 - **Assuming NRVO is mandatory:** returning a named local still relies on optional elision and must be well-formed without it.
 - **Adding `std::move` to every return statement:** this can prevent NRVO and force a move from an existing local object.
@@ -1026,7 +1052,7 @@ What are the possible outputs in C++17 when NRVO is performed or not performed?
 
 ### Exercise 3: Find the lifetime error
 
-The following program compiles, but its final statement has undefined behavior if executed:
+The following program binds a reference through `std::move`. The final access is commented out because evaluating it would have undefined behavior:
 
 ```cpp
 #include <iostream>
@@ -1039,7 +1065,7 @@ std::string make_text() {
 
 int main() {
     const auto& text = std::move(make_text());
-    std::cout << text.size() << '\n';
+    // std::cout << text.size() << '\n';  // Undefined behavior if evaluated.
 }
 ```
 
@@ -1047,7 +1073,7 @@ Why does the reference dangle? How can you fix the initialization?
 
 ??? note "Solution"
 
-    `make_text()` produces a prvalue, which is materialized to bind to the `std::move` reference parameter. `std::move` returns an xvalue reference to that temporary. Binding `text` to the function call's result does not extend the temporary's lifetime.
+    `make_text()` produces a prvalue, which is materialized to bind to the `std::move` reference parameter. `std::move` returns an rvalue reference to that temporary; its call expression is an xvalue. Binding `text` to the function call's result does not extend the temporary's lifetime.
 
     The temporary is destroyed at the end of the initialization statement. Use `const auto& text = make_text();` to bind directly to the materialized temporary with lifetime extension, or use `auto text = make_text();` to initialize an owned string directly.
 
@@ -1110,17 +1136,13 @@ Assume a function returning `T` by value, an ordinary complete destination objec
 | Can both copy and move constructors be deleted? | Yes, if other requirements are satisfied | No usable return construction would remain |
 | Can optional-elision flags disable it? | No | Compiler-dependent; commonly yes |
 
-### Rules worth memorizing
+Keep three questions in mind during code review:
 
-- A same-type class prvalue can initialize an ordinary destination directly in C++17 and later.
-- Traditional unnamed RVO and optional NRVO are not the same language mechanism after C++17.
-- Return a freshly constructed prvalue directly; return a prepared local object by name.
-- Do not add `std::move` to an NRVO-eligible local return unless a different, intentional contract requires a different expression.
-- Temporary materialization creates the temporary result object when the context requires it; it is not itself a copy or move.
-- Guaranteed direct construction has boundaries involving potentially-overlapping subobjects, type conversions, reference binding, and assignment.
-- Perfect forwarding and emplacement can avoid intermediate construction, but forwarding an already constructed object does not reproduce its original prvalue.
+- Does the initializer supply a same-type prvalue, or does it designate an existing source object?
+- Is the destination a new object, an existing object being assigned to, or a potentially-overlapping subobject?
+- Does the expression require temporary materialization or introduce a reference whose lifetime must be checked?
 
-Efficient value-returning C++ is usually less complicated than it first appears: construct the result directly when possible, return a named local when preparation is needed, and let the language's initialization rules determine the construction path.
+For ordinary value-returning functions, return a freshly constructed prvalue directly or return an eligible local by name. Avoid adding `std::move` unless you intend to consume an existing object and the explicit cast is appropriate for that return path.
 
 ## Further reading
 
