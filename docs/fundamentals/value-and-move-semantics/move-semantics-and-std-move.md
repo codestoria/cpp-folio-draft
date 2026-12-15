@@ -40,6 +40,8 @@ It does not create another owner. Line B initializes a separate smart pointer, t
 
 The integer itself stays at the same address throughout. What changes is which `std::unique_ptr` is responsible for deleting it.
 
+![std::move reference cast vs. resource transfer on Line A and Line B](assets/std-move-reference-cast-vs-transfer.jpg)
+
 ??? info "Mental model: value categories vs. resource transfer"
 
     `std::move` changes the value category of an expression. It does not change the state of the object that the expression designates.
@@ -180,6 +182,8 @@ The declaration `auto first = std::move(source);` invokes a move constructor, no
 There is no previous resource in `first` to release.
 By contrast, `second = std::move(first);` assigns to an existing owner, so its previous integer must be accounted for.
 Here, `std::unique_ptr` releases it automatically.
+
+![Move construction vs. move assignment step-by-step comparison](assets/move-construction-vs-assignment.jpg)
 
 !!! warning "Moving does not end the source object's lifetime"
 
@@ -541,6 +545,8 @@ Typical output after changing the move constructor to `noexcept`:
 move
 move
 ```
+
+![std::vector reallocation behavior with noexcept(false) vs. noexcept](assets/vector-reallocation-noexcept-copy-vs-move.jpg)
 
 The standard specifies the exception guarantees rather than requiring this exact trace. Copying is a common way to preserve the original elements when a move may throw.
 
