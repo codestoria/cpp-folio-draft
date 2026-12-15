@@ -117,6 +117,8 @@ Let `U` denote a non-reference type. If an alias or a template parameter already
 
 Read each row by starting with the existing type and applying the added qualifier. **If either reference qualifier is `&`, the result is `&`. Only two `&&` qualifiers produce `&&`.**
 
+![C++ Reference Collapsing Rules](../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-forwarding/reference-collapsing-rules.jpg)
+
 !!! note "A compile-time rule, not a runtime operation"
 
     Reference collapsing determines a type at compile time. It creates no additional reference layer, transfers no resources, and does not extend an object's lifetime.
@@ -220,18 +222,7 @@ Compare the first and fourth rows. Passing an `int` lvalue gives `T = int&`, whi
 
     For example, with `inspect(x)` where `x` is an `int` lvalue, deduction gives `T = int&`, and collapsing gives `T&& = int&`. The deduced `T` also retains the information needed to forward `x` later.
 
-```text
-Call with an lvalue                 Call with an rvalue
-        |                                   |
-        v                                   v
-    T = U&                               T = U
-        |                                   |
-        v                                   v
-    T&& = U& &&                          T&& = U&&
-        |                                   |
-        v                                   v
-    Parameter: U&                        Parameter: U&&
-```
+    ![Forwarding Reference Deduction and Collapsing Flow](../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-forwarding/forwarding-reference-deduction.jpg)
 
 ### Verifying the deduced types
 
@@ -395,6 +386,8 @@ constexpr T&& forward_like_std(std::remove_reference_t<T>& arg) noexcept {
 The parameter type `std::remove_reference_t<T>&` lets the helper accept the named lvalue expression `arg`. The template argument `T` is supplied explicitly, rather than deduced again from that expression. The return statement then uses the original type information to choose the cast.
 
 For example, if `T = int&`, the cast is `static_cast<int&>(arg)`. If `T = int`, it is `static_cast<int&&>(arg)`.
+
+![Perfect Forwarding Mechanism with std::forward](../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-forwarding/perfect-forwarding-mechanism.jpg)
 
 | Deduced `T` | Cast after collapsing | Result for object arguments |
 | --- | --- | --- |
