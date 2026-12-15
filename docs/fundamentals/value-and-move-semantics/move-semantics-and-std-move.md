@@ -316,9 +316,16 @@ Explicitly defaulting a suppressed move requests memberwise behavior under the s
 
 A move operation may be unavailable for different reasons. The distinction matters when an rvalue can also bind to a copy operation taking `const T&`.
 
+**Overload resolution selects the best viable function, not the best usable function.**
+An explicitly deleted function can still be a viable candidate: deletion does not prevent its parameters from binding to the arguments or affect its ranking.
+If the best viable function is deleted or inaccessible, the call is ill-formed; the compiler does not try the next-best candidate.
+
+Defaulted move constructors and move assignment operators that are defined as deleted are a special exception: they are ignored by overload resolution.
+
 | State of the move operation | Overload resolution | When a usable copy taking `const T&` is available |
 | --- | --- | --- |
 | Not declared | No move overload exists. | The copy can be selected. |
+| Defaulted and usable | Participates normally. | The move is selected if it is the best match. |
 | Defaulted but defined as deleted | The deleted move is ignored. | The copy can be selected. |
 | Explicitly deleted with `= delete` | The deleted move still participates. | If the move is the best match, the expression is ill-formed. |
 
@@ -356,11 +363,54 @@ int main() {
 }
 ```
 
-For `DefaultedMove`, memberwise move construction would select the deleted `Member(Member&&)`. The compiler therefore defines `DefaultedMove(DefaultedMove&&)` as deleted. Because this defaulted move constructor is ignored by overload resolution, the copy constructor of `DefaultedMove` can bind to the xvalue and is selected instead.
+To understand why the two initializations behave differently, separate the overload resolution for the member from the overload resolution for the enclosing object.
 
-For `DeletedMove`, the explicitly deleted move constructor remains a candidate. It is a better match for the non-const xvalue than the copy constructor. Overload resolution selects it, and the use of a deleted function makes the initialization ill-formed. The compiler does not retry overload resolution with the copy constructor.
+**Step 1: Determine whether the defaulted move constructor is usable.**
 
-The same distinction applies to defaulted and explicitly deleted move assignment operators.
+For `DefaultedMove`, the member initialization in its defaulted move constructor would behave like the following initializer:
+
+```cpp
+// Illustrative excerpt, not a replacement definition.
+DefaultedMove(DefaultedMove&& other)
+    : member(std::move(other.member)) {}
+```
+
+Both `Member(Member&&)` and `Member(const Member&)` can bind to the non-const xvalue produced by `std::move(other.member)`.
+The move constructor is the better match, even though it is explicitly deleted.
+The copy constructor is not selected as a fallback merely because the better match is deleted.
+
+Since the member cannot be initialized through the selected constructor, the language rules define the enclosing defaulted move constructor, `DefaultedMove(DefaultedMove&&)`, as deleted.
+The initializer above illustrates memberwise behavior only; a hand-written constructor with that invalid initializer would itself be ill-formed.
+
+**Step 2: Resolve construction of the enclosing object.**
+
+In `DefaultedMove b = std::move(a);`, the outer move constructor is defaulted and defined as deleted, so the special rule makes overload resolution ignore it.
+The usable copy constructor, `DefaultedMove(const DefaultedMove&)`, can bind to the xvalue and is selected.
+It copies `member` using `Member(const Member&)`.
+
+For `DeletedMove`, the move constructor is explicitly deleted instead of defaulted.
+It remains a viable candidate and is a better match for the non-const xvalue than the copy constructor.
+Selecting it makes the initialization ill-formed.
+
+Neither case involves trying a move and then retrying with a copy. The difference is whether the deleted move participates in overload resolution at all.
+
+??? info "Mental model: no move overload vs. a deleted move overload"
+
+    What if you remove the declaration `Member(Member&&) = delete;` from the example?
+
+    The user-declared copy constructor suppresses the implicit declaration of a move constructor for `Member`.
+    Without a move overload, `member(std::move(other.member))` can select `Member(const Member&)` directly.
+    The enclosing defaulted move constructor is now usable: constructing `DefaultedMove` from a non-const xvalue invokes the outer move constructor but copies the inner member.
+
+    | `Member` move constructor | `DefaultedMove` move constructor | Construction from `std::move(a)` |
+    | --- | --- | --- |
+    | Not declared | Usable | Outer move, member copy |
+    | Defaulted and usable | Usable | Outer move, member move |
+    | Explicitly deleted | Defined as deleted and ignored | Outer copy, member copy |
+
+    These outcomes assume the copy constructors remain available as in the example and no other subobject prevents moving or copying.
+
+The same distinction between defaulted moves that become deleted and explicitly deleted moves applies to move assignment operators.
 
 !!! note "Choose between an unavailable move and a prohibited move"
 
