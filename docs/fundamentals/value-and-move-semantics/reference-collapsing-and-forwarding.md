@@ -222,7 +222,7 @@ Compare the first and fourth rows. Passing an `int` lvalue gives `T = int&`, whi
 
     For example, with `inspect(x)` where `x` is an `int` lvalue, deduction gives `T = int&`, and collapsing gives `T&& = int&`. The deduced `T` also retains the information needed to forward `x` later.
 
-    ![Forwarding Reference Deduction and Collapsing Flow](../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-forwarding/forwarding-reference-deduction.jpg)
+![Forwarding Reference Deduction and Collapsing Flow](../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-forwarding/forwarding-reference-deduction.jpg)
 
 ### Verifying the deduced types
 
