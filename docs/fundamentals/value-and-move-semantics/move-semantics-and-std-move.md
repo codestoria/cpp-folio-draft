@@ -272,7 +272,61 @@ Explicitly defaulting a suppressed move requests memberwise behavior under the s
 
     A defaulted move constructor initializes bases and members using the corresponding operations; a defaulted move assignment assigns them. A class-type member may be moved or copied, depending on which operation is selected. A scalar member simply receives the source value.
 
-    A defaulted move that is defined as deleted is ignored by overload resolution. This differs from an explicitly deleted move operation, which can be selected and then cause a compile-time error.
+### Defaulted moves that become deleted vs. explicitly deleted moves
+
+A move operation may be unavailable for different reasons. The distinction matters when an rvalue can also bind to a copy operation taking `const T&`.
+
+| State of the move operation | Overload resolution | When a usable copy taking `const T&` is available |
+| --- | --- | --- |
+| Not declared | No move overload exists. | The copy can be selected. |
+| Defaulted but defined as deleted | The deleted move is ignored. | The copy can be selected. |
+| Explicitly deleted with `= delete` | The deleted move still participates. | If the move is the best match, the expression is ill-formed. |
+
+Consider a member type that permits copying but explicitly prohibits moving. What happens when the enclosing class requests a defaulted move constructor?
+
+```cpp
+#include <utility>
+
+struct Member {
+    Member() = default;
+    Member(const Member&) = default;
+    Member(Member&&) = delete;
+};
+
+struct DefaultedMove {
+    Member member;
+
+    DefaultedMove() = default;
+    DefaultedMove(const DefaultedMove&) = default;
+    DefaultedMove(DefaultedMove&&) = default;
+};
+
+struct DeletedMove {
+    DeletedMove() = default;
+    DeletedMove(const DeletedMove&) = default;
+    DeletedMove(DeletedMove&&) = delete;
+};
+
+int main() {
+    DefaultedMove a;
+    DefaultedMove b = std::move(a);  // OK: copy construction
+
+    DeletedMove c;
+    // DeletedMove d = std::move(c);  // Error: deleted move constructor
+}
+```
+
+For `DefaultedMove`, memberwise move construction would select the deleted `Member(Member&&)`. The compiler therefore defines `DefaultedMove(DefaultedMove&&)` as deleted. Because this defaulted move constructor is ignored by overload resolution, the copy constructor of `DefaultedMove` can bind to the xvalue and is selected instead.
+
+For `DeletedMove`, the explicitly deleted move constructor remains a candidate. It is a better match for the non-const xvalue than the copy constructor. Overload resolution selects it, and the use of a deleted function makes the initialization ill-formed. The compiler does not retry overload resolution with the copy constructor.
+
+The same distinction applies to defaulted and explicitly deleted move assignment operators.
+
+!!! note "Choose between an unavailable move and a prohibited move"
+
+    If a class should remain copyable from rvalues without providing a move operation, leave the move undeclared when the special member declaration rules allow it. If memberwise move behavior is appropriate, prefer the Rule of Zero or explicitly request it with `= default` as needed.
+
+    Use `= delete` when you intend to reject calls that would select the move overload, rather than allowing them to use an available copy operation. A defaulted move that becomes deleted does not enforce that restriction. In either case, copying is possible only if a suitable, usable copy operation is available.
 
 ### Keeping the pointer and size consistent
 
