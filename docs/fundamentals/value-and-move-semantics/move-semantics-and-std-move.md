@@ -257,8 +257,7 @@ Each row assumes the listed declaration is the only one you supply among the fiv
 | Move assignment | Suppressed | User-declared |
 
 **Suppressed** means the compiler does not implicitly declare that move operation (though you can still explicitly request it with `= default` when valid).
-A copy taking `const T&` may still accept an rvalue.
-By contrast, explicitly writing `T(T&&) = delete;` can make construction from an rvalue fail because overload resolution selects the deleted constructor.
+Without a move operation, a copy taking `const T&` may still accept an rvalue.
 
 Declaring either move operation causes any implicitly declared copy constructor and copy assignment operator to be defined as deleted.
 If you want copies too, declare them explicitly.
