@@ -840,7 +840,7 @@ The direct call initializes the by-value parameter from a prvalue. The forwarded
 
     In the direct call `take(Trace{})`, the parameter is the result object of the prvalue. In `relay(Trace{})`, the reference parameter first needs a temporary to denote. The forwarded xvalue then initializes the by-value parameter of `take` from that existing temporary.
 
-    Perfect forwarding preserves the lvalue/rvalue distinction and cv-qualification, not every possible construction path. See [Reference Collapsing and Perfect Forwarding](reference-collapsing-and-forwarding.md) for the deduction rules.
+    Perfect forwarding preserves the lvalue/rvalue distinction and cv-qualification, not every possible construction path. See [Reference Collapsing and Template Argument Deduction](reference-collapsing-and-template-deduction.md) for the deduction rules.
 
 ## How can you observe the difference in practice?
 
