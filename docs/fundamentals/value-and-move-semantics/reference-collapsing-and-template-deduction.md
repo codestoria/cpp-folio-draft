@@ -366,4 +366,3 @@ Reference collapsing and forwarding-reference deduction date to C++11. The examp
 - [References and reference collapsing](https://en.cppreference.com/w/cpp/language/reference.html) — Review the language rules for reference formation.
 - [Template argument deduction](https://en.cppreference.com/w/cpp/language/template_argument_deduction.html) — Explore deduction adjustments and non-deduced contexts.
 - [decltype](https://en.cppreference.com/w/cpp/language/decltype.html) — Compare declared types and expression-based deduction.
-- [Forwarding References and Perfect Forwarding](forwarding-references-and-perfect-forwarding.md) — Continue with `std::forward` and generic wrappers.

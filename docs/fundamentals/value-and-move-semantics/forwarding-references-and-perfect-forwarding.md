@@ -599,8 +599,6 @@ Given the `identity` function from the lifetime section, why does `const auto& r
 
 Forwarding references and `std::forward` date to C++11. Generic lambdas were introduced in C++14, `std::invoke` in C++17, and abbreviated function templates in C++20.
 
-- [Reference Collapsing and Template Argument Deduction](reference-collapsing-and-template-deduction.md) — Review the deduction rules behind forwarding.
 - [Forwarding references](https://en.cppreference.com/w/cpp/language/reference.html#Forwarding_references) — Check the language rules and qualifying declarations.
 - [`std::forward`](https://en.cppreference.com/w/cpp/utility/forward.html) — Review both overloads and forwarding of transformed arguments.
 - [`std::invoke`](https://en.cppreference.com/w/cpp/utility/functional/invoke.html) — Explore generic callable invocation.
-- [RVO, NRVO, and Copy Elision](rvo-nrvo-and-copy-elision.md) — Explore why forwarding a prvalue through a wrapper can introduce a move.
