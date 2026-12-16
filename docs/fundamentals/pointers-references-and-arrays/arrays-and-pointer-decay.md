@@ -4,7 +4,6 @@ description: "Understand built-in array types, array-to-pointer conversion, size
 tags:
   - arrays
   - pointers
-  - sizeof
 ---
 
 # Arrays and Pointer Decay
