@@ -58,6 +58,7 @@ Overload resolution considers both the type and the value category of the argume
 - Distinguish value semantics from expression value categories.
 - Explain how value semantics and move semantics fit together.
 - Understand the five expression categories: `lvalue`, `xvalue`, `prvalue`, `glvalue`, and `rvalue`.
+- Explain how C++17 prvalues initialize result objects and when temporary materialization produces an xvalue.
 - Classify variables, literals, built-in operator expressions, and function-call expressions.
 - Avoid common mistakes involving named rvalue references and `std::move`.
 
@@ -279,8 +280,92 @@ int main() {
 Under C++17 rules (often called **guaranteed copy elision**), `make_widget()` initializes `item` directly in place without creating a separate intermediate `Widget` object first.
 The example compiles even though `Widget` explicitly deletes both its copy and move constructors.
 
-When a context actually requires an object with identity — such as binding a prvalue to a reference or accessing a non-static member — **temporary materialization** produces a temporary object.
-Temporary lifetime extension is a separate topic.
+The same prvalue can be used in a different context, however. If a reference must bind to its result, there must be an object for that reference to denote. This is where temporary materialization comes in.
+
+#### Temporary materialization: from `prvalue` to `xvalue`
+
+Introduced in C++17, the **temporary materialization conversion** converts a prvalue of a complete object type into an xvalue. The prvalue initializes a temporary object as its result object, and the resulting xvalue denotes that temporary object.
+
+The distinction is easiest to see by comparing two ways of using a prvalue:
+
+- If the prvalue initializes an ordinary same-type destination object directly, that destination can be its result object. No separate temporary is needed.
+- If a reference must bind to the result of the prvalue, the conversion materializes a temporary object that the reference can denote.
+
+Conceptually, the conversion works like this:
+
+```text
+prvalue of type T
+    | temporary materialization conversion
+    v
+xvalue of type T denoting a temporary object
+```
+
+The conversion does not copy or move an already-created object. It initializes the temporary directly from the prvalue. Nor does materialization necessarily imply a physical allocation on the stack or heap: the language specifies the object and its lifetime, while the compiler may optimize its storage away when permitted.
+
+##### Binding a prvalue to a reference
+
+Consider the following declaration excerpt:
+
+```cpp
+int value = 42;       // initializes value directly
+const int& left = 42;  // materializes a temporary for left to bind to
+int&& right = 42;     // materializes a temporary for right to bind to
+```
+
+In the first declaration, `42` initializes `value` directly. In the other two, each occurrence of `42` is a prvalue that undergoes temporary materialization as part of reference initialization. The conversion produces an xvalue denoting the corresponding temporary object.
+
+Notice that the expressions `left` and `right` are still lvalues when used by name. The conversion produces an xvalue during initialization; it does not make the reference variable's name an xvalue.
+
+##### Accessing a member of a class prvalue
+
+Accessing a non-static, non-reference data member of a class prvalue is another common case:
+
+```cpp
+#include <type_traits>
+
+struct Point {
+    int x;
+};
+
+int main() {
+    int coordinate = Point{10}.x;
+
+    static_assert(std::is_same_v<decltype(Point{10}), Point>);
+    static_assert(std::is_same_v<decltype((Point{10}.x)), int&&>);
+}
+```
+
+In the initialization of `coordinate`:
+
+1. `Point{10}` is a prvalue of type `Point`.
+2. Member access materializes a temporary `Point` object and yields an xvalue denoting it as the object operand of `.`.
+3. `Point{10}.x` is an xvalue of type `int` denoting the member of that temporary.
+4. The member's value initializes `coordinate`. The temporary `Point` is destroyed at the end of the full-expression.
+
+The `decltype` assertions verify the expression categories without evaluating the expressions or creating runtime objects. The extra parentheses around `Point{10}.x` are necessary to apply the value-category rules of `decltype`, rather than its special rule for an unparenthesized member access.
+
+Other contexts that can trigger temporary materialization include invoking a non-static member function on a class prvalue, subscripting an array prvalue, and discarding a non-`void` prvalue in an evaluated expression (for example, `Point{10};`).
+
+!!! warning "Materialization does not turn a prvalue into an lvalue"
+
+    The conversion produces an xvalue, not an lvalue. Although an xvalue has identity, the built-in address-of operator generally requires an lvalue. For example, `&42` and `&Point{10}.x` are ill-formed.
+
+##### Materialization and temporary lifetime
+
+Materialization determines how the temporary object comes into existence; **lifetime extension** determines how long it remains alive. These are separate rules.
+
+A temporary is normally destroyed at the end of the full-expression in which it is created. In ordinary local reference declarations such as `const int& left = 42;` and `int&& right = 42;`, the temporary's lifetime is extended to the lifetime of the reference.
+
+This extension is not automatic for every reference binding. For instance, a temporary bound to a reference parameter lasts until the end of the full-expression containing the call. Returning that reference does not extend the temporary's lifetime again.
+
+!!! note "Keep the expression, object, and lifetime separate"
+
+    - A prvalue is an expression category, not a synonym for a temporary object.
+    - Temporary materialization initializes a temporary and produces an xvalue denoting it.
+    - An xvalue is an expression, not an object or a lifetime state.
+    - Binding a reference can extend a temporary's lifetime under specific rules; producing an xvalue does not by itself extend any lifetime.
+
+    The reference-binding rules and their lifetime exceptions are covered in more detail in [Const References and Temporary Lifetimes](../qualifiers-and-mutability/const-references-and-temporary-lifetimes.md).
 
 ## Classifying expressions in everyday C++
 
@@ -480,6 +565,7 @@ When reviewing unfamiliar code, use this sequence:
 - **Assuming every rvalue causes a move:** an rvalue makes certain overloads viable; it does not guarantee that a move operation is selected or performed.
 - **Treating `std::move` as an operation that moves data:** it is a cast-like utility that produces an xvalue. The subsequent initialization or function call determines what happens.
 - **Calling every prvalue a temporary object:** under the C++17 model, a class prvalue can initialize its result object directly.
+- **Confusing temporary materialization with lifetime extension:** materialization produces an xvalue denoting a temporary; only specific reference-binding rules extend that temporary's lifetime.
 - **Forgetting string literals are lvalues:** `"hello"` is an lvalue array expression, unlike numeric and character literals.
 - **Classifying overloaded operators by their symbols:** the selected operator function's return type determines the result category.
 - **Assuming an xvalue object has already been destroyed:** an xvalue identifies an existing object. Its lifetime does not end merely because it is treated as an rvalue.
@@ -626,12 +712,15 @@ Here `T` is an object type and `x` names an object.
 - For an object type `T`, calls returning `T&`, `T&&`, and `T` are lvalues, xvalues, and prvalues, respectively. Calls returning references to functions are always lvalues.
 - `std::move(x)` produces an xvalue. It does not move anything by itself.
 - An rvalue expression does not guarantee that a move constructor runs.
+- Since C++17, temporary materialization converts a prvalue into an xvalue denoting a temporary object. A prvalue that directly initializes a same-type destination object need not materialize a separate temporary.
 
 The key habit is to classify the **expression you are using**, not the type you remember from its declaration. Once that distinction is clear, overload selection and move-aware code become much easier to reason about.
 
 ## Further reading
 
 - [Value categories](https://en.cppreference.com/cpp/language/value_category) — Look up the category of a conditional expression, a cast, or a member access.
+- [Temporary materialization conversion](https://www.ece.uvic.ca/~frodo/cppdraft/n4659/html/conv.rval) — Read the C++17 draft rule for the conversion from prvalue to xvalue.
+- [Object lifetime](https://en.cppreference.com/cpp/language/lifetime) — Review temporary creation, destruction, and lifetime extension.
 - [`decltype`](https://en.cppreference.com/cpp/language/decltype) — Compare `decltype(x)` with `decltype((x))` to distinguish a declaration from an expression.
 
 
