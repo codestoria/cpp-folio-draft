@@ -72,7 +72,7 @@ Let `U` denote a non-reference type. If an alias or a template parameter already
 
 Read each row by starting with the existing type and applying the added qualifier. **If either reference qualifier is `&`, the result is `&`. Only two `&&` qualifiers produce `&&`.**
 
-![C++ Reference Collapsing Rules](../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-forwarding/reference-collapsing-rules.jpg)
+![C++ Reference Collapsing Rules](../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/reference-collapsing-rules.jpg)
 
 !!! note "A compile-time rule, not a runtime operation"
 
@@ -174,7 +174,7 @@ Compare the first and fourth rows. Passing an `int` lvalue gives `T = int&`, whi
 
     For example, with `inspect(x)` where `x` is an `int` lvalue, deduction gives `T = int&`, and collapsing gives `T&& = int&`. The deduced `T` also retains the information needed to forward `x` later.
 
-![Forwarding Reference Deduction and Collapsing Flow](../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-forwarding/forwarding-reference-deduction.jpg)
+![Forwarding Reference Deduction and Collapsing Flow](../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/forwarding-reference-deduction.jpg)
 
 ### Verifying the deduced types
 

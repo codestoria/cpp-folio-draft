@@ -132,7 +132,7 @@ The first overload accepts the named lvalue expression `arg`; the second accepts
 
 For example, if `T = int&`, the cast is `static_cast<int&>(arg)`. If `T = int`, it is `static_cast<int&&>(arg)`.
 
-![Perfect Forwarding Mechanism with std::forward](../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-forwarding/perfect-forwarding-mechanism.jpg)
+![Perfect Forwarding Mechanism with std::forward](../../assets/figures/fundamentals/value-and-move-semantics/forwarding-references-and-perfect-forwarding/perfect-forwarding-mechanism.jpg)
 
 | Deduced `T` | Cast after collapsing | Result for object arguments |
 | --- | --- | --- |
