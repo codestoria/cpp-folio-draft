@@ -91,7 +91,7 @@ hello
 hello world
 ```
 
-The type’s public contract defines what a copy represents. Copying a `std::shared_ptr`, for example, gives you a second pointer to the same object. Changes to that object are visible through both pointers.
+The type's public contract defines what a copy represents. Copying a `std::shared_ptr`, for example, gives you a second pointer to the same object. Changes to that object are visible through both pointers.
 
 ### Move semantics complements value semantics
 
@@ -540,7 +540,7 @@ When reviewing unfamiliar code, use this sequence:
 - **Confusing temporary materialization with lifetime extension:** materialization produces an xvalue denoting a temporary; only specific reference-binding rules extend that temporary's lifetime.
 - **Forgetting string literals are lvalues:** `"hello"` is an lvalue array expression, unlike numeric and character literals.
 - **Classifying overloaded operators by their symbols:** the selected operator function's return type determines the result category.
-- **Assuming an xvalue ends an object’s lifetime:** an xvalue identifies an existing object. Its lifetime does not end merely because it is treated as an rvalue.
+- **Assuming an xvalue ends an object's lifetime:** an xvalue identifies an existing object. Its lifetime does not end merely because it is treated as an rvalue.
 
 ## Self-check
 
