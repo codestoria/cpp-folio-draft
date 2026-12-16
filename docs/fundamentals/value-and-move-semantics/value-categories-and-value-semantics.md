@@ -282,11 +282,23 @@ The same rule applies to scalar types. Compare how the literal `42` initializes 
 
 ```cpp
 int value = 42;        // initializes value directly
-const int& left = 42;  // materializes a temporary for left to bind to
-int&& right = 42;      // materializes a temporary for right to bind to
+const int& left = 42;  // materializes a temporary, then binds to it
+int&& right = 42;      // materializes a temporary, then binds to it
 ```
 
-Each reference binds to its own temporary. The conversion produces an xvalue during initialization. When you later use the names `left` and `right`, both expressions are lvalues.
+In the initialization of `value`, the prvalue initializes the destination object directly, without materializing a separate temporary.
+
+In the initialization of each reference:
+
+1. The literal `42` is a prvalue of type `int`.
+2. The temporary materialization conversion initializes a temporary object, with the appropriate cv-qualification, and produces an xvalue denoting that object.
+3. The reference binds to the materialized temporary denoted by the resulting xvalue.
+
+Each reference therefore binds to its own temporary object: a `const int` for `left` and an `int` for `right`.
+
+When you later use the names `left` and `right`, both expressions are lvalues. The xvalue produced during reference initialization does not change the value category of subsequent expressions naming the references.
+
+The lifetime of each temporary is governed by separate lifetime-extension rules, discussed below.
 
 ##### Accessing a member of a class prvalue
 
@@ -439,18 +451,42 @@ The array has six elements: the five visible characters and the terminating null
 
 ### Built-in operators
 
-Assume `value` is a mutable `int`, `pointer` points to a live `int`, and `array` is a named array of integers with a valid `index`.
+Assume `value` is a mutable `int`, `pointer` points to the first element of a live integer array, and `array` is a named array of integers. Assume `index` is valid for both subscripting expressions.
 
-| Expression     | Value category | Why                                                      |
-|:---------------|:---------------|:---------------------------------------------------------|
-| `++value`      | `lvalue`       | Built-in prefix increment refers to the updated operand. |
-| `value++`      | `prvalue`      | Built-in postfix increment produces the old value.       |
-| `value + 1`    | `prvalue`      | Arithmetic computes a new value.                         |
-| `value = 5`    | `lvalue`       | Built-in assignment refers to the assigned-to object.    |
-| `*pointer`     | `lvalue`       | Built-in indirection identifies the pointed-to object.   |
-| `array[index]` | `lvalue`       | The array operand is an lvalue.                         |
+| Expression       | Value category | Why                                                                   |
+|:-----------------|:---------------|:----------------------------------------------------------------------|
+| `++value`        | `lvalue`       | Built-in prefix increment refers to the updated operand.              |
+| `value++`        | `prvalue`      | Built-in postfix increment produces the old value.                    |
+| `value + 1`      | `prvalue`      | Arithmetic computes a new value.                                      |
+| `value = 5`      | `lvalue`       | Built-in assignment refers to the assigned-to object.                 |
+| `*pointer`       | `lvalue`       | Built-in indirection yields an lvalue denoting the pointed-to object. |
+| `array[index]`   | `lvalue`       | Subscripting an lvalue array yields an lvalue.                        |
+| `pointer[index]` | `lvalue`       | Subscripting a pointer always yields an lvalue.                       |
 
-For a built-in array, the element expression follows the value category of the array operand. Given `int array[3]{};`, `array[0]` is an lvalue, while `std::move(array)[0]` is an xvalue. Neither expression moves an element. Subscripting a pointer yields an lvalue even if the pointer expression is a prvalue.
+The value category of a built-in subscript expression depends on whether the operand being subscripted is an array or a pointer:
+
+- **Array operand:** The result is an lvalue if the array operand is an lvalue, and an xvalue otherwise. An array prvalue undergoes temporary materialization before subscripting.
+- **Pointer operand:** The result is always an lvalue, regardless of the original value category of the pointer expression.
+
+For example:
+
+```cpp
+#include <utility>
+
+int main() {
+    int array[3]{};
+    int* pointer = array;
+
+    array[0];              // lvalue: lvalue array operand
+    std::move(array)[0];   // xvalue: xvalue array operand
+
+    pointer[0];            // lvalue: lvalue pointer operand
+    std::move(pointer)[0]; // lvalue: xvalue pointer operand
+    (array + 1)[0];        // lvalue: prvalue pointer operand
+}
+```
+
+None of these expressions transfers resources. In particular, `std::move(array)[0]` produces an xvalue denoting an array element without moving from it.
 
 For an overloaded operator, the result category follows the return type of the selected operator function.
 
@@ -681,6 +717,7 @@ Here `T` is an object type and `x` names an object.
 - A named variable is an lvalue expression, including a variable declared as `T&&`.
 - Ordinary string literals are lvalue array expressions; numeric, Boolean, and character literals are prvalues.
 - For built-in operators, `++x` is an lvalue and `x++` is a prvalue.
+- Built-in pointer subscripting always yields an lvalue. Built-in array subscripting yields an lvalue for an lvalue array operand and an xvalue otherwise.
 - For an object type `T`, calls returning `T&`, `T&&`, and `T` are lvalues, xvalues, and prvalues, respectively. Calls returning references to functions are always lvalues.
 - `std::move(x)` produces an xvalue. It does not move anything by itself.
 - An rvalue expression does not guarantee that a move constructor runs.
