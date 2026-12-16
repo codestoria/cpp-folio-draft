@@ -14,8 +14,7 @@ tags:
     - **Standard baseline:** C++17 / C++20. The five-category terminology was introduced in C++11; C++17 refined the object model for prvalues.
     - **Prerequisites:** Variables, expressions, references, function declarations, and basic move semantics.
 
-In C++, why can some expressions appear on the left-hand side of an assignment or have their address taken, while others cannot?
-And why does passing a `std::string&&` variable — or calling `std::move` — sometimes trigger an unexpected overload?
+Why does a variable declared as `std::string&&` select a different overload from `std::move` applied to that same variable?
 
 **Value semantics** describes how a type behaves when copied, moved, or assigned. **Value category** describes how a particular expression refers to an object or produces a value in context.
 
@@ -92,12 +91,7 @@ hello
 hello world
 ```
 
-This is the behavior programmers usually expect from a value type: after copying, the two objects can be used independently.
-
-Value semantics is a design property, not a rule automatically imposed on every C++ class.
-Some types are inherently **identity-based**: copying a file handle or a `std::shared_ptr` does not duplicate the underlying file or managed object; instead, both copies refer to the same shared entity.
-In those types, *which* instance you hold matters more than an independent value copy.
-A class's public contract determines what copying and assignment mean.
+The type’s public contract defines what a copy represents. Copying a `std::shared_ptr`, for example, gives you a second pointer to the same object. Changes to that object are visible through both pointers.
 
 ### Move semantics complements value semantics
 
@@ -113,7 +107,7 @@ int main() {
 }
 ```
 
-The example illustrates the relationship, not the implementation of a move constructor. `std::move` does not itself transfer a resource; it produces an expression that can participate in rvalue overload selection. The selected operation determines whether a move, a copy, or another behavior occurs.
+Here, `std::move(source)` produces an xvalue, and overload resolution selects the move constructor of `std::string`. The constructor decides how to transfer the contents. The cast alone leaves `source` unchanged.
 
 For standard-library types, a moved-from object remains valid but has an unspecified value unless the operation's contract says otherwise. User-defined types should document their own moved-from guarantees.
 
@@ -133,15 +127,7 @@ Every C++ expression has a type and a value category. The type tells you what ki
 
 ![The Five C++ Expression Value Categories](../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/cpp-value-categories-matrix.jpg)
 
-C++ has five named categories:
-
-- `lvalue`
-- `xvalue`
-- `prvalue`
-- `glvalue`
-- `rvalue`
-
-The last two are umbrella categories:
+Every expression belongs to exactly one primary category — `lvalue`, `xvalue`, or `prvalue`. Two broader categories group them by shared properties.
 
 - `glvalue` (generalized lvalue) = `lvalue` ∪ `xvalue`
 - `rvalue` = `xvalue` ∪ `prvalue`
@@ -173,7 +159,7 @@ For a mutable `std::string message`, `std::move(message)` still identifies the s
 
 An lvalue identifies an object or function. A variable name is the most familiar example.
 
-The following is a declaration excerpt, not a standalone program:
+Consider these statements inside a function.
 
 ```cpp
 int count = 10;
@@ -235,7 +221,7 @@ An xvalue still identifies an object. The object does not disappear merely becau
 
 A **prvalue** (pure rvalue) computes a value or initializes a result object. Unlike an lvalue or xvalue, a prvalue does not by itself denote an existing object with identity.
 
-Common examples include the following prvalue expressions (expression excerpt, not a standalone program):
+Here are four initializers that are prvalues.
 
 ```cpp
 int total = 10 + 20;  // 10 + 20 is a prvalue
@@ -280,31 +266,19 @@ int main() {
 Under C++17 rules (often called **guaranteed copy elision**), `make_widget()` initializes `item` directly in place without creating a separate intermediate `Widget` object first.
 The example compiles even though `Widget` explicitly deletes both its copy and move constructors.
 
-The same prvalue can be used in a different context, however. If a reference must bind to its result, there must be an object for that reference to denote. This is where temporary materialization comes in.
+What changes if we write `Widget&& ref = make_widget();` instead? Now the reference needs an object to bind to.
 
 #### Temporary materialization: from `prvalue` to `xvalue`
 
-Introduced in C++17, the **temporary materialization conversion** converts a prvalue of a complete object type into an xvalue. The prvalue initializes a temporary object as its result object, and the resulting xvalue denotes that temporary object.
+Since C++17, the **temporary materialization conversion** takes a prvalue of complete object type `T` and produces an xvalue of type `T`. The prvalue initializes a temporary object directly. The xvalue denotes that object.
 
-The distinction is easiest to see by comparing two ways of using a prvalue:
-
-- If the prvalue initializes an ordinary same-type destination object directly, that destination can be its result object. No separate temporary is needed.
-- If a reference must bind to the result of the prvalue, the conversion materializes a temporary object that the reference can denote.
-
-Conceptually, the conversion works like this:
-
-```text
-prvalue of type T
-    | temporary materialization conversion
-    v
-xvalue of type T denoting a temporary object
-```
-
-The conversion does not copy or move an already-created object. It initializes the temporary directly from the prvalue. Nor does materialization necessarily imply a physical allocation on the stack or heap: the language specifies the object and its lifetime, while the compiler may optimize its storage away when permitted.
+In `Widget&& ref = make_widget();`, the temporary is the result object of `make_widget()`. The reference binds to it without invoking a copy or move constructor.
 
 ##### Binding a prvalue to a reference
 
-Consider the following declaration excerpt:
+The same rule applies to scalar types. Compare how the literal `42` initializes an `int` and how it initializes a reference.
+
+![The prvalue 42 initializes value directly. Binding right materializes a temporary int and produces an xvalue denoting it.](../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/temporary-materialization-conversion.jpg)
 
 ```cpp
 int value = 42;        // initializes value directly
@@ -312,9 +286,7 @@ const int& left = 42;  // materializes a temporary for left to bind to
 int&& right = 42;      // materializes a temporary for right to bind to
 ```
 
-In the first declaration, `42` initializes `value` directly. In the other two, each occurrence of `42` is a prvalue that undergoes temporary materialization as part of reference initialization. The conversion produces an xvalue denoting the corresponding temporary object.
-
-Notice that the expressions `left` and `right` are still lvalues when used by name. The conversion produces an xvalue during initialization; it does not make the reference variable's name an xvalue.
+Each reference binds to its own temporary. The conversion produces an xvalue during initialization. When you later use the names `left` and `right`, both expressions are lvalues.
 
 ##### Accessing a member of a class prvalue
 
@@ -328,7 +300,7 @@ struct Point {
 };
 
 int main() {
-    int coordinate = Point{10}.x;
+    [[maybe_unused]] int coordinate = Point{10}.x;
 
     static_assert(std::is_same_v<decltype(Point{10}), Point>);
     static_assert(std::is_same_v<decltype((Point{10}.x)), int&&>);
@@ -401,7 +373,7 @@ The extra parentheses matter. For a variable name, `decltype(right_reference)` g
 | `int& left_reference`   | `int&`        | `lvalue`                   |
 | `int&& right_reference` | `int&&`       | `lvalue`                   |
 
-![Declared Type vs. Expression Value Category](../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/declared-type-vs-value-category.jpg)
+![The name alias is an lvalue, std::move(alias) is an xvalue, and std::string{"Ada"} is a prvalue.](../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/declared-type-vs-value-category.jpg)
 
 !!! note "A named rvalue-reference parameter is also an lvalue expression"
 
@@ -568,13 +540,13 @@ When reviewing unfamiliar code, use this sequence:
 - **Confusing temporary materialization with lifetime extension:** materialization produces an xvalue denoting a temporary; only specific reference-binding rules extend that temporary's lifetime.
 - **Forgetting string literals are lvalues:** `"hello"` is an lvalue array expression, unlike numeric and character literals.
 - **Classifying overloaded operators by their symbols:** the selected operator function's return type determines the result category.
-- **Assuming an xvalue object has already been destroyed:** an xvalue identifies an existing object. Its lifetime does not end merely because it is treated as an rvalue.
+- **Assuming an xvalue ends an object’s lifetime:** an xvalue identifies an existing object. Its lifetime does not end merely because it is treated as an rvalue.
 
 ## Self-check
 
 ### Exercise 1: Classify each expression
 
-Assume the following declarations (declaration excerpt, not a standalone program):
+Use these declarations for all ten expressions.
 
 ```cpp
 #include <utility>
@@ -660,7 +632,7 @@ int main() {
 
 ### Exercise 3: Which calls compile?
 
-Consider these declarations (exercise excerpt; evaluate each call independently):
+Evaluate each call independently.
 
 ```cpp
 #include <string>
@@ -722,6 +694,5 @@ The key habit is to classify the **expression you are using**, not the type you 
 - [Temporary materialization conversion](https://www.ece.uvic.ca/~frodo/cppdraft/n4659/html/conv.rval) — Read the C++17 draft rule for the conversion from prvalue to xvalue.
 - [Object lifetime](https://en.cppreference.com/cpp/language/lifetime) — Review temporary creation, destruction, and lifetime extension.
 - [`decltype`](https://en.cppreference.com/cpp/language/decltype) — Compare `decltype(x)` with `decltype((x))` to distinguish a declaration from an expression.
-
 
 [^string-literal-lvalue]: The ordinary string literal `"hello"` designates a `const char[6]` array with static storage duration. The reference `text` binds directly to that array without materializing a temporary. C++ leaves it unspecified whether repeated evaluations of a string literal designate the same array, so comparing addresses cannot reliably tell you whether two strings have the same contents.
