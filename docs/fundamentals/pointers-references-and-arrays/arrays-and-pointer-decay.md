@@ -709,6 +709,7 @@ Keep three rules in mind during code review:
 - [Function declaration](https://en.cppreference.com/cpp/language/function) — Review the adjustment of array parameter types.
 - [`std::span`](https://en.cppreference.com/cpp/container/span) — Explore non-owning views of contiguous sequences in C++20.
 
+
 [^array-decay]: **Array-to-pointer conversion.** The conversion produces a pointer to the first element of the array. It does not convert the array object itself into a pointer, nor does the pointer encode the original outermost bound. The element type is preserved, including any qualifiers or inner array bounds.
 
 [^parameter-adjustment]: **Array parameter adjustment.** A parameter declared as an array of `T` is adjusted to a pointer to `T` when forming the function type. If `T` is itself an array type, the adjusted parameter is a pointer to an array. A reference to an array is a reference parameter, so this adjustment does not apply.
