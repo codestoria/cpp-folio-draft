@@ -695,4 +695,5 @@ The key habit is to classify the **expression you are using**, not the type you 
 - [Object lifetime](https://en.cppreference.com/cpp/language/lifetime) — Review temporary creation, destruction, and lifetime extension.
 - [`decltype`](https://en.cppreference.com/cpp/language/decltype) — Compare `decltype(x)` with `decltype((x))` to distinguish a declaration from an expression.
 
+
 [^string-literal-lvalue]: The ordinary string literal `"hello"` designates a `const char[6]` array with static storage duration. The reference `text` binds directly to that array without materializing a temporary. C++ leaves it unspecified whether repeated evaluations of a string literal designate the same array, so comparing addresses cannot reliably tell you whether two strings have the same contents.
