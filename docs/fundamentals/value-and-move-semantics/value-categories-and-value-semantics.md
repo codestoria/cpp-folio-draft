@@ -728,7 +728,7 @@ The key habit is to classify the **expression you are using**, not the type you 
 ## Further reading
 
 - [Value categories](https://en.cppreference.com/cpp/language/value_category) — Look up the category of a conditional expression, a cast, or a member access.
-- [Temporary materialization conversion](https://www.ece.uvic.ca/~frodo/cppdraft/n4659/html/conv.rval) — Read the C++17 draft rule for the conversion from prvalue to xvalue.
+- [Temporary materialization conversion](https://en.cppreference.com/cpp/language/implicit_conversion#Temporary_materialization) — Understand how a prvalue initializes a temporary object and is converted to an xvalue denoting that object since C++17.
 - [Object lifetime](https://en.cppreference.com/cpp/language/lifetime) — Review temporary creation, destruction, and lifetime extension.
 - [`decltype`](https://en.cppreference.com/cpp/language/decltype) — Compare `decltype(x)` with `decltype((x))` to distinguish a declaration from an expression.
 
