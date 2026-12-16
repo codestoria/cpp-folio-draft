@@ -307,9 +307,9 @@ The conversion does not copy or move an already-created object. It initializes t
 Consider the following declaration excerpt:
 
 ```cpp
-int value = 42;       // initializes value directly
+int value = 42;        // initializes value directly
 const int& left = 42;  // materializes a temporary for left to bind to
-int&& right = 42;     // materializes a temporary for right to bind to
+int&& right = 42;      // materializes a temporary for right to bind to
 ```
 
 In the first declaration, `42` initializes `value` directly. In the other two, each occurrence of `42` is a prvalue that undergoes temporary materialization as part of reference initialization. The conversion produces an xvalue denoting the corresponding temporary object.
