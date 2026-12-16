@@ -44,12 +44,14 @@ The integer itself stays at the same address throughout. What changes is which `
 
 ??? info "Mental model: value categories vs. resource transfer"
 
-    `std::move` changes the value category of an expression. It does not change the state of the object that the expression designates.
+    `std::move` changes only the value category of an expression. It does not alter the state of the object itself.
 
-    Keep two questions separate: does the expression allow a move operation to be selected, and what does the selected operation actually do?
+    Separate two questions:
 
-    In the opening example, line A changes how you refer to `source`, while line B invokes a move constructor that transfers ownership.
-    The resource transfer belongs to the constructor, not to the cast.
+    - Does the expression's value category allow a move overload to be chosen?
+    - What does that chosen constructor or assignment operator actually do?
+
+    In the opening example, line A only binds a reference to `source`, whereas line B runs `std::unique_ptr`'s move constructor to transfer ownership.
 
 ## What you'll learn
 
