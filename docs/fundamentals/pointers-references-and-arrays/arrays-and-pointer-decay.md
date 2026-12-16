@@ -29,9 +29,14 @@ int main() {
 }
 ```
 
-On a typical 64-bit system with four-byte integers and eight-byte pointers, the output is `40` followed by `8`. The exact numbers depend on the implementation.
+If `sizeof(int) == 4` and `sizeof(int*) == 8`, this prints `40` followed by `8`. The exact numbers depend on the implementation.
 
-In `main`, `values` has type `int[10]`. In `inspect`, the parameter declaration is adjusted to `int*`. The function receives a pointer to the first element, not the entire array or its length.
+In `main`, `values` has type `int[10]`. Two rules explain what happens in `inspect`.
+
+1. **Parameter adjustment.** When the compiler processes the declaration of `inspect`, it adjusts the parameter type from `int[10]` to `int*`.
+2. **Array-to-pointer conversion.** At the call site, `values` converts to a pointer to its first element. The call passes no length information.
+
+Some compilers warn about `sizeof(values)` inside `inspect`. The example deliberately triggers this warning to show which type `sizeof` measures.
 
 ??? info "Mental model: an array vs. access to its elements"
 
@@ -58,7 +63,9 @@ int values[4] = {10, 20, 30, 40};
 
 The type of `values` is `int[4]`. The bound `4` is part of the type, so `int[4]` and `int[5]` are different types.
 
-![Array memory layout and sizeof comparison](../../assets/figures/fundamentals/pointers-references-and-arrays/arrays-and-pointer-decay/array-layout-and-sizeof.jpg)
+[![The array stores four integers. The pointer p stores the address of the first element.][array-layout-and-sizeof]][array-layout-and-sizeof]
+
+[array-layout-and-sizeof]: ../../assets/figures/fundamentals/pointers-references-and-arrays/arrays-and-pointer-decay/array-layout-and-sizeof.jpg
 
 The elements are stored in increasing subscript order, with no extra gaps between them beyond any padding already included in the element type. For a complete array type `T[N]`, the following relationship holds:
 
@@ -190,7 +197,7 @@ The reference is an alias for the entire array, not a copy of it. Its referred-t
 
 `sizeof` reports the size of a type in bytes and returns a value of type `std::size_t`. One C++ byte is the size of `char`, which is not necessarily eight bits.
 
-### An array and a pointer have different sizes
+### What `sizeof` measures for arrays and pointers { #an-array-and-a-pointer-have-different-sizes }
 
 ```cpp
 #include <iostream>
@@ -211,7 +218,9 @@ int main() {
 | `sizeof(p)` | `sizeof(double*)` |
 | `sizeof(samples[0])` | `sizeof(double)` |
 
-On a system with eight-byte `double` objects and eight-byte `double*` pointers, the output is `40`, `8`, and `8`. Pointer sizes are implementation-dependent; different pointer types are not required to have identical sizes.
+On a system with eight-byte `double` objects and eight-byte `double*` pointers, the output is `40`, `8`, and `8`. Pointer sizes can vary across implementations and even across pointer types.
+
+**Equal sizes do not imply equal types.** With four-byte `int` objects and eight-byte `int*` pointers, an `int[2]` array and an `int*` pointer both occupy eight bytes. Only the array type records the element count.
 
 ### The operand of `sizeof` is not evaluated
 
@@ -298,9 +307,14 @@ Output:
 30
 ```
 
-Both `first` and `whole` point to objects whose storage begins at the start of `values`. However, `first` points to an integer, while `whole` points to the entire array.
+The first element and the array start at the same address. The type of each pointer determines how far it advances when you add one.
 
-![Array addresses and pointer arithmetic stride](../../assets/figures/fundamentals/pointers-references-and-arrays/arrays-and-pointer-decay/array-address-pointer-arithmetic.jpg)
+- `first + 1` points to `values[1]`, one `int` past the first element.
+- `whole + 1` points just past the entire array, a distance of `3 * sizeof(int)` bytes.
+
+[![Adding one to first advances by one int. Adding one to whole advances by the size of all three ints.][array-address-pointer-arithmetic]][array-address-pointer-arithmetic]
+
+[array-address-pointer-arithmetic]: ../../assets/figures/fundamentals/pointers-references-and-arrays/arrays-and-pointer-decay/array-address-pointer-arithmetic.jpg
 
 | Expression | Type | Meaning of adding `1` |
 | --- | --- | --- |
@@ -308,7 +322,7 @@ Both `first` and `whole` point to objects whose storage begins at the start of `
 | `&values[0]` | `int*` | Advance by one `int` |
 | `&values` | `int (*)[3]` | Advance by one `int[3]` |
 
-Here, `whole + 1` is a valid one-past pointer, but it cannot be dereferenced. There is no second array object at that position that this pointer is permitted to access.
+You can form the **one-past pointer** `whole + 1`, but dereferencing it has undefined behavior.
 
 ### Array of pointers
 
@@ -334,7 +348,7 @@ Output (ignoring the trailing space):
 10 20 30
 ```
 
-The array contains three contiguous pointer objects. The integers they point to do not have to be contiguous. The array's size is `3 * sizeof(int*)`, not `3 * sizeof(int)`.
+The three contiguous pointer objects occupy `3 * sizeof(int*)` bytes. The integers they point to need not be contiguous.
 
 !!! info "String literals and const correctness"
 
@@ -357,8 +371,6 @@ int grid[3][4]{};
 
 Read this declaration from the identifier outward: `grid` is an array of three elements, each of which is an array of four integers. All twelve integers are stored contiguously in row-major order.
 
-![2D contiguous array versus array of pointers](../../assets/figures/fundamentals/pointers-references-and-arrays/arrays-and-pointer-decay/multidim-array-vs-pointer-array.jpg)
-
 ### Decay removes only the outermost array layer
 
 ```cpp
@@ -366,15 +378,16 @@ Read this declaration from the identifier outward: `grid` is an array of three e
 #include <type_traits>
 
 int main() {
-    int grid[2][4] = {
+    int grid[3][4] = {
         {1, 2, 3, 4},
-        {5, 6, 7, 8}
+        {5, 6, 7, 8},
+        {9, 10, 11, 12}
     };
     int (*row)[4] = grid;
 
-    static_assert(std::is_same_v<decltype(grid), int[2][4]>);
+    static_assert(std::is_same_v<decltype(grid), int[3][4]>);
     static_assert(std::is_same_v<decltype(grid + 0), int (*)[4]>);
-    static_assert(std::is_same_v<decltype(&grid), int (*)[2][4]>);
+    static_assert(std::is_same_v<decltype(&grid), int (*)[3][4]>);
 
     std::cout << sizeof(grid) / sizeof(int) << '\n';
     std::cout << sizeof(grid[0]) / sizeof(int) << '\n';
@@ -386,7 +399,7 @@ int main() {
 Output:
 
 ```text
-8
+12
 4
 7
 1
@@ -395,6 +408,10 @@ Output:
 The first element of `grid` is an entire row of type `int[4]`. Therefore, `grid` decays to `int (*)[4]`, a pointer to its first row. Adding `1` to `row` advances by one row, or `4 * sizeof(int)` bytes.
 
 The expression `row[1][2]` is equivalent to `(*(row + 1))[2]`. The first subscript selects a row; the second selects an integer within that row. In `sizeof(grid[0])`, the row retains its array type, so `sizeof` measures all four integers.
+
+!!! warning "Keep pointer arithmetic within a row"
+
+    Given `int* p = grid[0];`, the expression `p + 4` is one past the first row. Dereferencing it has undefined behavior even though the next row immediately follows in memory. Use `grid[1][0]` or `row[1][0]` to access the first element of the next row.
 
 ### Why isn't a two-dimensional array an `int**`?
 
@@ -419,6 +436,10 @@ Output:
 ```
 
 Here, `rows` contains pointers, each of which points to the first element of a separate array. Its elements have type `int*`, so the array decays to `int**`. The pointed-to arrays can have different lengths, but the pointers do not record those lengths.
+
+[![grid contains three contiguous rows of four integers. Each pointer in rows points to a separate array.][multidim-array-vs-pointer-array]][multidim-array-vs-pointer-array]
+
+[multidim-array-vs-pointer-array]: ../../assets/figures/fundamentals/pointers-references-and-arrays/arrays-and-pointer-decay/multidim-array-vs-pointer-array.jpg
 
 | Array declaration | Element type | Type after decay |
 | --- | --- | --- |
@@ -549,7 +570,7 @@ For new fixed-size value objects, prefer `std::array<T, N>` when you need contai
 
 C++20 introduces `std::span<T>`, a non-owning view of a contiguous sequence. A dynamic-extent span provides both access to the elements and their count, without copying the sequence. It can accept a built-in array, a `std::array`, or another compatible contiguous range.
 
-=== "C++17: `std::array`"
+=== "`std::array` (C++11)"
 
     ```cpp
     #include <array>
@@ -565,7 +586,7 @@ C++20 introduces `std::span<T>`, a non-owning view of a contiguous sequence. A d
     }
     ```
 
-=== "C++20: `std::span`"
+=== "`std::span` (C++20)"
 
     ```cpp
     #include <iostream>
@@ -622,7 +643,7 @@ int main() {
     3
     ```
 
-    The first division counts rows. The second counts integers within one row. Neither array operand decays inside `sizeof`.
+    The first division counts rows. The second counts integers within one row. The key is that `sizeof(values[0])` measures an entire row.
 
 ### Exercise 2: Which initializations compile?
 
@@ -660,7 +681,7 @@ int main() {
 
 ??? note "Solution"
 
-    The parameter `data` is adjusted to `int*`, so `sizeof(data)` measures a pointer. The code is well-formed, although a compiler may issue a warning. Replacing the formula with `std::size(data)` would not compile either, because `data` is a raw pointer.
+    The parameter `data` is adjusted to `int*`, so `sizeof(data)` measures a pointer. The code is well-formed, although a compiler may issue a warning. On a system with eight-byte `int*` pointers and four-byte integers, the function returns `2` for every input array. Replacing the formula with `std::size(data)` would fail to compile because `data` is a raw pointer.
 
     Preserve the array type instead:
 
@@ -708,7 +729,6 @@ Keep three rules in mind during code review:
 - [`sizeof` operator](https://en.cppreference.com/cpp/language/sizeof) — Check how `sizeof` handles arrays and unevaluated operands.
 - [Function declaration](https://en.cppreference.com/cpp/language/function) — Review the adjustment of array parameter types.
 - [`std::span`](https://en.cppreference.com/cpp/container/span) — Explore non-owning views of contiguous sequences in C++20.
-
 
 [^array-decay]: **Array-to-pointer conversion.** The conversion produces a pointer to the first element of the array. It does not convert the array object itself into a pointer, nor does the pointer encode the original outermost bound. The element type is preserved, including any qualifiers or inner array bounds.
 
