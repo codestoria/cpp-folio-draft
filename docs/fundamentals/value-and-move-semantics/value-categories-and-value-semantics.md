@@ -237,10 +237,10 @@ A **prvalue** (pure rvalue) computes a value or initializes a result object. Unl
 Common examples include the following prvalue expressions (expression excerpt, not a standalone program):
 
 ```cpp
-int total = 10 + 20;    // 10 + 20 is a prvalue
-double ratio = 3.14;    // 3.14 is a prvalue
-bool ready = true;      // true is a prvalue
-char letter = 'A';      // 'A' is a prvalue
+int total = 10 + 20;  // 10 + 20 is a prvalue
+double ratio = 3.14;  // 3.14 is a prvalue
+bool ready = true;    // true is a prvalue
+char letter = 'A';    // 'A' is a prvalue
 ```
 
 A function call that returns a non-reference type is also a prvalue:
