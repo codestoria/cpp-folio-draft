@@ -197,7 +197,7 @@ The reference is an alias for the entire array, not a copy of it. Its referred-t
 
 `sizeof` reports the size of a type in bytes and returns a value of type `std::size_t`. One C++ byte is the size of `char`, which is not necessarily eight bits.
 
-### What `sizeof` measures for arrays and pointers { #an-array-and-a-pointer-have-different-sizes }
+### What `sizeof` measures for arrays and pointers
 
 ```cpp
 #include <iostream>
