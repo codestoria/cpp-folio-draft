@@ -516,6 +516,8 @@ public:
     explicit Buffer(std::size_t size)
         : data_(std::make_unique<int[]>(size)), size_(size) {}
 
+    // Disallow copying to avoid unintended large heap buffer copies;
+    // noexcept moves allow relocation in containers such as std::vector.
     Buffer(const Buffer&) = delete;
     Buffer& operator=(const Buffer&) = delete;
 
@@ -713,7 +715,7 @@ Item c = std::move(fixed);
 
     `a` uses the copy constructor because the expression `ref` is an lvalue.
     `b` uses the move constructor because `std::move(ref)` is a non-const xvalue.
-    `c` uses the copy constructor because `std::move(fixed)` is an xvalue of type `const Item` and cannot bind to `Item&&`. The return type of this `std::move` specialization is `const Item&&`.
+    `c` uses the copy constructor because `std::move(fixed)` is an xvalue of type `const Item` and cannot bind to `Item&&`. This `std::move` call has return type `const Item&&`.
 
     The initialization of `ref` itself invokes neither constructor.
 
