@@ -505,7 +505,7 @@ Now consider a `Buffer` that stores an owning pointer and a separate count. Its 
 
 The source would report three accessible elements despite having no storage. Each member is individually valid, but the relationship between them no longer satisfies the class's contract.
 
-The following implementation preserves that relationship by resetting the source count whenever it transfers the array.
+The following move-only implementation preserves that relationship by resetting the source count whenever it transfers the array.
 
 ```cpp
 #include <cassert>
@@ -518,8 +518,8 @@ public:
     explicit Buffer(std::size_t size)
         : data_(std::make_unique<int[]>(size)), size_(size) {}
 
-    // Disallow copying to avoid unintended large heap buffer copies;
-    // noexcept moves allow relocation in containers such as std::vector.
+    // Move-only type: disallow copying to avoid unintended large heap buffer copies,
+    // while noexcept moves allow safe relocation in containers such as std::vector.
     Buffer(const Buffer&) = delete;
     Buffer& operator=(const Buffer&) = delete;
 
@@ -644,7 +644,7 @@ The table assumes that the element type has a usable move constructor.
 
 If the element type is move-only and its move constructor throws during reallocation, the effects of `reserve` can be unspecified.
 
-For `Buffer`, the non-throwing move constructor lets a vector relocate its elements safely even though copying is disabled.
+Because `Buffer` is move-only and its move constructor is `noexcept` (it never throws), `std::vector<Buffer>` can relocate its elements safely during `reserve` without needing a copy constructor.
 
 !!! warning "`noexcept` is a promise, not an optimization switch"
 
