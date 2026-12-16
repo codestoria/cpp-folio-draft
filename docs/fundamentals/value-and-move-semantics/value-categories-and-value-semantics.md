@@ -270,11 +270,17 @@ What changes if we write `Widget&& ref = make_widget();` instead? Now the refere
 
 #### Temporary materialization: from `prvalue` to `xvalue`
 
-Since C++17, the **temporary materialization conversion** takes a prvalue of complete object type `T` and produces an xvalue of type `T`. The prvalue initializes a temporary object directly. The xvalue denotes that object.
+Since C++17, a prvalue can initialize its result object directly. However, some contexts, such as binding a reference to a prvalue, need an object with identity rather than just a value.
 
-In `Widget&& ref = make_widget();`, the temporary is the result object of `make_widget()`. The reference binds to it without invoking a copy or move constructor.
+In such contexts, the **temporary materialization conversion** allows a prvalue of complete object type `T` to be converted into an xvalue of type `T`. The prvalue is evaluated with a temporary object as its result object, initializing that object directly. The resulting xvalue denotes the newly initialized temporary object.
+
+In other words, materialization makes a temporary object available to operations that need to identify it. It does not create an intermediate object and then copy or move from it.
+
+For example, in `Widget&& ref = make_widget();`, the temporary is the result object of `make_widget()`. The reference binds to that object without invoking a copy or move constructor.
 
 ##### Binding a prvalue to a reference
+
+Temporary materialization is an implicit conversion; it requires no special keyword. Two common ways to trigger it are binding a prvalue to a compatible const lvalue reference (`const T&`) or to an rvalue reference (`T&&`).
 
 The same rule applies to scalar types. Compare how the literal `42` initializes an `int` and how it initializes a reference.
 
@@ -291,14 +297,14 @@ In the initialization of `value`, the prvalue initializes the destination object
 In the initialization of each reference:
 
 1. The literal `42` is a prvalue of type `int`.
-2. The temporary materialization conversion initializes a temporary object, with the appropriate cv-qualification, and produces an xvalue denoting that object.
-3. The reference binds to the materialized temporary denoted by the resulting xvalue.
+2. Reference initialization applies the temporary materialization conversion, taking the required cv-qualification into account. The prvalue directly initializes a temporary object, and the conversion produces an xvalue denoting it.
+3. The reference binds to that temporary object.
 
-Each reference therefore binds to its own temporary object: a `const int` for `left` and an `int` for `right`.
+Each reference therefore binds to its own temporary object: a `const int` for `left` and an `int` for `right`, under the corrected C++17 reference-initialization rules (see [CWG 2657](https://cplusplus.github.io/CWG/issues/2657.html)).
+
+In these ordinary local reference declarations, both bindings also extend the lifetime of their respective temporaries to the lifetime of the corresponding reference. This is a separate effect of the lifetime-extension rules, not of materialization itself.
 
 When you later use the names `left` and `right`, both expressions are lvalues. The xvalue produced during reference initialization does not change the value category of subsequent expressions naming the references.
-
-The lifetime of each temporary is governed by separate lifetime-extension rules, discussed below.
 
 ##### Accessing a member of a class prvalue
 
@@ -336,11 +342,13 @@ Other contexts that can trigger temporary materialization include invoking a non
 
 ##### Materialization and temporary lifetime
 
-Materialization determines how the temporary object comes into existence; **lifetime extension** determines how long it remains alive. These are separate rules.
+**Temporary materialization** determines how a prvalue initializes a temporary object and produces an xvalue denoting it. **Lifetime extension** determines whether that temporary survives beyond the full-expression in which it is created. These are separate rules.
 
-A temporary is normally destroyed at the end of the full-expression in which it is created. In ordinary local reference declarations such as `const int& left = 42;` and `int&& right = 42;`, the temporary's lifetime is extended to the lifetime of the reference.
+A temporary is normally destroyed at the end of the full-expression in which it is created. As the local reference declarations above illustrate, both const lvalue references and rvalue references can extend a temporary's lifetime when the lifetime-extension rules apply.
 
-This extension is not automatic for every reference binding. For instance, a temporary bound to a reference parameter lasts until the end of the full-expression containing the call. Returning that reference does not extend the temporary's lifetime again.
+Neither materialization nor lifetime extension occurs merely because a reference is bound to an existing non-temporary object, as in `int&& alias = std::move(value);` (assuming `<utility>` is included).
+
+Lifetime extension is not automatic for every binding to a temporary. For instance, a temporary bound to a reference parameter lasts until the end of the full-expression containing the call. Returning that reference does not extend the temporary's lifetime again.
 
 !!! note "Keep the expression, object, and lifetime separate"
 
