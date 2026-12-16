@@ -477,12 +477,12 @@ int main() {
     int array[3]{};
     int* pointer = array;
 
-    array[0];              // lvalue: lvalue array operand
-    std::move(array)[0];   // xvalue: xvalue array operand
+    array[0];             // lvalue: lvalue array operand
+    std::move(array)[0];  // xvalue: xvalue array operand
 
-    pointer[0];            // lvalue: lvalue pointer operand
-    std::move(pointer)[0]; // lvalue: xvalue pointer operand
-    (array + 1)[0];        // lvalue: prvalue pointer operand
+    pointer[0];             // lvalue: lvalue pointer operand
+    std::move(pointer)[0];  // lvalue: xvalue pointer operand
+    (array + 1)[0];         // lvalue: prvalue pointer operand
 }
 ```
 
