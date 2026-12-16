@@ -362,7 +362,7 @@ int main() {
     BadAssign c{42, "ready"};
     BadAssign d = std::move(c);  // OK: initializes d.id from c.id
     assert(d.id == 42 && d.name == "ready");
-    // c = std::move(d);          // Error: neither assignment is usable
+    // c = std::move(d);  // Error: neither assignment is usable
 
     Manual e;
     e.name = "ready";
