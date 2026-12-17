@@ -14,8 +14,6 @@ tags:
     - **Standard baseline:** C++17 / C++20. The five-category terminology was introduced in C++11; C++17 refined the object model for prvalues.
     - **Prerequisites:** Variables, expressions, references, function declarations, and basic function overloading.
 
-Why do `alias` and `std::move(alias)` select different overloads when both refer to the same object?
-
 Every C++ expression has two independent properties: a **type** and a **value category**. The type tells you what kind of entity or value the expression involves. The value category tells you whether the expression identifies an entity, computes a value, or initializes a result object. Both properties matter when the compiler selects an overload or binds a reference.
 
 Consider the three calls to `inspect` below. They all refer to the same string. Which overload does each call select?
