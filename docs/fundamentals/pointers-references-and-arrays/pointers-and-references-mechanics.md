@@ -61,7 +61,9 @@ After `ptr = &b;`, only the address stored in `ptr` has changed. At this point `
 
 The second line also prints `20 20`, but `*ptr` reads `b` and `ref` reads `a`. The final comparison checks identity directly. Since `ref` has remained bound to `a`, `&ref == &a` is `true`.
 
-![Assigning to ptr redirects it from a to b. Assigning through ref copies the value of b into a.](../../assets/figures/fundamentals/pointers-references-and-arrays/pointers-and-references-mechanics/pointer-vs-reference-assignment.jpg)
+[![Assigning to ptr redirects it from a to b. Assigning through ref copies the value of b into a.][pointer-vs-reference-assignment]][pointer-vs-reference-assignment]
+
+[pointer-vs-reference-assignment]: ../../assets/figures/fundamentals/pointers-references-and-arrays/pointers-and-references-mechanics/pointer-vs-reference-assignment.jpg
 
 ## Object model: an object versus an alias
 
@@ -269,7 +271,9 @@ Output:
 
 There are four distinct objects here. The pointer `ppp` stores the address of `pp`, which stores the address of `p`. The last pointer, `p`, stores the address of `value`. The addresses in the diagram are illustrative.
 
-![Multiple levels of pointer indirection](../../assets/figures/fundamentals/pointers-references-and-arrays/pointers-and-references-mechanics/multiple-pointer-indirection.jpg)
+[![Multiple levels of pointer indirection][multiple-pointer-indirection]][multiple-pointer-indirection]
+
+[multiple-pointer-indirection]: ../../assets/figures/fundamentals/pointers-references-and-arrays/pointers-and-references-mechanics/multiple-pointer-indirection.jpg
 
 | Expression | Type | Designates |
 | --- | --- | --- |
@@ -561,7 +565,9 @@ Output: `2`.
 
 The reference interface expresses that a live counter is required. The pointer interface explicitly accepts absence. Both borrow the target; neither transfers ownership.
 
-![increment borrows an existing counter by reference. increment_if_present accepts a pointer and skips the update for nullptr.](../../assets/figures/fundamentals/pointers-references-and-arrays/pointers-and-references-mechanics/borrowing-contract-interfaces.jpg)
+[![increment borrows an existing counter by reference. increment_if_present accepts a pointer and skips the update for nullptr.][borrowing-contract-interfaces]][borrowing-contract-interfaces]
+
+[borrowing-contract-interfaces]: ../../assets/figures/fundamentals/pointers-references-and-arrays/pointers-and-references-mechanics/borrowing-contract-interfaces.jpg
 
 ### Practical decision table
 

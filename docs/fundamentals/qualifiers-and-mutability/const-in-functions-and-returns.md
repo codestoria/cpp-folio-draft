@@ -110,7 +110,9 @@ The other two `static_assert` checks above show where the rule stops. Dropping t
 
 Just as `int*` and `const int*` designate different pointer types, `int&` and `const int&` designate different reference types. The four overloads below use that distinction to decide when to increment an integer and when to simply read it.
 
-![Top-level vs. low-level const in C++ function parameters and overload resolution](../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-param-overload-resolution.jpg)
+[![Top-level vs. low-level const in C++ function parameters and overload resolution][const-param-overload-resolution]][const-param-overload-resolution]
+
+[const-param-overload-resolution]: ../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-param-overload-resolution.jpg
 
 ```cpp
 #include <iostream>
@@ -182,7 +184,9 @@ A conventional move constructor `T(T&&)` can modify its source, for example by t
 
 For a `const T` object `x`, `std::move(x)` returns `const T&&`. The expression is an xvalue, but it still designates a const object. A copy constructor `T(const T&)` can bind to it. The same reasoning applies to assignment. If no suitable operation is available, the code fails to compile.
 
-![Both Buffer results initialize objects directly. Assignment moves from the ordinary result and copies from the const result.](../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-return-value-blocks-move.jpg)
+[![Both Buffer results initialize objects directly. Assignment moves from the ordinary result and copies from the const result.][const-return-value-blocks-move]][const-return-value-blocks-move]
+
+[const-return-value-blocks-move]: ../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-return-value-blocks-move.jpg
 
 ### A reproducible copy and move experiment
 
@@ -440,7 +444,9 @@ For a function returning `const T&` or `const T*`, document which object owns th
 
 The example reads both `name` and `*ptr` while `profile` is alive. Suppose a caller kept a reference beyond the owner's lifetime. The reference would become dangling when the string was destroyed. That event alone does not cause undefined behavior. Reading the destroyed string or calling `name.size()` afterward would. A caller must likewise stop accessing the string through `ptr` once the owner is gone.
 
-![Profile::name() returns a reference to name_. The reference dangles once the profile is destroyed.](../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-ref-return-lifetime-safety.jpg)
+[![Profile::name() returns a reference to name_. The reference dangles once the profile is destroyed.][const-ref-return-lifetime-safety]][const-ref-return-lifetime-safety]
+
+[const-ref-return-lifetime-safety]: ../../assets/figures/fundamentals/qualifiers-and-mutability/const-in-functions-and-returns/const-ref-return-lifetime-safety.jpg
 
 ### Choosing a return type
 

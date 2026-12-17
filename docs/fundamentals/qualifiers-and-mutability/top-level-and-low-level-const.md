@@ -43,7 +43,9 @@ A copy of `ptr` would still point to `value`. If C++ allowed `int* other = ptr;`
 
 ## What exactly is `const`?
 
-![C++ Top-Level vs. Low-Level const: Where does the const restriction apply?](../../assets/figures/fundamentals/qualifiers-and-mutability/top-level-and-low-level-const/cpp-top-level-vs-low-level-const.jpg)
+[![C++ Top-Level vs. Low-Level const: Where does the const restriction apply?][cpp-top-level-vs-low-level-const]][cpp-top-level-vs-low-level-const]
+
+[cpp-top-level-vs-low-level-const]: ../../assets/figures/fundamentals/qualifiers-and-mutability/top-level-and-low-level-const/cpp-top-level-vs-low-level-const.jpg
 
 Start with two questions whenever you encounter a `const` declaration:
 
@@ -98,7 +100,9 @@ The declarations in the table describe types, not complete initialized definitio
 
 Each pointer starts at `&x`. Consider the two operations independently. Can `p = &y` redirect the pointer to `y`? Can `*p = 25` change `x` through the original pointer?
 
-![Four pointer constness combinations: pointer reassignment and modification through the pointer](../../assets/figures/fundamentals/qualifiers-and-mutability/top-level-and-low-level-const/cpp-pointer-constness.jpg)
+[![Four pointer constness combinations: pointer reassignment and modification through the pointer][cpp-pointer-constness]][cpp-pointer-constness]
+
+[cpp-pointer-constness]: ../../assets/figures/fundamentals/qualifiers-and-mutability/top-level-and-low-level-const/cpp-pointer-constness.jpg
 
 ### Try all four forms
 

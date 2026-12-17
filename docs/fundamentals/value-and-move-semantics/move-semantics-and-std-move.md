@@ -40,7 +40,9 @@ Line B initializes a separate smart pointer, transferring ownership from `source
 
 The integer itself stays at the same address throughout. What changes is which `std::unique_ptr` is responsible for deleting it.
 
-![Line A binds alias to source. Line B transfers ownership of the same integer to owner and leaves source null.](../../assets/figures/fundamentals/value-and-move-semantics/move-semantics-and-std-move/std-move-reference-cast-vs-transfer.jpg)
+[![Line A binds alias to source. Line B transfers ownership of the same integer to owner and leaves source null.][std-move-reference-cast-vs-transfer]][std-move-reference-cast-vs-transfer]
+
+[std-move-reference-cast-vs-transfer]: ../../assets/figures/fundamentals/value-and-move-semantics/move-semantics-and-std-move/std-move-reference-cast-vs-transfer.jpg
 
 ??? info "Mental model: value categories vs. resource transfer"
 
@@ -184,7 +186,9 @@ There is no previous resource in `first` to release.
 By contrast, `second = std::move(first);` assigns to an existing owner, so its previous integer must be accounted for.
 Here, `second` takes the pointer from `first` and deletes the integer that held `7`. The destination object itself stays alive.
 
-![Move construction transfers 42 to first. Move assignment transfers 42 to second and deletes the integer holding 7.](../../assets/figures/fundamentals/value-and-move-semantics/move-semantics-and-std-move/move-construction-vs-assignment.jpg)
+[![Move construction transfers 42 to first. Move assignment transfers 42 to second and deletes the integer holding 7.][move-construction-vs-assignment]][move-construction-vs-assignment]
+
+[move-construction-vs-assignment]: ../../assets/figures/fundamentals/value-and-move-semantics/move-semantics-and-std-move/move-construction-vs-assignment.jpg
 
 !!! warning "Moving does not end the source object's lifetime"
 
@@ -619,7 +623,9 @@ move
 move
 ```
 
-![During reallocation, a vector typically copies two elements if moving may throw and copying is available, or moves them if moving cannot throw. The size stays at two.](../../assets/figures/fundamentals/value-and-move-semantics/move-semantics-and-std-move/vector-reallocation-noexcept-copy-vs-move.jpg)
+[![During reallocation, a vector typically copies two elements if moving may throw and copying is available, or moves them if moving cannot throw. The size stays at two.][vector-reallocation-noexcept-copy-vs-move]][vector-reallocation-noexcept-copy-vs-move]
+
+[vector-reallocation-noexcept-copy-vs-move]: ../../assets/figures/fundamentals/value-and-move-semantics/move-semantics-and-std-move/vector-reallocation-noexcept-copy-vs-move.jpg
 
 The standard specifies the exception guarantees and leaves the exact sequence of constructor calls to the implementation. Copying is a common way to preserve the original elements when a move may throw.
 

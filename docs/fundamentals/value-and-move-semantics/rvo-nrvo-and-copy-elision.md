@@ -72,7 +72,9 @@ Both functions return a `Token` by value. The difference is whether the return e
 
 Consider a function returning a class object by value. Compare two construction paths: first construct a separate source and then move from it, or construct the result in its destination from the beginning.
 
-![RVO vs Move Construction](../../assets/figures/fundamentals/value-and-move-semantics/rvo-nrvo-and-copy-elision/rvo-direct-vs-move-construction.jpg)
+[![RVO vs Move Construction][rvo-direct-vs-move-construction]][rvo-direct-vs-move-construction]
+
+[rvo-direct-vs-move-construction]: ../../assets/figures/fundamentals/value-and-move-semantics/rvo-nrvo-and-copy-elision/rvo-direct-vs-move-construction.jpg
 
 The first path involves two objects with separate lifetimes. The second requires no intermediate source object.
 
@@ -203,7 +205,9 @@ With NRVO, `local` and the result object are treated as two names for the same o
 
 Both outputs are permitted by the language. **NRVO is optional**, even in C++17 and C++20.
 
-![NRVO vs Fallback Move](../../assets/figures/fundamentals/value-and-move-semantics/rvo-nrvo-and-copy-elision/nrvo-vs-move-mechanics.jpg)
+[![NRVO vs Fallback Move][nrvo-vs-move-mechanics]][nrvo-vs-move-mechanics]
+
+[nrvo-vs-move-mechanics]: ../../assets/figures/fundamentals/value-and-move-semantics/rvo-nrvo-and-copy-elision/nrvo-vs-move-mechanics.jpg
 
 ??? info "Mental model: identical output vs. identical language rules"
 
@@ -488,7 +492,9 @@ NoDestroy make_value() {
 
 Guaranteed direct construction does not waive the rules governing object destruction.
 
-![C++17 Prvalues: Direct Initialization vs Temporary Materialization](../../assets/figures/fundamentals/value-and-move-semantics/rvo-nrvo-and-copy-elision/prvalue-direct-init-vs-materialization.jpg)
+[![C++17 Prvalues: Direct Initialization vs Temporary Materialization][prvalue-direct-init-vs-materialization]][prvalue-direct-init-vs-materialization]
+
+[prvalue-direct-init-vs-materialization]: ../../assets/figures/fundamentals/value-and-move-semantics/rvo-nrvo-and-copy-elision/prvalue-direct-init-vs-materialization.jpg
 
 ## When does a prvalue become a temporary object?
 

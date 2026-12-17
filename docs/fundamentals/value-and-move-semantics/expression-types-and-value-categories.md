@@ -167,7 +167,9 @@ The `decltype` operand is unevaluated. These checks do not execute `std::move` o
 
 C++ groups expression value categories according to how expressions identify entities or produce results. The category names classify expressions, not objects, types, or storage locations.
 
-![The Five C++ Expression Value Categories](../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/cpp-value-categories-matrix.jpg)
+[![The Five C++ Expression Value Categories][cpp-value-categories-matrix]][cpp-value-categories-matrix]
+
+[cpp-value-categories-matrix]: ../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/cpp-value-categories-matrix.jpg
 
 Every expression belongs to exactly one primary category — `lvalue`, `xvalue`, or `prvalue`. Two broader categories group them by shared properties.
 
@@ -324,7 +326,9 @@ Temporary materialization is an implicit conversion; it requires no special keyw
 
 The same rule applies to scalar types. Compare how the literal `42` initializes an `int` and how it initializes a reference.
 
-![The prvalue 42 initializes value directly. Binding right materializes a temporary int and produces an xvalue denoting it.](../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/temporary-materialization-conversion.jpg)
+[![The prvalue 42 initializes value directly. Binding right materializes a temporary int and produces an xvalue denoting it.][temporary-materialization-conversion]][temporary-materialization-conversion]
+
+[temporary-materialization-conversion]: ../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/temporary-materialization-conversion.jpg
 
 ```cpp
 int value = 42;        // initializes value directly
@@ -390,7 +394,9 @@ In ordinary expression contexts under C++17 / C++20, naming a variable produces 
 
 The distinction is especially important for named parameters. An rvalue-reference parameter can bind to an rvalue at the call site, but its name inside the function body is an lvalue.
 
-![The name alias is an lvalue, std::move(alias) is an xvalue, and std::string{"Ada"} is a prvalue.](../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/declared-type-vs-value-category.jpg)
+[![The name alias is an lvalue, std::move(alias) is an xvalue, and std::string{"Ada"} is a prvalue.][declared-type-vs-value-category]][declared-type-vs-value-category]
+
+[declared-type-vs-value-category]: ../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/declared-type-vs-value-category.jpg
 
 !!! note "A named rvalue-reference parameter is also an lvalue expression"
 
@@ -555,7 +561,9 @@ The three calls have different categories:
 
 The name `named` is still an lvalue expression inside `main`, even though its declared type is `int&&`.
 
-![Classifying Expressions in Everyday C++](../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/classifying-cpp-expressions.jpg)
+[![Classifying Expressions in Everyday C++][classifying-cpp-expressions]][classifying-cpp-expressions]
+
+[classifying-cpp-expressions]: ../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/classifying-cpp-expressions.jpg
 
 ## A practical classification workflow
 

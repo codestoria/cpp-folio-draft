@@ -82,7 +82,9 @@ For the ordinary `int` examples below, a const lvalue reference accepts more ini
 | Prvalue expression `x + 1` | No | Yes |
 | `double` lvalue requiring conversion | No | Yes, through a converted temporary |
 
-![C++ Reference Binding: T& vs const T& Rules](../../assets/figures/fundamentals/qualifiers-and-mutability/const-references-and-temporary-lifetimes/cpp-reference-binding.jpg)
+[![C++ Reference Binding: T& vs const T& Rules][cpp-reference-binding]][cpp-reference-binding]
+
+[cpp-reference-binding]: ../../assets/figures/fundamentals/qualifiers-and-mutability/const-references-and-temporary-lifetimes/cpp-reference-binding.jpg
 
 ```cpp
 #include <iostream>
@@ -197,7 +199,9 @@ The two declarations create separate temporary strings. The local reference `saf
 
 Binding `dangling` to the returned reference does not extend the string's lifetime a second time. The reference now dangles. Uncommenting the output statement would read the destroyed string and cause undefined behavior.
 
-![Direct binding keeps the temporary alive until block exit. After identity returns, the temporary dies at the semicolon and the reference dangles.](../../assets/figures/fundamentals/qualifiers-and-mutability/const-references-and-temporary-lifetimes/cpp-temporary-lifetime.jpg)
+[![Direct binding keeps the temporary alive until block exit. After identity returns, the temporary dies at the semicolon and the reference dangles.][cpp-temporary-lifetime]][cpp-temporary-lifetime]
+
+[cpp-temporary-lifetime]: ../../assets/figures/fundamentals/qualifiers-and-mutability/const-references-and-temporary-lifetimes/cpp-temporary-lifetime.jpg
 
 | Binding situation | Temporary lifetime |
 | --- | --- |
