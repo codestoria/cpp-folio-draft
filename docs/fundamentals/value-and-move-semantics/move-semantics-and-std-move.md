@@ -34,7 +34,7 @@ int main() {
 }
 ```
 
-Look at what each line creates. Line A creates a reference to the existing smart pointer. Line B initializes a separate smart pointer, transferring ownership from `source` to `owner`.
+Look at what each line initializes. Line A binds a reference to the existing smart pointer. Line B initializes a separate smart pointer, transferring ownership from `source` to `owner`.
 
 The integer itself stays at the same address throughout. What changes is which `std::unique_ptr` is responsible for deleting it.
 
@@ -48,7 +48,7 @@ The integer itself stays at the same address throughout. What changes is which `
 
     Separate two questions:
 
-    - Does the expression's value category allow a move overload to be chosen?
+    - Do the expression's type and value category allow a move overload to be selected?
     - What does that chosen constructor or assignment operator actually do?
 
     In the opening example, line A only binds a reference to `source`, whereas line B runs `std::unique_ptr`'s move constructor to transfer ownership.
@@ -77,7 +77,7 @@ constexpr std::remove_reference_t<T>&& move_cast(T&& value) noexcept {
 }
 ```
 
-`std::remove_reference_t<T>` removes any reference from the deduced type before `&&` is added. It does not remove `const`. There is no resource-transfer logic in the function body. The operation that receives the result determines whether anything is copied, moved, or left unchanged.
+`std::remove_reference_t<T>` removes any reference from the deduced type before `&&` is added. It preserves cv-qualification, including `const`. The function returns an rvalue reference to the object; the call expression itself is an xvalue of the referred-to type. There is no resource-transfer logic in the function body. The operation that receives the result determines whether anything is copied, moved, or left unchanged.
 
 ### Reference binding is not resource transfer
 
@@ -89,6 +89,18 @@ Return to the two lines in the opening example:
 If you replace line B with `auto owner = alias;`, the compiler tries to copy the smart pointer. That fails because `std::unique_ptr` prohibits copying. With a copyable type such as `std::string`, the same omission can silently produce a copy.
 
 For a fixed, non-const object type `T`, an ordinary `T&&` can bind to an rvalue of type `T` but not directly to an lvalue of that type. A `const T&` can bind to both. In line A, you could spell out the reference type as `std::unique_ptr<int>&&`.
+
+!!! warning "`std::move` does not extend a temporary's lifetime"
+
+    ```cpp
+    // Local declarations (with <string> and <utility> included).
+    auto&& direct = std::string{"hello"};               // Lifetime extended
+    auto&& indirect = std::move(std::string{"hello"});  // Dangling after this declaration
+    ```
+
+    In the first declaration, the reference binds directly to the temporary, extending its lifetime to that of the local reference.
+
+    In the second, the temporary binds to the reference parameter of `std::move`. The function returns a reference to that same object, but binding `indirect` to the returned xvalue does not extend its lifetime. The temporary is destroyed at the end of the full-expression (the semicolon), leaving `indirect` dangling. Do not access the object through that reference afterward.
 
 ### Moving from a const object
 
@@ -106,8 +118,8 @@ int main() {
     Item source;
     const Item fixed;
 
-    Item first = std::move(source);
-    Item second = std::move(fixed);
+    [[maybe_unused]] Item first = std::move(source);
+    [[maybe_unused]] Item second = std::move(fixed);
 }
 ```
 
@@ -126,7 +138,7 @@ If copying is unavailable, as with `std::unique_ptr`, moving from a const source
 
     Move operations are defined by the type.
     Transferring a smart pointer can be inexpensive because the owned allocation stays where it is.
-    Moving a scalar such as `int` simply copies its value, and some class types also copy part or all of their state during a move.
+    Initializing or assigning a scalar such as `int` from an xvalue simply copies its value. Even class move operations may copy part or all of the object's state.
     The cast itself guarantees neither a resource transfer nor a particular complexity.
 
 ## Move construction and move assignment
@@ -159,11 +171,11 @@ int main() {
 
 | After this step | Owner of `42` | What happened to `7`? |
 | --- | --- | --- |
-| Construct `first` | `first` | It has yet to be allocated. |
+| Construct `first` | `first` | Not yet allocated. |
 | Construct `second` | `first` | `second` owns it. |
 | Assign to `second` | `second` | `second` deleted it during assignment. |
 
-The declaration `auto first = std::move(source);` invokes a move constructor, not a move assignment operator. There is no previous resource in `first` to release. By contrast, `second = std::move(first);` assigns to an existing owner, so its previous integer must be accounted for. Here, `second` takes the pointer from `first` and deletes the integer that held `7`. The destination object itself stays alive.
+The declaration `auto first = std::move(source);` invokes a move constructor, not a move assignment operator. There is no previous resource in `first` to release. By contrast, `second = std::move(first);` assigns to an existing owner, so its previous integer must be accounted for. Here, `second` takes the pointer from `first` and deletes the integer with the value `7`. The destination object itself stays alive.
 
 [![Move construction transfers 42 to first. Move assignment transfers 42 to second and deletes the integer holding 7.][move-construction-vs-assignment]][move-construction-vs-assignment]
 
@@ -178,9 +190,9 @@ The declaration `auto first = std::move(source);` invokes a move constructor, no
 
 After a successful move, the source object remains alive. **Its type determines what you can rely on after the move.** Unless specified otherwise, moved-from standard-library objects are in a *valid but unspecified state*. Their invariants still hold, and you can call operations whose preconditions are satisfied.
 
-| Source after a move to a distinct object | What you can rely on | Safe next step |
+| Moved-from object (after moving to a distinct object) | What you can rely on | Safe next step |
 | --- | --- | --- |
-| `std::unique_ptr<int> p` | `p.get() == nullptr` | Assign a new pointer before dereferencing it. |
+| `std::unique_ptr<int> p` | `p.get() == nullptr` | Assign a non-null owning pointer before dereferencing it. |
 | `std::string s` | Its contents are unspecified. | Use `s.front()` only if `!s.empty()`, or assign a new value. |
 | A user-defined type | Its own documented guarantees | Check the type's contract before reusing it. |
 
@@ -229,7 +241,7 @@ std::string make_message() {
 }
 ```
 
-Here `return message;` permits **named return value optimization (NRVO)**. The compiler can construct `message` directly in the result's storage. If it skips NRVO, implicit move lets the string's move constructor take over.
+Here `return message;` permits **named return value optimization (NRVO)** because `message` is a non-volatile local object with automatic storage duration, is not a parameter, and has the same type as the function's return type (ignoring cv-qualification). The compiler can construct `message` directly in the result's storage. If it skips NRVO, implicit move lets the string's move constructor take over.
 
 In C++17 and C++20, `return std::move(message);` loses that opportunity because NRVO requires the operand to name the local variable directly. If the local and return types differ beyond cv-qualification, NRVO is already unavailable. An eligible local can still benefit from implicit move when constructing the result through a conversion.
 
@@ -243,6 +255,31 @@ In C++17 and C++20, `return std::move(message);` loses that opportunity because 
 
     NRVO is optional, even in C++17 and C++20. Returning a matching prvalue such as `T{}` follows different rules: the result is constructed directly without requiring a separate temporary to be moved from. Do not add `std::move` merely to force a move that may not be needed.
 
+??? info "Avoid applying `std::move` to a same-type prvalue"
+
+    Recall the `Widget` example from [Expression Types and Value Categories](expression-types-and-value-categories.md):
+
+    ```cpp
+    #include <utility>
+
+    struct Widget {
+        Widget() = default;
+        Widget(const Widget&) = delete;
+        Widget(Widget&&) = delete;
+    };
+
+    int main() {
+        [[maybe_unused]] Widget first = Widget{};  // OK since C++17
+        // Widget second = std::move(Widget{});    // Error: deleted move constructor
+    }
+    ```
+
+    The first declaration initializes `first` directly from the prvalue. No copy or move constructor is required.
+
+    In the commented-out declaration, `Widget{}` is materialized as a temporary to bind to the parameter of `std::move`. The call produces an xvalue, so overload resolution selects the deleted move constructor.
+
+    Adding `std::move` to a same-type prvalue can introduce an unnecessary copy or move, or make otherwise valid code ill-formed. The same principle applies to `return std::move(Widget{});` in a function returning `Widget` by value.
+
 ## When does a class need custom move operations?
 
 Before writing a move constructor or move assignment operator, answer three questions:
@@ -251,7 +288,7 @@ Before writing a move constructor or move assignment operator, answer three ques
 2. **Usability:** If the operation exists, is it usable, and will overload resolution select it?
 3. **Semantics:** If the operation is selected, does its behavior preserve the contracts of both objects?
 
-An operation can be absent, deleted, or perfectly valid at the language level but still inappropriate for the class. These are different problems and require different solutions.
+An operation can be absent or deleted. It can also be valid under the language rules but still inappropriate for the class. These are different problems and require different solutions.
 
 ### Why an rvalue can trigger a copy
 
@@ -279,10 +316,10 @@ struct RecordWithDestructor {
 
 int main() {
     Record a;
-    Record b = std::move(a);
+    [[maybe_unused]] Record b = std::move(a);
 
     RecordWithDestructor c;
-    RecordWithDestructor d = std::move(c);
+    [[maybe_unused]] RecordWithDestructor d = std::move(c);
 
     static_assert(std::is_move_constructible_v<RecordWithDestructor>);
 }
@@ -435,9 +472,9 @@ struct DeletedMove {
 
 int main() {
     CopyOnly a;
-    CopyOnly b = std::move(a);  // OK: copy construction
+    [[maybe_unused]] CopyOnly b = std::move(a);  // OK: copy construction
 
-    DeletedMove c;
+    [[maybe_unused]] DeletedMove c;
     // DeletedMove d = std::move(c);  // Error: deleted move constructor
 
     static_assert(std::is_move_constructible_v<CopyOnly>);
@@ -477,7 +514,7 @@ struct DefaultedMove {
 
 int main() {
     DefaultedMove a;
-    DefaultedMove b = std::move(a);  // OK: copy construction
+    [[maybe_unused]] DefaultedMove b = std::move(a);  // OK: copy construction
 
     static_assert(std::is_move_constructible_v<DefaultedMove>);
 }
@@ -608,7 +645,7 @@ static_assert(!std::is_move_assignable_v<IdentifiedRecord>);
 
 `IdentifiedRecord` can initialize a new `const int` member from an existing value, but cannot assign to that member after construction. Both defaulted assignment operators are deleted. Reference data members also cause defaulted copy and move assignment operators to be deleted, although a class with an lvalue-reference member can still be copy-constructed and move-constructed if its other members permit it.
 
-#### Memberwise move does not move every member
+#### Memberwise move may copy members
 
 Even when a defaulted move operation is usable, its behavior depends on the types of the individual subobjects.
 
@@ -694,8 +731,8 @@ public:
     explicit Buffer(std::size_t size)
         : data_(std::make_unique<int[]>(size)), size_(size) {}
 
-    // Move-only type: disallow copying to avoid unintended large heap buffer copies,
-    // while noexcept moves allow safe relocation in containers such as std::vector.
+    // Disable copying to avoid accidental deep copies.
+    // Non-throwing moves support efficient vector reallocation.
     Buffer(const Buffer&) = delete;
     Buffer& operator=(const Buffer&) = delete;
 
@@ -744,11 +781,11 @@ int main() {
 
 The two member operations serve different purposes. `std::move(other.data_)` lets the destination's smart pointer take the array. `std::exchange(other.size_, 0)` returns the old count and writes zero into the source. Writing `std::move(other.size_)` would leave that count unchanged.
 
-For distinct buffers, `data_ = std::move(other.data_)` has the effect of `data_.reset(other.data_.release())` followed by assignment of the deleter. The source gives up its pointer, then `reset` stores that pointer in the destination and deletes the previous array, if any. The `this != &other` check makes self-move assignment a no-op for this class. Both move operations are `noexcept` because `std::unique_ptr` pointer transfer and integer operations do not throw here.
+For distinct buffers, `data_ = std::move(other.data_)` has the effect of `data_.reset(other.data_.release())` followed by assignment of the deleter. The source gives up its pointer, then `reset` stores that pointer in the destination and deletes the previous array, if any. The `this != &other` check makes self-move assignment a no-op for this class. Both move operations can safely be declared `noexcept`: transferring this `std::unique_ptr` and exchanging an integer do not throw. Although [`std::exchange`](https://en.cppreference.com/cpp/utility/exchange) acquired a conditional `noexcept` specification in C++23, exchanging an integer is also non-throwing under our C++17 / C++20 baseline.
 
 ??? info "Mental model: member validity vs. class invariants"
 
-    A class invariant describes a relationship that must hold for the object as a whole. The compiler-generated move operations work member by member; they do not infer relationships between members.
+    A class invariant is a condition that must hold for the object as a whole at the points required by its contract. The compiler-generated move operations work member by member; they do not infer relationships between members.
 
     In `Buffer`, the count describes the storage owned by `data_`. Moving the pointer without resetting the count leaves the source inconsistent, even though both members are individually valid.
 
@@ -802,17 +839,17 @@ The standard specifies the exception guarantees and leaves the exact sequence of
 
 The standard library provides `std::move_if_noexcept` to help choose between copying and moving when exception safety matters.
 
-Unlike `std::move`, which unconditionally casts an object to an rvalue reference, `std::move_if_noexcept` chooses its return type based on two properties of the type:
+For object arguments, `std::move` produces an xvalue. By contrast, `std::move_if_noexcept` (also provided by `<utility>`) chooses its reference return type based on two properties of the deduced type `T`:
 
-- Whether construction from an rvalue can throw.
+- Whether construction from `T&&` is known to be non-throwing.
 - Whether copy construction is available.
 
 | Condition | Return type | Typical effect |
 | --- | --- | --- |
-| Construction from an rvalue may throw, and copying is available | `const T&` | Prefer copying. |
+| Construction from `T&&` is not known to be non-throwing, and copying is available | `const T&` | Prefer copying. |
 | Otherwise | `T&&` | Allow moving. |
 
-Returning `const T&` allows a conventional copy constructor to be selected. Returning `T&&` allows a move constructor to be selected if a suitable one exists.
+A return type of `const T&` produces a const lvalue expression, allowing a conventional copy constructor to be selected. A return type of `T&&` produces an xvalue for an object type `T`, allowing a suitable move constructor to be selected if one exists.
 
 Like `std::move`, `std::move_if_noexcept` does not copy or move the object itself. The operation that receives its result determines what actually happens.
 
@@ -831,7 +868,7 @@ Like `std::move`, `std::move_if_noexcept` does not copy or move the object itsel
 
     For example, a class with a non-throwing copy constructor taking `const T&` but no move constructor can still satisfy `std::is_nothrow_move_constructible_v<T>`. Construction from an rvalue is non-throwing in this case because it selects the copy constructor.
 
-The table assumes that the element type has a usable move constructor.
+The following table assumes that the element type has a usable move constructor and that the vector uses its default allocator.
 
 | Move construction | Copy construction available? | Typical relocation choice |
 | --- | --- | --- |
@@ -839,9 +876,9 @@ The table assumes that the element type has a usable move constructor.
 | Potentially throwing | Yes | Copy |
 | Potentially throwing | No | Move, with possible loss of the strong guarantee |
 
-If the element type is move-only and its move constructor throws during reallocation, the effects of `reserve` can be unspecified.
+If an exception comes from the move constructor of an element type that cannot be copied into the vector, `reserve` does not guarantee that the vector is unchanged. Its effects may be unspecified. Formally, the exception concerns a type that does not satisfy the `Cpp17CopyInsertable` requirement for the vector (see [`[vector.capacity]`](https://timsong-cpp.github.io/cppwp/n4861/vector.capacity)).
 
-Because `Buffer` is move-only and its move constructor is `noexcept` (it never throws), `std::vector<Buffer>` can relocate its elements safely during `reserve` without needing a copy constructor.
+Because `Buffer` is move-only and provides a non-throwing move constructor, `std::vector<Buffer>` can relocate its elements during `reserve` without requiring a copy constructor.
 
 !!! warning "`noexcept` is a promise, not an optimization switch"
 
@@ -854,6 +891,8 @@ Because `Buffer` is move-only and its move constructor is `noexcept` (it never t
 - **Moving too early:** Finish any work that depends on the original value before passing it to a consuming operation.
 - **Assuming moved-from objects are empty:** Rely on the type's documented postconditions, not on observations from one implementation.
 - **Forcing a move in a return statement:** Return eligible local objects by name to preserve NRVO and implicit move.
+- **Moving from a same-type prvalue unnecessarily:** Let the prvalue initialize its destination directly instead of introducing a separate temporary through `std::move`.
+- **Assuming `std::move` extends a temporary's lifetime:** A reference returned by `std::move` does not extend the lifetime of a temporary bound to its parameter.
 - **Confusing missing and deleted moves:** A missing move may permit copying; an explicitly deleted move can make the call ill-formed. A defaulted move defined as deleted is ignored by overload resolution.
 - **Defaulting moves without checking invariants:** Inspect both the source and destination, especially when one member describes a resource owned by another.
 
@@ -926,6 +965,8 @@ Item c = std::move(fixed);
 | A destination can take a named object's value | Use `std::move(value)` at the point where you can give up that value. |
 | The source is `const` | Expect a copy or a compile error with conventional move operations. `std::move` preserves `const`. |
 | Returning an eligible local by value | Write `return local;` to allow NRVO or implicit move. |
+| Initializing from a same-type prvalue | Initialize directly; avoid an unnecessary `std::move`. |
+| Binding a reference to a temporary | Do not use `std::move` to try to extend its lifetime. |
 | Reusing a moved-from object | Rely on the type's guarantees or assign a fresh value first. |
 | A move operation is unavailable | Distinguish a missing declaration from a deleted definition; check whether copying is still allowed. |
 | Implementing a move | Check the invariants of both objects and account for any resource the destination already owns. |
@@ -934,7 +975,7 @@ Keep three rules in mind during code review:
 
 - Separate the value category of an expression from the behavior of the selected operation.
 - Track ownership and class invariants for both the source and the destination.
-- Prefer Rule of Zero designs, and preserve copy elision opportunities when returning by value.
+- Prefer designs that follow the Rule of Zero, and preserve copy elision opportunities when returning by value.
 
 ## Further reading
 
@@ -942,6 +983,11 @@ Keep three rules in mind during code review:
 - [`std::move_if_noexcept`](https://en.cppreference.com/cpp/utility/move_if_noexcept) — See how copy availability and exception guarantees affect vector reallocation.
 - [Move constructors](https://en.cppreference.com/cpp/language/move_constructor) — Review implicit declaration, definition, and deletion rules for move construction.
 - [Move assignment operators](https://en.cppreference.com/cpp/language/move_assignment) — Compare the corresponding rules for assignment, including const and reference members.
+- [Forward/move helpers (`[forward]`)](https://timsong-cpp.github.io/cppwp/n4861/forward) — Review the return types and semantics of `std::move` and `std::move_if_noexcept`.
+- [Copy/move elision (`[class.copy.elision]`)](https://timsong-cpp.github.io/cppwp/n4861/class.copy.elision) — Review NRVO and implicit move in return statements.
+- [Temporary objects (`[class.temporary]`)](https://timsong-cpp.github.io/cppwp/n4861/class.temporary) — Review temporary materialization and the lifetime of temporaries bound to reference parameters.
+- [Moved-from state of library types (`[lib.types.movedfrom]`)](https://timsong-cpp.github.io/cppwp/n4861/lib.types.movedfrom) — Review the default guarantees for moved-from standard-library objects.
+- [Vector capacity (`[vector.capacity]`)](https://timsong-cpp.github.io/cppwp/n4861/vector.capacity) — Review reallocation and the exception guarantees of `reserve`.
 - [Explicitly defaulted functions (`[dcl.fct.def.default]`)](https://timsong-cpp.github.io/cppwp/n4861/dcl.fct.def.default) — Review defaulting, implicit definitions, and user-provided functions.
 - [Exception specifications (`[except.spec]`)](https://timsong-cpp.github.io/cppwp/n4861/except.spec) — Review implicit exception specifications for defaulted operations.
 - [The rule of three, five, and zero](https://en.cppreference.com/cpp/language/rule_of_three) — Compare designs that manage a resource directly with those that delegate ownership to members.
