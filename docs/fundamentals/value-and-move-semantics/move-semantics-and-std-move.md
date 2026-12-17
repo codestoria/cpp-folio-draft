@@ -800,16 +800,36 @@ move
 
 The standard specifies the exception guarantees and leaves the exact sequence of constructor calls to the implementation. Copying is a common way to preserve the original elements when a move may throw.
 
-`std::move_if_noexcept` expresses the usual choice. It returns `const T&` if constructing `T` from `T&&` might throw and copying is available. Otherwise it returns `T&&`.
+The standard library provides `std::move_if_noexcept` to help choose between copying and moving when exception safety matters.
 
-??? info "How does the library test these conditions?"
+Unlike `std::move`, which unconditionally casts an object to an rvalue reference, `std::move_if_noexcept` chooses its return type based on two properties of the type:
 
-    The return type is `const T&` when both conditions hold:
+- Whether construction from an rvalue can throw.
+- Whether copy construction is available.
 
-    - `std::is_nothrow_move_constructible_v<T>` is false.
-    - `std::is_copy_constructible_v<T>` is true.
+| Condition | Return type | Typical effect |
+| --- | --- | --- |
+| Construction from an rvalue may throw, and copying is available | `const T&` | Prefer copying. |
+| Otherwise | `T&&` | Allow moving. |
 
-    These traits test the corresponding initialization in its immediate context (including whether it is non-throwing for `std::is_nothrow_move_constructible_v<T>`). They do not tell you which constructor runs. For example, if a class has a non-throwing copy constructor taking `const T&` and no move constructor, construction from `T&&` can still succeed without throwing.
+Returning `const T&` allows a conventional copy constructor to be selected. Returning `T&&` allows a move constructor to be selected if a suitable one exists.
+
+Like `std::move`, `std::move_if_noexcept` does not copy or move the object itself. The operation that receives its result determines what actually happens.
+
+??? info "How does the library determine the return type?"
+
+    The library uses two type traits defined in `<type_traits>`:
+
+    | Type trait | What it checks |
+    | --- | --- |
+    | `std::is_nothrow_move_constructible_v<T>` | Whether `T` can be constructed from `T&&` without throwing. |
+    | `std::is_copy_constructible_v<T>` | Whether `T` can be constructed from `const T&`. |
+
+    `std::move_if_noexcept` returns `const T&` when the first trait is `false` and the second is `true`. Otherwise, it returns `T&&`.
+
+    These traits examine the validity of the corresponding initialization in its immediate context. They do not identify which constructor is selected.
+
+    For example, a class with a non-throwing copy constructor taking `const T&` but no move constructor can still satisfy `std::is_nothrow_move_constructible_v<T>`. Construction from an rvalue is non-throwing in this case because it selects the copy constructor.
 
 The table assumes that the element type has a usable move constructor.
 
