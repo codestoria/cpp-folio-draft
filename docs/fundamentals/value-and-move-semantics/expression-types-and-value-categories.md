@@ -384,25 +384,6 @@ Other contexts that can trigger temporary materialization include invoking a non
 
     The conversion produces an xvalue, not an lvalue. Although an xvalue has identity, the built-in address-of operator generally requires an lvalue. For example, `&42` and `&Point{10}.x` are ill-formed.
 
-#### Materialization and temporary lifetime
-
-**Temporary materialization** determines how a prvalue initializes a temporary object and produces an xvalue denoting it. **Lifetime extension** determines whether that temporary survives beyond the full-expression in which it is created. These are separate rules.
-
-A temporary is normally destroyed at the end of the full-expression in which it is created. As the local reference declarations above illustrate, both const lvalue references and rvalue references can extend a temporary's lifetime when the lifetime-extension rules apply.
-
-Neither materialization nor lifetime extension occurs merely because a reference is bound to an existing non-temporary object, as in `int&& alias = std::move(value);` (assuming `<utility>` is included).
-
-Lifetime extension is not automatic for every binding to a temporary. For instance, a temporary bound to a reference parameter lasts until the end of the full-expression containing the call. Returning that reference does not extend the temporary's lifetime again.
-
-!!! note "Keep the expression, object, and lifetime separate"
-
-    - A prvalue is an expression category, not a synonym for a temporary object.
-    - Temporary materialization initializes a temporary and produces an xvalue denoting it.
-    - An xvalue is an expression, not an object or a lifetime state.
-    - Binding a reference can extend a temporary's lifetime under specific rules; producing an xvalue does not by itself extend any lifetime.
-
-    The reference-binding rules and their lifetime exceptions are covered in more detail in [Const References and Temporary Lifetimes](../qualifiers-and-mutability/const-references-and-temporary-lifetimes.md).
-
 ## Classifying expressions in everyday C++
 
 The fastest way to classify an expression is to look at the expression itself, not merely at the declared type of the variable involved.
