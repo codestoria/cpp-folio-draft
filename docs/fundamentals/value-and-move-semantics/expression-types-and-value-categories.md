@@ -340,7 +340,7 @@ In the initialization of each reference:
 2. Reference initialization applies the temporary materialization conversion, taking the required cv-qualification into account. The prvalue directly initializes a temporary object, and the conversion produces an xvalue denoting it.
 3. The reference binds to that temporary object.
 
-Each reference therefore binds to its own temporary object: a `const int` for `left` and an `int` for `right`, under the corrected C++17 reference-initialization rules (see [CWG 2657](https://cplusplus.github.io/CWG/issues/2657.html)).
+Each reference therefore binds to its own temporary object: a `const int` for `left` and an `int` for `right`. This is clarified under C++17 reference-initialization rules (see [CWG 2657](https://cplusplus.github.io/CWG/issues/2657.html)).
 
 In these ordinary local reference declarations, both bindings also extend the lifetime of their respective temporaries to the lifetime of the corresponding reference. This is a separate effect of the lifetime-extension rules, not of materialization itself.
 
