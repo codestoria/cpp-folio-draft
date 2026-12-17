@@ -381,7 +381,7 @@ Consider the last row: a class declares only its destructor, such as `~T() = def
 
 This explains the earlier example: adding a user-declared destructor suppresses the implicit move operations. Construction from an rvalue may therefore select a copy constructor instead.
 
-Note that **deprecated does not mean deleted**. An implicitly declared copy operation whose implicit definition is deprecated can still be used, provided it is otherwise usable.
+**Deprecated does not mean deleted.** C++17 and C++20 still permit these implicit copy definitions, although relying on them is discouraged. The copy operations remain usable unless other language rules make them unavailable.
 
 #### Four rules worth remembering
 
