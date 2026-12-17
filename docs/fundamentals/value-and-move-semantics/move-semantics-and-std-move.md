@@ -590,6 +590,7 @@ struct IdentifiedRecord {
 
 static_assert(!std::is_copy_constructible_v<Owner>);
 static_assert(std::is_move_constructible_v<Owner>);
+
 static_assert(std::is_copy_constructible_v<IdentifiedRecord>);
 static_assert(std::is_move_constructible_v<IdentifiedRecord>);
 static_assert(!std::is_copy_assignable_v<IdentifiedRecord>);
