@@ -90,11 +90,6 @@ If you replace line B with `auto owner = alias;`, the compiler tries to copy the
 
 For a fixed, non-const object type `T`, an ordinary `T&&` can bind to an rvalue of type `T` but not directly to an lvalue of that type. A `const T&` can bind to both. In line A, you could spell out the reference type as `std::unique_ptr<int>&&`.
 
-!!! note "A named rvalue reference used as an expression is an lvalue"
-
-    The declared type of `alias` is `std::unique_ptr<int>&&`, but the expression `alias` is an lvalue.
-    The same distinction applies to a named `T&&` function parameter. Use `std::move` when passing a named object to an operation that may consume it. When forwarding a deduced `T&&` parameter named `arg`, use `std::forward<T>(arg)` to preserve the caller's choice of lvalue or rvalue.
-
 ### Moving from a const object
 
 ```cpp
