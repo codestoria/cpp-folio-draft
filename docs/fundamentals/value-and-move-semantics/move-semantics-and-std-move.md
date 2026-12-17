@@ -11,7 +11,7 @@ tags:
 !!! info "Before you begin"
 
     - **Standard baseline:** C++17 / C++20
-    - **Prerequisites:** References, constructors, and basic RAII. For a refresher on xvalues and named references, see [Value Categories and Value Semantics](value-categories-and-value-semantics.md).
+    - **Prerequisites:** References, constructors, and basic RAII. For a refresher on xvalues and named references, see [Expression Types and Value Categories](expression-types-and-value-categories.md).
 
 Both marked lines use `std::move`. Which one leaves `source` empty?
 

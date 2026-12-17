@@ -14,7 +14,7 @@ tags:
 !!! info "Before you begin"
 
     - **Standard baseline:** C++17 / C++20
-    - **Prerequisites:** [Value Categories and Value Semantics](value-categories-and-value-semantics.md), lvalue and rvalue references, [Move Semantics and std::move](move-semantics-and-std-move.md), and basic function templates.
+    - **Prerequisites:** [Expression Types and Value Categories](expression-types-and-value-categories.md), lvalue and rvalue references, [Move Semantics and std::move](move-semantics-and-std-move.md), and basic function templates.
 
 Consider this alias template: `template <typename T> using Ref = T&&;`. What happens when `T` is already `int&`? Does `Ref<int&>` denote an rvalue reference, a reference to a reference, or something else?
 
