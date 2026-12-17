@@ -288,8 +288,7 @@ int main() {
 
 ### A prvalue is not always a separate temporary object
 
-Before C++17, class-type prvalues were often explained as temporary objects that were then copied or moved.
-C++17 changed the model: a prvalue describes initialization of a result object, allowing direct construction in place without an intermediate object to copy or move from.
+Before C++17, class-type prvalues were often explained as temporary objects that were then copied or moved. C++17 changed the model: a prvalue describes initialization of a result object, allowing direct construction in place without an intermediate object to copy or move from.
 
 ```cpp
 struct Widget {
@@ -307,8 +306,7 @@ int main() {
 }
 ```
 
-Under C++17 rules (often called **guaranteed copy elision**), `make_widget()` initializes `item` directly in place without creating a separate intermediate `Widget` object first.
-The example compiles even though `Widget` explicitly deletes both its copy and move constructors.
+Under C++17 rules (often called **guaranteed copy elision**), `make_widget()` initializes `item` directly in place without creating a separate intermediate `Widget` object first. The example compiles even though `Widget` explicitly deletes both its copy and move constructors.
 
 What changes if we write `Widget&& ref = make_widget();` instead? Now the reference needs an object to bind to.
 
