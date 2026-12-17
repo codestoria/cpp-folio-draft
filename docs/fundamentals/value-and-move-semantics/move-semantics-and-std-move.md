@@ -346,57 +346,71 @@ If the requirements for a defaulted operation are not satisfied, such as when a 
 
 ### Which special member functions does the compiler declare?
 
-Declaring one special member function can affect whether the compiler implicitly declares or deletes other special member functions.
+Declaring one special member function can affect whether other special member functions are implicitly declared, defined as deleted, or subject to deprecation rules.
 
-The following table summarizes these interactions under C++17 and C++20. Assume an ordinary non-union class `T` whose bases and members satisfy the requirements for the defaulted operations.
+The following table summarizes these interactions under C++17 and C++20. Assume an ordinary non-union class whose bases and members satisfy the requirements for the defaulted operations.
 
-Each row assumes that the declaration shown in the first column is the only user-declared constructor, copy operation, move operation, or destructor. The declarations use conventional signatures for illustration.
-
-| User declaration | Default ctor | Copy ctor | Copy assign | Move ctor | Move assign | Destructor |
-| --- | --- | --- | --- | --- | --- | --- |
-| None | I | I | I | I | I | I |
-| Default constructor | U | I | I | I | I | I |
-| Other non-copy, non-move constructor | — | I | I | I | I | I |
-| Copy constructor | — | U | I* | — | — | I |
-| Copy assignment | I | I* | U | — | — | I |
-| Move constructor | — | D | D | U | — | I |
-| Move assignment | I | D | D | — | U | I |
-| Destructor | I | I* | I* | — | — | U |
+Each row assumes that the declaration in the first column is the only user-declared constructor, copy operation, move operation, or destructor. A declaration using `= default` or `= delete` still counts as user-declared.
 
 | Symbol | Meaning |
 | --- | --- |
-| I | Implicitly declared and defaulted. |
-| I* | Implicitly declared and defaulted, but its implicit definition is deprecated in this situation. |
-| D | Implicitly declared and defined as deleted. |
-| — | Not implicitly declared. |
-| U | User-declared. |
+| `I` | Implicitly declared and defaulted. |
+| `I*` | Implicitly declared and defaulted, but its implicit definition is deprecated. |
+| `D` | Implicitly declared and defined as deleted. |
+| `—` | Not implicitly declared. |
+| `U` | User-declared. |
+
+| User declaration | Default ctor | Copy ctor | Copy assign | Move ctor | Move assign | Destructor |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| None | I | I | I | I | I | I |
+| Default constructor | **U** | I | I | I | I | I |
+| Other constructor (e.g., `T(int)`) | — | I | I | I | I | I |
+| Copy constructor | — | **U** | I\* | — | — | I |
+| Copy assignment | I | I\* | **U** | — | — | I |
+| Move constructor | — | D | D | **U** | — | I |
+| Move assignment | I | D | D | — | **U** | I |
+| Destructor | I | I\* | I\* | — | — | **U** |
 
 #### How to read the table
 
-Consider the destructor row, `~T()`. Declaring a destructor has three important effects:
+Consider the last row: a class declares only its destructor, such as `~T() = default;`.
 
-- The default constructor is still implicitly declared.
-- Both copy operations are still implicitly declared, although their implicit definitions are deprecated.
-- Neither move operation is implicitly declared.
+- The default constructor is still implicitly declared (`I`).
+- Both copy operations are implicitly declared, but their implicit definitions are deprecated (`I*`).
+- Neither move operation is implicitly declared (`—`).
 
-This explains why adding even a defaulted destructor can cause construction from an rvalue to select a copy constructor instead of a move constructor.
+This explains the earlier example: adding a user-declared destructor suppresses the implicit move operations. Construction from an rvalue may therefore select a copy constructor instead.
+
+Note that **deprecated does not mean deleted**. An implicitly declared copy operation whose implicit definition is deprecated can still be used, provided it is otherwise usable.
 
 #### Four rules worth remembering
 
-1. **Default constructor:** A user-declared constructor or constructor template prevents implicit declaration of the default constructor.
-2. **Move operations:** A user-declared copy constructor, copy assignment operator, move constructor, move assignment operator, or destructor prevents implicit declaration of any otherwise missing move operation.
-3. **Copy operations:** Declaring either move operation causes any implicitly declared copy operations to be defined as deleted.
-4. **Deprecated implicit copies:** A user-declared destructor deprecates the implicit definitions of both copy operations. A user-declared copy constructor similarly deprecates the implicit definition of copy assignment, and a user-declared copy assignment operator deprecates the implicit definition of the copy constructor.
+1. **Default constructor:** A user-declared constructor or constructor template suppresses the implicit declaration of the default constructor.
+
+2. **Move operations:** The compiler implicitly declares a move operation only if the class has no user-declared copy constructor, copy assignment operator, move constructor, move assignment operator, or destructor.
+
+3. **Copy operations:** Declaring either move operation causes any implicitly declared copy operations to be defined as deleted. Explicitly declaring copy operations remains possible.
+
+4. **Deprecated implicit copies:** A user-declared destructor deprecates the implicit definitions of both copy operations. A user-declared copy constructor deprecates the implicit definition of copy assignment, and a user-declared copy assignment operator deprecates the implicit definition of the copy constructor.
 
 !!! warning "Implicitly declared does not mean usable"
 
-    The table summarizes the effects of user declarations. It does not guarantee that every implicitly declared or explicitly defaulted operation is usable.
+    The table describes how user declarations affect other special member functions. It does not guarantee that a defaulted operation is usable.
 
-    For example, a `std::unique_ptr` member can cause a defaulted copy constructor to be defined as deleted, while a `const int` or reference data member can cause defaulted assignment operators to be defined as deleted.
+    For example, a `std::unique_ptr` member causes a defaulted copy constructor to be defined as deleted. A `const int` or reference data member causes defaulted copy and move assignment operators to be defined as deleted.
 
-    Always distinguish whether an operation is declared, whether it is deleted, and whether overload resolution can select it.
+    Always distinguish three questions:
 
-See [default constructors (`[class.default.ctor]`)](https://timsong-cpp.github.io/cppwp/n4861/class.default.ctor), [copy/move constructors (`[class.copy.ctor]`)](https://timsong-cpp.github.io/cppwp/n4861/class.copy.ctor), [copy/move assignment (`[class.copy.assign]`)](https://timsong-cpp.github.io/cppwp/n4861/class.copy.assign), and [deprecated implicit copy definitions (`[depr.impldec]`)](https://timsong-cpp.github.io/cppwp/n4861/depr.impldec).
+    - Is the operation declared?
+    - Is the operation defined as deleted?
+    - Does overload resolution select a function that can legally be used?
+
+For the formal rules, see:
+
+- [Default constructors (`[class.default.ctor]`)](https://timsong-cpp.github.io/cppwp/n4861/class.default.ctor)
+- [Copy and move constructors (`[class.copy.ctor]`)](https://timsong-cpp.github.io/cppwp/n4861/class.copy.ctor)
+- [Copy and move assignment operators (`[class.copy.assign]`)](https://timsong-cpp.github.io/cppwp/n4861/class.copy.assign)
+- [Deprecated implicit copy definitions (`[depr.impldec]`)](https://timsong-cpp.github.io/cppwp/n4861/depr.impldec)
 
 ### Missing moves vs. deleted moves
 
