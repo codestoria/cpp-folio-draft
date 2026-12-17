@@ -354,22 +354,22 @@ Each row assumes that the declaration shown in the first column is the only user
 
 | User declaration | Default ctor | Copy ctor | Copy assign | Move ctor | Move assign | Destructor |
 | --- | --- | --- | --- | --- | --- | --- |
-| None | Implicit | Implicit | Implicit | Implicit | Implicit | Implicit |
-| `T()` | **User-declared** | Implicit | Implicit | Implicit | Implicit | Implicit |
-| `T(int)` | Not declared | Implicit | Implicit | Implicit | Implicit | Implicit |
-| `T(const T&)` | Not declared | **User-declared** | Implicit† | Not declared | Not declared | Implicit |
-| `T& operator=(const T&)` | Implicit | Implicit† | **User-declared** | Not declared | Not declared | Implicit |
-| `T(T&&)` | Not declared | Deleted | Deleted | **User-declared** | Not declared | Implicit |
-| `T& operator=(T&&)` | Implicit | Deleted | Deleted | Not declared | **User-declared** | Implicit |
-| `~T()` | Implicit | Implicit† | Implicit† | Not declared | Not declared | **User-declared** |
+| None | I | I | I | I | I | I |
+| Default constructor | U | I | I | I | I | I |
+| Other non-copy, non-move constructor | — | I | I | I | I | I |
+| Copy constructor | — | U | I* | — | — | I |
+| Copy assignment | I | I* | U | — | — | I |
+| Move constructor | — | D | D | U | — | I |
+| Move assignment | I | D | D | — | U | I |
+| Destructor | I | I* | I* | — | — | U |
 
-| Status | Meaning |
+| Symbol | Meaning |
 | --- | --- |
-| Implicit | Implicitly declared and defaulted. |
-| Implicit† | Implicitly declared and defaulted, but its implicit definition is deprecated in this situation. |
-| Deleted | Implicitly declared and defined as deleted. |
-| Not declared | Not implicitly declared by the compiler. |
-| User-declared | Explicitly declared by the programmer, including declarations using `= default` or `= delete`. |
+| I | Implicitly declared and defaulted. |
+| I* | Implicitly declared and defaulted, but its implicit definition is deprecated in this situation. |
+| D | Implicitly declared and defined as deleted. |
+| — | Not implicitly declared. |
+| U | User-declared. |
 
 #### How to read the table
 
