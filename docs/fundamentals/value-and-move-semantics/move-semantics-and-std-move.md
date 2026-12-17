@@ -383,6 +383,8 @@ This explains the earlier example: adding a user-declared destructor suppresses 
 
 **Deprecated does not mean deleted.** C++17 and C++20 still permit these implicit copy definitions, although relying on them is discouraged. The copy operations remain usable unless other language rules make them unavailable.
 
+For example, a class containing an `int` member and a user-declared destructor can still be copied. If the class instead contains a `std::unique_ptr` member, its defaulted copy constructor is defined as deleted because that member cannot be copied — not because the implicit definition is deprecated.
+
 #### Four rules worth remembering
 
 1. **Default constructor:** A user-declared constructor or constructor template suppresses the implicit declaration of the default constructor.
