@@ -210,7 +210,7 @@ count = 20;  // count is an lvalue
 int* address = &count;
 ```
 
-The expression `count` identifies the existing object. In this example, it can be assigned to and its address can be taken. Neither property alone defines an lvalue: a const object cannot be assigned to through a const lvalue, and a bit-field cannot be addressed directly.
+The expression `count` identifies the existing object. In this example, it can be assigned to and its address can be taken. However, neither assignability nor addressability defines an lvalue: a `const` object is still an lvalue even though it cannot be assigned to through a `const` lvalue, and a bit-field is still an lvalue even though its address cannot be taken directly.
 
 An lvalue does not have to be a variable name. Other common examples include:
 
