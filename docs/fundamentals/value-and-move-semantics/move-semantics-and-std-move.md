@@ -44,7 +44,7 @@ The integer itself stays at the same address throughout. What changes is which `
 
 ??? info "Mental model: value categories vs. resource transfer"
 
-    `std::move` changes only the value category of an expression. It does not alter the state of the object itself.
+    For an object argument, `std::move` produces an xvalue that denotes the same object. It does not modify the object or transfer resources by itself.
 
     Separate two questions:
 
@@ -58,7 +58,7 @@ The integer itself stays at the same address throughout. What changes is which `
 - Distinguish an rvalue cast from an actual move operation.
 - Trace ownership through move construction and move assignment.
 - Reuse moved-from objects without assuming their previous values.
-- Decide when defaulted move operations preserve a class invariant.
+- Distinguish missing, deleted, and usable special member functions, and decide when defaulted moves preserve a class invariant.
 - Explain how `noexcept` affects element relocation in `std::vector`.
 
 ## What exactly does `std::move` do?
@@ -245,124 +245,174 @@ In C++17 and C++20, `return std::move(message);` loses that opportunity because 
 
 ## When does a class need custom move operations?
 
-### Rule of Zero and Rule of Five
+Before writing a move constructor or move assignment operator, answer three questions:
 
-The **Rule of Zero** recommends letting members manage their own resources so the enclosing class needs no custom destructor, copy operations, or move operations. For example, a class that stores its elements in a single `std::vector<int>` can query the vector's size directly.
+1. **Declaration:** Does the class have the operation at all?
+2. **Usability:** If the operation exists, is it usable, and will overload resolution select it?
+3. **Semantics:** If the operation is selected, does its behavior preserve the contracts of both objects?
 
-The **Rule of Five** applies when a class needs to manage a resource or preserve an invariant itself. Consider all five special member functions together. Decide which to implement, explicitly default, or delete. A class that owns an exclusive handle might close it in the destructor, prohibit copying, and transfer the handle in both move operations.
+An operation can be absent, deleted, or perfectly valid at the language level but still inappropriate for the class. These are different problems and require different solutions.
 
-### Which moves does the compiler declare?
+### Why an rvalue can trigger a copy
 
-Each row assumes the listed declaration is the only one you supply among the five. Both `= default` and `= delete` count as user declarations, even for a destructor such as `~T() = default;`.
-
-| User declaration | Move constructor | Move assignment |
-| --- | --- | --- |
-| None of the five | Implicitly declared | Implicitly declared |
-| Destructor | Suppressed | Suppressed |
-| Copy constructor | Suppressed | Suppressed |
-| Copy assignment | Suppressed | Suppressed |
-| Move constructor | User-declared | Suppressed |
-| Move assignment | Suppressed | User-declared |
-
-**Suppressed** means the compiler does not implicitly declare that move operation (though you can still explicitly request it with `= default` when valid). Without a move operation, a copy taking `const T&` may still accept an rvalue.
-
-Declaring either move operation causes any implicitly declared copy constructor and copy assignment operator to be defined as deleted. If you want copies too, declare them explicitly.
-
-### From implicit declaration to definition
-
-The table tells you whether the compiler declares a move operation, not whether that operation is usable. Keep declaration, defaulting, and definition separate.
-
-- **Implicit declaration:** When the conditions above are met, the compiler declares the move operation as a defaulted special member function. The declaration makes the function available for overload resolution, subject to the deletion rules.
-- **Implicit definition:** If the defaulted operation is not deleted, its definition is supplied when required by the language (when it is odr-used or needed for constant evaluation). For example, constructing an object through its move constructor normally odr-uses that constructor.
-- **Definition as deleted:** If the language's requirements for the defaulted operation are not satisfied, the function is defined as deleted instead of receiving a usable implementation. This is different from suppressing its declaration altogether.
-
-For an ordinary non-union class, the defaulted move constructor initializes base and member subobjects from the corresponding source subobjects. The defaulted move assignment operator assigns to those subobjects instead. The required operations must be usable: a selected deleted or inaccessible operation can make the enclosing defaulted move deleted as well.
-
-!!! info "Memberwise move does not mean every member transfers a resource"
-
-    Each class-type subobject uses the operation selected by overload resolution. That operation may be a copy rather than a move. A scalar member such as an `int` simply receives the source value. The compiler does not automatically reset scalar members in the source.
-
-### Requesting defaulted moves explicitly
-
-If a user-declared destructor suppresses implicit move declarations, you can still request memberwise behavior by declaring the move operations with `= default`. Defaulting them on their first declaration subjects them to the same deletion rules as implicitly declared moves; it does not guarantee that they will be usable.
-
-Consider three classes with different special member declarations and member types:
+A user-declared destructor can change how a class is constructed from an rvalue, even if the destructor is explicitly defaulted.
 
 ```cpp
-#include <cassert>
-#include <string>
+#include <iostream>
+#include <type_traits>
 #include <utility>
 
-struct Good {
-    std::string name;
-    // Both move operations are implicitly declared and usable.
+struct Payload {
+    Payload() = default;
+    Payload(const Payload&) { std::cout << "copy\n"; }
+    Payload(Payload&&) noexcept { std::cout << "move\n"; }
 };
 
-struct BadAssign {
-    const int id;
-    std::string name;
-    // Move construction is usable; move assignment is deleted.
+struct Record {
+    Payload payload;
 };
 
-struct Manual {
-    std::string name;
-
-    Manual() = default;
-    ~Manual() = default;  // Suppresses implicit move declarations.
-
-    Manual(Manual&&) = default;
-    Manual& operator=(Manual&&) = default;
+struct RecordWithDestructor {
+    Payload payload;
+    ~RecordWithDestructor() = default;
 };
 
 int main() {
-    Good a{"ready"};
-    Good b = std::move(a);  // Implicitly declared move constructor
-    a = std::move(b);       // Implicitly declared move assignment
-    assert(a.name == "ready");
+    Record a;
+    Record b = std::move(a);
 
-    BadAssign c{42, "ready"};
-    BadAssign d = std::move(c);  // OK: initializes d.id from c.id
-    assert(d.id == 42 && d.name == "ready");
-    // c = std::move(d);  // Error: neither assignment is usable
+    RecordWithDestructor c;
+    RecordWithDestructor d = std::move(c);
 
-    Manual e;
-    e.name = "ready";
-    Manual f = std::move(e);  // Explicitly defaulted move constructor
-    e = std::move(f);         // Explicitly defaulted move assignment
-    assert(e.name == "ready");
+    static_assert(std::is_move_constructible_v<RecordWithDestructor>);
 }
 ```
 
-| Class | Move constructor | Move assignment |
-| --- | --- | --- |
-| `Good` | Implicitly declared and usable | Implicitly declared and usable |
-| `BadAssign` | Implicitly declared and usable | Implicitly declared but defined as deleted |
-| `Manual` | Explicitly defaulted and usable | Explicitly defaulted and usable |
+Output:
 
-The `const int id` member of `BadAssign` illustrates why construction and assignment must be considered separately. Move construction initializes a new `id` from the source value, which is legal. Move assignment would have to assign to an existing `const int`, which is not legal. Both defaulted assignment operators of `BadAssign` are therefore deleted, so assigning from an rvalue fails even though move construction succeeds.
+```text
+move
+copy
+```
 
-For `Manual`, the user-declared destructor would normally prevent either move operation from being implicitly declared. The two explicit `= default` declarations restore memberwise move behavior because its `std::string` member supports both operations. If `Manual` also had a `const int` member, its explicitly defaulted move assignment operator would be defined as deleted too.
+`Record` has an implicitly declared move constructor, which moves its `Payload` member. `RecordWithDestructor` has a user-declared destructor, so its move constructor is not implicitly declared. Its implicitly declared copy constructor can still bind to the xvalue and copies the member. The implicit definition of that copy constructor is deprecated in this situation, but remains permitted under C++17 and C++20.
 
-`= default` requests the compiler's implementation; it does not override the rules that determine whether that implementation is valid. A defaulted move that becomes deleted also behaves differently in overload resolution from one explicitly declared with `= delete`.
+The type trait `std::is_move_constructible_v<T>` tests whether `T` can be constructed from `T&&` in the trait's immediate context. It does not test whether `T` declares a move constructor. That is why the assertion succeeds even for `RecordWithDestructor`.
 
-### Defaulted moves that become deleted vs. explicitly deleted moves
+### The six special member functions
 
-A move operation may be unavailable for different reasons. The distinction matters when an rvalue can also bind to a copy operation taking `const T&`.
+Special member functions govern the creation, copying, moving, assignment, and destruction of class objects. Since C++11, there have been six kinds:
 
-**Overload resolution selects the best viable function, not the best usable function.** An explicitly deleted function can still be a viable candidate: deletion does not prevent its parameters from binding to the arguments or affect its ranking. If the best viable function is deleted or inaccessible, the call is ill-formed; the compiler does not try the next-best candidate.
+| Special member function | Typical declaration |
+| --- | --- |
+| Default constructor | `T()` |
+| Copy constructor | `T(const T&)` |
+| Copy assignment operator | `T& operator=(const T&)` |
+| Move constructor | `T(T&&)` |
+| Move assignment operator | `T& operator=(T&&)` |
+| Destructor | `~T()` |
 
-Defaulted move constructors and move assignment operators that are defined as deleted are a special exception: they are ignored by overload resolution.
+These are conventional signatures, not the only permitted forms. Each kind has its own declaration and definition rules.
 
-| State of the move operation | Overload resolution | When a usable copy taking `const T&` is available |
-| --- | --- | --- |
-| Not declared | No move overload exists. | The copy can be selected. |
-| Defaulted and usable | Participates normally. | The move is selected if it is the best match. |
-| Defaulted but defined as deleted | The deleted move is ignored. | The copy can be selected. |
-| Explicitly deleted with `= delete` | The deleted move still participates. | If the move is the best match, the expression is ill-formed. |
+Distinguish the following terms before examining those rules:
 
-Consider a member type that permits copying but explicitly prohibits moving. What happens when the enclosing class requests a defaulted move constructor?
+| Term | Meaning |
+| --- | --- |
+| Implicitly declared | The compiler introduces a declaration according to the language rules. |
+| Defaulted | The operation is implicitly declared or explicitly requested with `= default`. |
+| Implicitly defined | The compiler supplies the definition of a defaulted operation, rather than the programmer writing its body. |
+| Not implicitly declared | No declaration of that operation is introduced by the compiler. |
+| Defined as deleted | A declaration exists, but using the deleted function where a usable definition is required is ill-formed. |
+
+A non-deleted, implicitly declared move operation is implicitly defined when it is odr-used or needed for constant evaluation. A defaulted operation can instead be defined as deleted if the language requirements are not met.
+
+!!! note "User-declared is not the same as user-provided"
+
+    A function explicitly declared by the programmer is user-declared, including one declared with `= default` or `= delete`.
+
+    A user-declared function is user-provided if it is neither explicitly defaulted nor deleted on its first declaration. For example, `~T() = default;` inside the class is user-declared but not user-provided.
+
+    Defaulting a function after its first declaration makes it user-provided. Such a function is implicitly defined at the point where it is defaulted; if that definition would be deleted, the program is ill-formed. The distinction also matters for properties such as triviality.
+
+### Which special member functions does the compiler declare?
+
+The following table summarizes the interactions under C++17 and C++20. Assume an ordinary non-union class whose bases and members support the necessary operations. Each row contains only the user declaration shown in the first column; it does not specify the implementation of that function.
+
+| User declaration | Default ctor | Copy ctor | Copy assign | Move ctor | Move assign | Destructor |
+| --- | --- | --- | --- | --- | --- | --- |
+| None | I | I | I | I | I | I |
+| Default constructor | U | I | I | I | I | I |
+| Other non-copy, non-move constructor | — | I | I | I | I | I |
+| Copy constructor | — | U | I* | — | — | I |
+| Copy assignment | I | I* | U | — | — | I |
+| Move constructor | — | D | D | U | — | I |
+| Move assignment | I | D | D | — | U | I |
+| Destructor | I | I* | I* | — | — | U |
+
+| Symbol | Meaning |
+| --- | --- |
+| I | Implicitly declared and defaulted. |
+| I* | Implicitly declared and defaulted, but its implicit definition is deprecated in this situation. |
+| D | Implicitly declared and defined as deleted. |
+| — | Not implicitly declared. |
+| U | User-declared. |
+
+Focus on four rules:
+
+- A user-declared constructor or constructor template prevents implicit declaration of the default constructor.
+- A user-declared copy constructor, copy assignment operator, move constructor, move assignment operator, or destructor prevents implicit declaration of any otherwise missing move operation.
+- Declaring either move operation causes any implicitly declared copy constructor and copy assignment operator to be defined as deleted.
+- Declaring a destructor alone does not delete the copy operations. Their implicit definition is deprecated, not prohibited, in that case.
+
+These rules govern which declarations the compiler introduces. They do not guarantee that a defaulted operation is usable. Its definition still depends on the class's bases, members, and other language requirements.
+
+See [copy/move constructors (`[class.copy.ctor]`)](https://timsong-cpp.github.io/cppwp/n4861/class.copy.ctor), [copy/move assignment (`[class.copy.assign]`)](https://timsong-cpp.github.io/cppwp/n4861/class.copy.assign), and [deprecated implicit copy definitions (`[depr.impldec]`)](https://timsong-cpp.github.io/cppwp/n4861/depr.impldec).
+
+### Missing moves vs. deleted moves
+
+Not having a move constructor is different from having one explicitly declared with `= delete`. A missing move overload cannot be selected, whereas an explicitly deleted move overload can still participate in overload resolution.
 
 ```cpp
+#include <type_traits>
+#include <utility>
+
+struct CopyOnly {
+    CopyOnly() = default;
+    CopyOnly(const CopyOnly&) = default;
+};
+
+struct DeletedMove {
+    DeletedMove() = default;
+    DeletedMove(const DeletedMove&) = default;
+    DeletedMove(DeletedMove&&) = delete;
+};
+
+int main() {
+    CopyOnly a;
+    CopyOnly b = std::move(a);  // OK: copy construction
+
+    DeletedMove c;
+    // DeletedMove d = std::move(c);  // Error: deleted move constructor
+
+    static_assert(std::is_move_constructible_v<CopyOnly>);
+    static_assert(!std::is_move_constructible_v<DeletedMove>);
+}
+```
+
+`CopyOnly` has no implicitly declared move constructor because it declares a copy constructor. Its copy constructor can accept the xvalue through `const CopyOnly&`.
+
+For `DeletedMove`, both the copy and move constructors can accept the non-const xvalue, but the move constructor is the better match. Selecting it makes the initialization ill-formed.
+
+**Overload resolution selects the best viable function, not the best usable function.** If the selected function is deleted or inaccessible, overload resolution does not retry with a worse match.
+
+#### The exception: defaulted moves defined as deleted
+
+A defaulted move constructor or move assignment operator that is defined as deleted is ignored by overload resolution. This exception allows an available copy operation to be selected instead.
+
+Consider a member type that supports copying but explicitly deletes its move constructor:
+
+```cpp
+#include <type_traits>
 #include <utility>
 
 struct Member {
@@ -379,50 +429,46 @@ struct DefaultedMove {
     DefaultedMove(DefaultedMove&&) = default;
 };
 
-struct DeletedMove {
-    DeletedMove() = default;
-    DeletedMove(const DeletedMove&) = default;
-    DeletedMove(DeletedMove&&) = delete;
-};
-
 int main() {
     DefaultedMove a;
     DefaultedMove b = std::move(a);  // OK: copy construction
 
-    DeletedMove c;
-    // DeletedMove d = std::move(c);  // Error: deleted move constructor
+    static_assert(std::is_move_constructible_v<DefaultedMove>);
 }
 ```
 
-To understand why the two initializations behave differently, separate the overload resolution for the member from the overload resolution for the enclosing object.
+Separate the overload resolution for the member from the overload resolution for the enclosing object.
 
 **Step 1: Determine whether the defaulted move constructor is usable.**
 
-For `DefaultedMove`, the member initialization in its defaulted move constructor would behave like the following initializer:
+The member initialization would behave like the following initializer:
 
 ```cpp
-// Illustrative excerpt, not a replacement definition.
+// Illustrative excerpt, not a valid replacement definition.
 DefaultedMove(DefaultedMove&& other)
     : member(std::move(other.member)) {}
 ```
 
-The non-const xvalue produced by `std::move(other.member)` can bind to either constructor parameter, `Member&&` or `const Member&`. The move constructor is the better match, even though it is explicitly deleted. The copy constructor is not selected as a fallback merely because the better match is deleted.
-
-Since the member cannot be initialized through the selected constructor, the language rules define the enclosing defaulted move constructor, `DefaultedMove(DefaultedMove&&)`, as deleted. The initializer above illustrates memberwise behavior only; a hand-written constructor with that invalid initializer would itself be ill-formed.
+The xvalue `std::move(other.member)` can bind to both `Member&&` and `const Member&`. The deleted move constructor is the better match. The compiler does not fall back to the member's copy constructor. As a result, the enclosing defaulted move constructor is defined as deleted. A hand-written constructor with that initializer would be ill-formed instead.
 
 **Step 2: Resolve construction of the enclosing object.**
 
-In `DefaultedMove b = std::move(a);`, the outer move constructor is defaulted and defined as deleted, so the special rule makes overload resolution ignore it. The usable copy constructor, `DefaultedMove(const DefaultedMove&)`, can bind to the xvalue and is selected. It copies `member` using `Member(const Member&)`.
+In `DefaultedMove b = std::move(a);`, the enclosing defaulted move constructor is ignored because it is defined as deleted. The available copy constructor of `DefaultedMove` can therefore be selected, and it copies `member`.
 
-For `DeletedMove`, the move constructor is explicitly deleted instead of defaulted. It remains a viable candidate and is a better match for the non-const xvalue than the copy constructor. Selecting it makes the initialization ill-formed.
+Neither step involves attempting a move at runtime and then retrying with a copy. The difference is which functions participate in overload resolution.
 
-Neither case involves trying a move and then retrying with a copy. The difference is whether the deleted move participates in overload resolution at all.
+| State of a move operation | Overload resolution | With a suitable, usable copy operation |
+| --- | --- | --- |
+| Not declared | No move overload exists. | Copy can be selected. |
+| Defaulted and usable | Participates normally. | Move is selected if it is the best match. |
+| Defaulted but defined as deleted | Ignored. | Copy can be selected. |
+| Explicitly deleted with `= delete` | Participates normally. | Ill-formed if the deleted move is selected. |
 
-??? info "Mental model: no move overload vs. a deleted move overload"
+??? info "What if the member has no move constructor?"
 
-    What if you remove the declaration `Member(Member&&) = delete;` from the example?
+    Remove `Member(Member&&) = delete;` from the example. The user-declared copy constructor prevents implicit declaration of a move constructor for `Member`, but copying from an xvalue is still possible.
 
-    The user-declared copy constructor suppresses the implicit declaration of a move constructor for `Member`. Without a move overload, `member(std::move(other.member))` can select `Member(const Member&)` directly. The enclosing defaulted move constructor is now usable: constructing `DefaultedMove` from a non-const xvalue invokes the outer move constructor but copies the inner member.
+    The enclosing defaulted move constructor is now usable. It is selected for `DefaultedMove b = std::move(a);`, but it copies the inner member.
 
     | `Member` move constructor | `DefaultedMove` move constructor | Construction from `std::move(a)` |
     | --- | --- | --- |
@@ -430,19 +476,122 @@ Neither case involves trying a move and then retrying with a copy. The differenc
     | Defaulted and usable | Usable | Outer move, member move |
     | Explicitly deleted | Defined as deleted and ignored | Outer copy, member copy |
 
-    These outcomes assume the copy constructors remain available as in the example and no other subobject prevents moving or copying.
+    These outcomes assume the copy constructors remain available and no other subobject prevents the required operation.
 
-The same distinction between defaulted moves that become deleted and explicitly deleted moves applies to move assignment operators.
+The same distinction applies to move assignment operators. Use `= delete` when you intend to reject calls that would select a particular move overload. Leaving it undeclared, or defaulting it when it becomes deleted, may allow copying instead.
 
-!!! note "Choose between an unavailable move and a prohibited move"
+### Requesting defaulted operations explicitly
 
-    If a class should remain copyable from rvalues without providing a move operation, leave the move undeclared when the special member declaration rules allow it. If memberwise move behavior is appropriate, prefer the Rule of Zero or explicitly request it with `= default` as needed.
+A user-declared destructor prevents implicit declaration of the move operations, but it does not prevent you from requesting them with `= default`. Similarly, you can explicitly request copy operations after declaring moves.
 
-    Use `= delete` when you intend to reject calls that would select the move overload, rather than allowing them to use an available copy operation. A defaulted move that becomes deleted does not enforce that restriction. In either case, copying is possible only if a suitable, usable copy operation is available.
+```cpp
+#include <cassert>
+#include <string>
+#include <type_traits>
+#include <utility>
+
+struct Record {
+    std::string name;
+
+    Record() = default;
+    Record(const Record&) = default;
+    Record& operator=(const Record&) = default;
+    Record(Record&&) = default;
+    Record& operator=(Record&&) = default;
+    ~Record() = default;
+};
+
+int main() {
+    Record a;
+    a.name = "ready";
+
+    Record b = a;             // Copy construction
+    Record c = std::move(b);  // Move construction
+    b = a;                    // Copy assignment
+    a = std::move(c);         // Move assignment
+    assert(a.name == "ready" && b.name == "ready");
+
+    static_assert(std::is_nothrow_move_constructible_v<Record>);
+    static_assert(std::is_nothrow_move_assignable_v<Record>);
+}
+```
+
+All six special member functions are usable here. The string member supplies the required copy, move, and destruction behavior. If the destructor declaration is unnecessary, simply omitting all six declarations is preferable.
+
+An implicitly declared move operation, or one explicitly defaulted on its first declaration without a `noexcept` specifier, receives an implicit exception specification based on the operations needed to construct or assign its subobjects. You do not need to write `noexcept` when the implicit specification is already non-throwing. This becomes important when a vector reallocates, as discussed later.
+
+#### Defaulting does not guarantee usability
+
+For an ordinary non-union class, a defaulted move constructor initializes base and member subobjects from the corresponding source subobjects. A defaulted move assignment operator assigns to them instead. The required operations must be usable; a deleted or inaccessible subobject operation can make the enclosing defaulted move operation deleted.
+
+```cpp
+#include <memory>
+#include <string>
+#include <type_traits>
+
+struct Owner {
+    std::unique_ptr<int> resource;
+
+    Owner() = default;
+    Owner(const Owner&) = default;  // Defined as deleted
+    Owner(Owner&&) = default;       // Usable
+};
+
+struct IdentifiedRecord {
+    const int id;
+    std::string name;
+};
+
+static_assert(!std::is_copy_constructible_v<Owner>);
+static_assert(std::is_move_constructible_v<Owner>);
+static_assert(std::is_copy_constructible_v<IdentifiedRecord>);
+static_assert(std::is_move_constructible_v<IdentifiedRecord>);
+static_assert(!std::is_copy_assignable_v<IdentifiedRecord>);
+static_assert(!std::is_move_assignable_v<IdentifiedRecord>);
+```
+
+`Owner` cannot copy its `std::unique_ptr` member. Its defaulted copy constructor is therefore deleted. If exclusive ownership is intentional, explicitly deleting the copy operations can communicate that policy more clearly. If independent copies are needed, choose a suitable representation or implement the intended copy semantics.
+
+`IdentifiedRecord` can initialize a new `const int` member from an existing value, but cannot assign to that member after construction. Both defaulted assignment operators are deleted. Reference data members also cause defaulted copy and move assignment operators to be deleted, although a class with an lvalue-reference member can still be copy-constructed and move-constructed if its other members permit it.
+
+!!! info "Memberwise move does not mean every member transfers a resource"
+
+    Each class-type subobject uses the operation selected by overload resolution, which may be a copy. A scalar member such as an `int` or a raw pointer simply receives the source value. The compiler does not automatically reset scalar members in the source or infer ownership from a pointer's type.
+
+### Rule of Zero and Rule of Five
+
+Prefer the **Rule of Zero**: let resource-owning members manage their own lifetimes, and avoid user-declared copy operations, move operations, and destructors when the resulting behavior satisfies the class's contract.
+
+```cpp
+#include <string>
+#include <vector>
+
+struct Document {
+    std::string title;
+    std::vector<int> pages;
+};
+```
+
+`Document` needs no custom copy, move, or destruction logic. Its members provide the necessary behavior, and the compiler-generated operations compose that behavior. The Rule of Zero does not imply that every class is copyable: a class containing a `std::unique_ptr` can be move-only without declaring any of these five functions.
+
+If a class directly manages a resource or needs special behavior to preserve an invariant, follow the **Rule of Five**: consider the destructor, both copy operations, and both move operations together. Implement, explicitly default, delete, or leave them implicit as appropriate. The default constructor is not one of the five, although its availability may also need attention.
+
+Neither rule requires writing all five function bodies. For example, an exclusive handle owner may need a custom destructor and custom moves but should delete copying. Defaulting a move of a raw owning pointer merely copies the address; it does not implement a transfer of ownership or clear the source pointer.
+
+Use this decision process when designing a class:
+
+| Situation | Preferred approach |
+| --- | --- |
+| Memberwise behavior preserves the class contract, with no conflicting declarations | Rule of Zero |
+| Memberwise behavior is correct, but implicit declarations are suppressed | Explicitly default the required operations. |
+| An operation must be prohibited | Explicitly delete it. |
+| Memberwise behavior violates ownership rules or class invariants | Redesign the representation or implement custom operations. |
+
+A compiler-generated move can be usable and non-throwing yet still violate a class invariant. The following example shows why checking the declaration and overload resolution is not enough.
 
 ### Keeping the pointer and size consistent
 
-Now consider a `Buffer` that stores an owning pointer and a separate count. Its contract promises that every index below `size()` refers to an accessible element. A defaulted move handles the members independently.
+Consider a `Buffer` that stores an owning pointer and a separate count. Its contract promises that every index below `size()` refers to an accessible element. A defaulted move handles the members independently.
 
 | Member | Effect of a defaulted move | Source after moving a three-element buffer |
 | --- | --- | --- |
@@ -483,6 +632,7 @@ public:
 
     std::size_t size() const noexcept { return size_; }
 
+    // Precondition: index < size().
     int& operator[](std::size_t index) noexcept {
         return data_[index];
     }
@@ -578,7 +728,7 @@ The standard specifies the exception guarantees and leaves the exact sequence of
     - `std::is_nothrow_move_constructible_v<T>` is false.
     - `std::is_copy_constructible_v<T>` is true.
 
-    These traits describe which initializations are possible. They do not tell you which constructor runs. For example, if a class has a non-throwing copy constructor taking `const T&` and no move constructor, construction from `T&&` can still succeed without throwing.
+    These traits test the corresponding initialization in its immediate context (including whether it is non-throwing for `std::is_nothrow_move_constructible_v<T>`). They do not tell you which constructor runs. For example, if a class has a non-throwing copy constructor taking `const T&` and no move constructor, construction from `T&&` can still succeed without throwing.
 
 The table assumes that the element type has a usable move constructor.
 
@@ -603,6 +753,7 @@ Because `Buffer` is move-only and its move constructor is `noexcept` (it never t
 - **Moving too early:** Finish any work that depends on the original value before passing it to a consuming operation.
 - **Assuming moved-from objects are empty:** Rely on the type's documented postconditions, not on observations from one implementation.
 - **Forcing a move in a return statement:** Return eligible local objects by name to preserve NRVO and implicit move.
+- **Confusing missing and deleted moves:** A missing move may permit copying; an explicitly deleted move can make the call ill-formed. A defaulted move defined as deleted is ignored by overload resolution.
 - **Defaulting moves without checking invariants:** Inspect both the source and destination, especially when one member describes a resource owned by another.
 
 When reviewing a move, trace the resource owner before and after the operation. Then check whether both objects still satisfy their contracts.
@@ -675,6 +826,7 @@ Item c = std::move(fixed);
 | The source is `const` | Expect a copy or a compile error with conventional move operations. `std::move` preserves `const`. |
 | Returning an eligible local by value | Write `return local;` to allow NRVO or implicit move. |
 | Reusing a moved-from object | Rely on the type's guarantees or assign a fresh value first. |
+| A move operation is unavailable | Distinguish a missing declaration from a deleted definition; check whether copying is still allowed. |
 | Implementing a move | Check the invariants of both objects and account for any resource the destination already owns. |
 
 Keep three rules in mind during code review:
@@ -689,5 +841,7 @@ Keep three rules in mind during code review:
 - [`std::move_if_noexcept`](https://en.cppreference.com/cpp/utility/move_if_noexcept) — See how copy availability and exception guarantees affect vector reallocation.
 - [Move constructors](https://en.cppreference.com/cpp/language/move_constructor) — Review implicit declaration, definition, and deletion rules for move construction.
 - [Move assignment operators](https://en.cppreference.com/cpp/language/move_assignment) — Compare the corresponding rules for assignment, including const and reference members.
+- [Explicitly defaulted functions (`[dcl.fct.def.default]`)](https://timsong-cpp.github.io/cppwp/n4861/dcl.fct.def.default) — Review defaulting, implicit definitions, and user-provided functions.
+- [Exception specifications (`[except.spec]`)](https://timsong-cpp.github.io/cppwp/n4861/except.spec) — Review implicit exception specifications for defaulted operations.
 - [The rule of three, five, and zero](https://en.cppreference.com/cpp/language/rule_of_three) — Compare designs that manage a resource directly with those that delegate ownership to members.
 - [Const in Function Parameters and Return Types](../qualifiers-and-mutability/const-in-functions-and-returns.md#returning-const-by-value) — See why returning a `const` value can change which assignment operator runs.
