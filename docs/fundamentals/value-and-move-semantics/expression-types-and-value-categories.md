@@ -318,8 +318,7 @@ Since C++17, a prvalue can initialize its result object directly. However, some 
 
 In such contexts, the **temporary materialization conversion** allows a prvalue of complete object type `T` to be converted into an xvalue of type `T`. The prvalue is evaluated with a temporary object as its result object, initializing that object directly. The resulting xvalue denotes the newly initialized temporary object.
 
-In other words, materialization makes a temporary object available to operations that need to identify it. It does not create an intermediate object and then copy or move from it.
-For example, in `Widget&& ref = make_widget();`, the temporary is the result object of `make_widget()`. The reference binds to that object without invoking a copy or move constructor.
+In other words, materialization makes a temporary object available to operations that need to identify it. It does not create an intermediate object and then copy or move from it. For example, in `Widget&& ref = make_widget();`, the temporary is the result object of `make_widget()`. The reference binds to that object without invoking a copy or move constructor.
 
 #### Binding a prvalue to a reference
 
