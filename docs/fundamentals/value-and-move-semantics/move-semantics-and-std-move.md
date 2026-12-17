@@ -568,7 +568,14 @@ An implicitly declared move operation, or one explicitly defaulted on its first 
 
 #### Defaulting does not guarantee usability
 
-For an ordinary non-union class, a defaulted move constructor initializes base and member subobjects from the corresponding source subobjects. A defaulted move assignment operator assigns to them instead. The required operations must be usable; a deleted or inaccessible subobject operation can make the enclosing defaulted move operation deleted.
+For an ordinary non-union class, defaulted move operations work on its base and member subobjects individually. This behavior is known as **memberwise move**.
+
+- A defaulted move constructor initializes each base and member subobject from the corresponding source subobject.
+- A defaulted move assignment operator assigns to each base and member subobject from the corresponding source subobject.
+
+These operations depend on the types of the individual subobjects. If a required operation is deleted or inaccessible, the enclosing defaulted move operation may also be defined as deleted.
+
+Consider the following two classes:
 
 ```cpp
 #include <memory>
@@ -601,9 +608,36 @@ static_assert(!std::is_move_assignable_v<IdentifiedRecord>);
 
 `IdentifiedRecord` can initialize a new `const int` member from an existing value, but cannot assign to that member after construction. Both defaulted assignment operators are deleted. Reference data members also cause defaulted copy and move assignment operators to be deleted, although a class with an lvalue-reference member can still be copy-constructed and move-constructed if its other members permit it.
 
-!!! info "Memberwise move does not mean every member transfers a resource"
+#### Memberwise move does not move every member
 
-    Each class-type subobject uses the operation selected by overload resolution, which may be a copy. A scalar member such as an `int` or a raw pointer simply receives the source value. The compiler does not automatically reset scalar members in the source or infer ownership from a pointer's type.
+Even when a defaulted move operation is usable, its behavior depends on the types of the individual subobjects.
+
+Consider the `IdentifiedRecord` class from the preceding example:
+
+```cpp
+struct IdentifiedRecord {
+    const int id;
+    std::string name;
+};
+```
+
+When an `IdentifiedRecord` object is move-constructed, its members behave differently:
+
+| Member | Operation | Effect on the source member |
+| --- | --- | --- |
+| `id` | Copies the integer value | Remains unchanged. |
+| `name` | Invokes the move constructor of `std::string` | Left in a valid but unspecified state. |
+
+The enclosing class has a move constructor, but this does not mean that every member transfers a resource.
+
+More generally:
+
+- Class-type subobjects use the constructor or assignment operator selected by overload resolution. That operation may be a copy rather than a move.
+- Scalar members, such as integers and raw pointers, simply copy their values. Their source values are not automatically reset.
+
+The compiler knows how to perform these individual operations, but it does not understand the ownership relationships or invariants of the enclosing class.
+
+This raises an important design question: when is memberwise behavior sufficient, and when does a class need custom operations?
 
 ### Rule of Zero and Rule of Five
 
