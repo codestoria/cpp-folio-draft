@@ -328,7 +328,7 @@ An implicitly declared move operation does not necessarily have a definition imm
 
 If the requirements for a defaulted operation are not satisfied, such as when a required member operation is deleted or inaccessible, the defaulted operation can instead be defined as deleted.
 
-??? info "When is an implicit definition required?"
+!!! info "When is an implicit definition required?"
 
     ODR stands for the **One Definition Rule**, a set of C++ rules governing the definitions of entities in a program.
 
