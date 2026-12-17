@@ -324,12 +324,15 @@ Distinguish the following terms before examining those rules:
 | Not implicitly declared | No declaration of that operation is introduced by the compiler. |
 | Defined as deleted | A declaration exists, but using the deleted function where a usable definition is required is ill-formed. |
 
-A non-deleted, implicitly declared move operation is implicitly defined when it is odr-used or needed for constant evaluation. A defaulted operation can instead be defined as deleted if the language requirements are not met.
+An implicitly declared move operation does not necessarily have a definition immediately. If the operation is not defined as deleted, the compiler implicitly defines it when the language requires its definition — for example, when it is used to construct or assign an object.
 
-??? info "What does odr-used mean?"
+If the requirements for a defaulted operation are not satisfied, such as when a required member operation is deleted or inaccessible, the defaulted operation can instead be defined as deleted.
 
-    ODR stands for the One Definition Rule, a set of C++ rules governing the definitions of entities in a program.
-    In this context, calling a special member function is a typical example of odr-use: the program requires a definition of that function.
+??? info "When is an implicit definition required?"
+
+    ODR stands for the **One Definition Rule**, a set of C++ rules governing the definitions of entities in a program.
+
+    In this context, a function is *odr-used* when it is used in a way that requires its definition. Calling a move constructor to initialize an object is a typical example.
 
     Formally, an implicitly declared move constructor or move assignment operator that is not defined as deleted is implicitly defined when it is odr-used or needed for constant evaluation.
 
