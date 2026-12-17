@@ -199,9 +199,7 @@ After a successful move, the source object remains alive. **Its type determines 
 
 ### Finish reading before you move
 
-Suppose a queue and an audit log both need the same message.
-If you move the message into the queue first, you can no longer rely on its contents when you write the log.
-Copy the message for the log while its contents are known, then move it into the queue.
+Suppose a queue and an audit log both need the same message. If you move the message into the queue first, you can no longer rely on its contents when you write the log. Copy the message for the log while its contents are known, then move it into the queue.
 
 ```cpp
 #include <cassert>
@@ -236,13 +234,9 @@ std::string make_message() {
 }
 ```
 
-Here `return message;` permits **named return value optimization (NRVO)**.
-The compiler can construct `message` directly in the result's storage.
-If it skips NRVO, implicit move lets the string's move constructor take over.
+Here `return message;` permits **named return value optimization (NRVO)**. The compiler can construct `message` directly in the result's storage. If it skips NRVO, implicit move lets the string's move constructor take over.
 
-In C++17 and C++20, `return std::move(message);` loses that opportunity because NRVO requires the operand to name the local variable directly.
-If the local and return types differ beyond cv-qualification, NRVO is already unavailable.
-An eligible local can still benefit from implicit move when constructing the result through a conversion.
+In C++17 and C++20, `return std::move(message);` loses that opportunity because NRVO requires the operand to name the local variable directly. If the local and return types differ beyond cv-qualification, NRVO is already unavailable. An eligible local can still benefit from implicit move when constructing the result through a conversion.
 
 | Return expression | C++17 / C++20 behavior for an eligible non-const local `T` |
 | --- | --- |
@@ -252,25 +246,19 @@ An eligible local can still benefit from implicit move when constructing the res
 
 !!! note "NRVO is not guaranteed copy elision"
 
-    NRVO is optional, even in C++17 and C++20.
-    Returning a matching prvalue such as `T{}` follows different rules: the result is constructed directly without requiring a separate temporary to be moved from.
-    Do not add `std::move` merely to force a move that may not be needed.
+    NRVO is optional, even in C++17 and C++20. Returning a matching prvalue such as `T{}` follows different rules: the result is constructed directly without requiring a separate temporary to be moved from. Do not add `std::move` merely to force a move that may not be needed.
 
 ## When does a class need custom move operations?
 
 ### Rule of Zero and Rule of Five
 
-The **Rule of Zero** recommends letting members manage their own resources so the enclosing class needs no custom destructor, copy operations, or move operations.
-For example, a class that stores its elements in a single `std::vector<int>` can query the vector's size directly.
+The **Rule of Zero** recommends letting members manage their own resources so the enclosing class needs no custom destructor, copy operations, or move operations. For example, a class that stores its elements in a single `std::vector<int>` can query the vector's size directly.
 
-The **Rule of Five** applies when a class needs to manage a resource or preserve an invariant itself.
-Consider all five special member functions together. Decide which to implement, explicitly default, or delete.
-A class that owns an exclusive handle might close it in the destructor, prohibit copying, and transfer the handle in both move operations.
+The **Rule of Five** applies when a class needs to manage a resource or preserve an invariant itself. Consider all five special member functions together. Decide which to implement, explicitly default, or delete. A class that owns an exclusive handle might close it in the destructor, prohibit copying, and transfer the handle in both move operations.
 
 ### Which moves does the compiler declare?
 
-Each row assumes the listed declaration is the only one you supply among the five.
-Both `= default` and `= delete` count as user declarations, even for a destructor such as `~T() = default;`.
+Each row assumes the listed declaration is the only one you supply among the five. Both `= default` and `= delete` count as user declarations, even for a destructor such as `~T() = default;`.
 
 | User declaration | Move constructor | Move assignment |
 | --- | --- | --- |
@@ -281,11 +269,9 @@ Both `= default` and `= delete` count as user declarations, even for a destructo
 | Move constructor | User-declared | Suppressed |
 | Move assignment | Suppressed | User-declared |
 
-**Suppressed** means the compiler does not implicitly declare that move operation (though you can still explicitly request it with `= default` when valid).
-Without a move operation, a copy taking `const T&` may still accept an rvalue.
+**Suppressed** means the compiler does not implicitly declare that move operation (though you can still explicitly request it with `= default` when valid). Without a move operation, a copy taking `const T&` may still accept an rvalue.
 
-Declaring either move operation causes any implicitly declared copy constructor and copy assignment operator to be defined as deleted.
-If you want copies too, declare them explicitly.
+Declaring either move operation causes any implicitly declared copy constructor and copy assignment operator to be defined as deleted. If you want copies too, declare them explicitly.
 
 ### From implicit declaration to definition
 
@@ -299,14 +285,11 @@ For an ordinary non-union class, the defaulted move constructor initializes base
 
 !!! info "Memberwise move does not mean every member transfers a resource"
 
-    Each class-type subobject uses the operation selected by overload resolution. That operation may be a copy rather than a move.
-    A scalar member such as an `int` simply receives the source value.
-    The compiler does not automatically reset scalar members in the source.
+    Each class-type subobject uses the operation selected by overload resolution. That operation may be a copy rather than a move. A scalar member such as an `int` simply receives the source value. The compiler does not automatically reset scalar members in the source.
 
 ### Requesting defaulted moves explicitly
 
-If a user-declared destructor suppresses implicit move declarations, you can still request memberwise behavior by declaring the move operations with `= default`.
-Defaulting them on their first declaration subjects them to the same deletion rules as implicitly declared moves; it does not guarantee that they will be usable.
+If a user-declared destructor suppresses implicit move declarations, you can still request memberwise behavior by declaring the move operations with `= default`. Defaulting them on their first declaration subjects them to the same deletion rules as implicitly declared moves; it does not guarantee that they will be usable.
 
 Consider three classes with different special member declarations and member types:
 
@@ -361,9 +344,7 @@ int main() {
 | `BadAssign` | Implicitly declared and usable | Implicitly declared but defined as deleted |
 | `Manual` | Explicitly defaulted and usable | Explicitly defaulted and usable |
 
-The `const int id` member of `BadAssign` illustrates why construction and assignment must be considered separately.
-Move construction initializes a new `id` from the source value, which is legal. Move assignment would have to assign to an existing `const int`, which is not legal.
-Both defaulted assignment operators of `BadAssign` are therefore deleted, so assigning from an rvalue fails even though move construction succeeds.
+The `const int id` member of `BadAssign` illustrates why construction and assignment must be considered separately. Move construction initializes a new `id` from the source value, which is legal. Move assignment would have to assign to an existing `const int`, which is not legal. Both defaulted assignment operators of `BadAssign` are therefore deleted, so assigning from an rvalue fails even though move construction succeeds.
 
 For `Manual`, the user-declared destructor would normally prevent either move operation from being implicitly declared. The two explicit `= default` declarations restore memberwise move behavior because its `std::string` member supports both operations. If `Manual` also had a `const int` member, its explicitly defaulted move assignment operator would be defined as deleted too.
 
@@ -373,9 +354,7 @@ For `Manual`, the user-declared destructor would normally prevent either move op
 
 A move operation may be unavailable for different reasons. The distinction matters when an rvalue can also bind to a copy operation taking `const T&`.
 
-**Overload resolution selects the best viable function, not the best usable function.**
-An explicitly deleted function can still be a viable candidate: deletion does not prevent its parameters from binding to the arguments or affect its ranking.
-If the best viable function is deleted or inaccessible, the call is ill-formed; the compiler does not try the next-best candidate.
+**Overload resolution selects the best viable function, not the best usable function.** An explicitly deleted function can still be a viable candidate: deletion does not prevent its parameters from binding to the arguments or affect its ranking. If the best viable function is deleted or inaccessible, the call is ill-formed; the compiler does not try the next-best candidate.
 
 Defaulted move constructors and move assignment operators that are defined as deleted are a special exception: they are ignored by overload resolution.
 
@@ -432,22 +411,15 @@ DefaultedMove(DefaultedMove&& other)
     : member(std::move(other.member)) {}
 ```
 
-The non-const xvalue produced by `std::move(other.member)` can bind to either constructor parameter, `Member&&` or `const Member&`.
-The move constructor is the better match, even though it is explicitly deleted.
-The copy constructor is not selected as a fallback merely because the better match is deleted.
+The non-const xvalue produced by `std::move(other.member)` can bind to either constructor parameter, `Member&&` or `const Member&`. The move constructor is the better match, even though it is explicitly deleted. The copy constructor is not selected as a fallback merely because the better match is deleted.
 
-Since the member cannot be initialized through the selected constructor, the language rules define the enclosing defaulted move constructor, `DefaultedMove(DefaultedMove&&)`, as deleted.
-The initializer above illustrates memberwise behavior only; a hand-written constructor with that invalid initializer would itself be ill-formed.
+Since the member cannot be initialized through the selected constructor, the language rules define the enclosing defaulted move constructor, `DefaultedMove(DefaultedMove&&)`, as deleted. The initializer above illustrates memberwise behavior only; a hand-written constructor with that invalid initializer would itself be ill-formed.
 
 **Step 2: Resolve construction of the enclosing object.**
 
-In `DefaultedMove b = std::move(a);`, the outer move constructor is defaulted and defined as deleted, so the special rule makes overload resolution ignore it.
-The usable copy constructor, `DefaultedMove(const DefaultedMove&)`, can bind to the xvalue and is selected.
-It copies `member` using `Member(const Member&)`.
+In `DefaultedMove b = std::move(a);`, the outer move constructor is defaulted and defined as deleted, so the special rule makes overload resolution ignore it. The usable copy constructor, `DefaultedMove(const DefaultedMove&)`, can bind to the xvalue and is selected. It copies `member` using `Member(const Member&)`.
 
-For `DeletedMove`, the move constructor is explicitly deleted instead of defaulted.
-It remains a viable candidate and is a better match for the non-const xvalue than the copy constructor.
-Selecting it makes the initialization ill-formed.
+For `DeletedMove`, the move constructor is explicitly deleted instead of defaulted. It remains a viable candidate and is a better match for the non-const xvalue than the copy constructor. Selecting it makes the initialization ill-formed.
 
 Neither case involves trying a move and then retrying with a copy. The difference is whether the deleted move participates in overload resolution at all.
 
@@ -455,9 +427,7 @@ Neither case involves trying a move and then retrying with a copy. The differenc
 
     What if you remove the declaration `Member(Member&&) = delete;` from the example?
 
-    The user-declared copy constructor suppresses the implicit declaration of a move constructor for `Member`.
-    Without a move overload, `member(std::move(other.member))` can select `Member(const Member&)` directly.
-    The enclosing defaulted move constructor is now usable: constructing `DefaultedMove` from a non-const xvalue invokes the outer move constructor but copies the inner member.
+    The user-declared copy constructor suppresses the implicit declaration of a move constructor for `Member`. Without a move overload, `member(std::move(other.member))` can select `Member(const Member&)` directly. The enclosing defaulted move constructor is now usable: constructing `DefaultedMove` from a non-const xvalue invokes the outer move constructor but copies the inner member.
 
     | `Member` move constructor | `DefaultedMove` move constructor | Construction from `std::move(a)` |
     | --- | --- | --- |
@@ -548,9 +518,7 @@ int main() {
 
 The two member operations serve different purposes. `std::move(other.data_)` lets the destination's smart pointer take the array. `std::exchange(other.size_, 0)` returns the old count and writes zero into the source. Writing `std::move(other.size_)` would leave that count unchanged.
 
-For distinct buffers, `data_ = std::move(other.data_)` has the effect of `data_.reset(other.data_.release())` followed by assignment of the deleter. The source gives up its pointer, then `reset` stores that pointer in the destination and deletes the previous array, if any.
-The `this != &other` check makes self-move assignment a no-op for this class.
-Both move operations are `noexcept` because `std::unique_ptr` pointer transfer and integer operations do not throw here.
+For distinct buffers, `data_ = std::move(other.data_)` has the effect of `data_.reset(other.data_.release())` followed by assignment of the deleter. The source gives up its pointer, then `reset` stores that pointer in the destination and deletes the previous array, if any. The `this != &other` check makes self-move assignment a no-op for this class. Both move operations are `noexcept` because `std::unique_ptr` pointer transfer and integer operations do not throw here.
 
 ??? info "Mental model: member validity vs. class invariants"
 
