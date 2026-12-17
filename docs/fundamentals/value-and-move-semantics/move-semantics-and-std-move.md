@@ -329,12 +329,9 @@ A non-deleted, implicitly declared move operation is implicitly defined when it 
 ??? info "What does odr-used mean?"
 
     ODR stands for the One Definition Rule, a set of C++ rules governing the definitions of entities in a program.
-
     In this context, calling a special member function is a typical example of odr-use: the program requires a definition of that function.
 
     Formally, an implicitly declared move constructor or move assignment operator that is not defined as deleted is implicitly defined when it is odr-used or needed for constant evaluation.
-
-    The complete rules for ODR and odr-use are beyond the scope of this article.
 
 !!! note "User-declared is not the same as user-provided"
 
