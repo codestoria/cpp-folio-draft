@@ -34,9 +34,7 @@ int main() {
 }
 ```
 
-Look at what each line creates.
-Line A creates a reference to the existing smart pointer.
-Line B initializes a separate smart pointer, transferring ownership from `source` to `owner`.
+Look at what each line creates. Line A creates a reference to the existing smart pointer. Line B initializes a separate smart pointer, transferring ownership from `source` to `owner`.
 
 The integer itself stays at the same address throughout. What changes is which `std::unique_ptr` is responsible for deleting it.
 
@@ -65,9 +63,7 @@ The integer itself stays at the same address throughout. What changes is which `
 
 ## What exactly does `std::move` do?
 
-`std::move` is a function template provided by `<utility>`.
-For object arguments, it produces an xvalue that designates the same object, preserving its cv-qualification.
-This allows overload resolution to consider operations that accept rvalue references.
+`std::move` is a function template provided by `<utility>`. For object arguments, it produces an xvalue that designates the same object, preserving its cv-qualification. This allows overload resolution to consider operations that accept rvalue references.
 
 Its essential implementation is equivalent to the following (under the C++17 / C++20 baseline):
 
@@ -81,10 +77,7 @@ constexpr std::remove_reference_t<T>&& move_cast(T&& value) noexcept {
 }
 ```
 
-`std::remove_reference_t<T>` removes any reference from the deduced type before `&&` is added.
-It does not remove `const`.
-There is no resource-transfer logic in the function body.
-The operation that receives the result determines whether anything is copied, moved, or left unchanged.
+`std::remove_reference_t<T>` removes any reference from the deduced type before `&&` is added. It does not remove `const`. There is no resource-transfer logic in the function body. The operation that receives the result determines whether anything is copied, moved, or left unchanged.
 
 ### Reference binding is not resource transfer
 
@@ -93,13 +86,9 @@ Return to the two lines in the opening example:
 - **Line A** binds a reference. `alias` and `source` name the same smart pointer. No second smart pointer exists yet.
 - **Line B** constructs a new smart pointer. The expression `alias` is an lvalue, so `std::move(alias)` lets the constructor take ownership. The move constructor of `std::unique_ptr` leaves `source` null. The raw pointer `original` still points to the integer.
 
-If you replace line B with `auto owner = alias;`, the compiler tries to copy the smart pointer.
-That fails because `std::unique_ptr` prohibits copying.
-With a copyable type such as `std::string`, the same omission can silently produce a copy.
+If you replace line B with `auto owner = alias;`, the compiler tries to copy the smart pointer. That fails because `std::unique_ptr` prohibits copying. With a copyable type such as `std::string`, the same omission can silently produce a copy.
 
-For a fixed, non-const object type `T`, an ordinary `T&&` can bind to an rvalue of type `T` but not directly to an lvalue of that type.
-A `const T&` can bind to both.
-In line A, you could spell out the reference type as `std::unique_ptr<int>&&`.
+For a fixed, non-const object type `T`, an ordinary `T&&` can bind to an rvalue of type `T` but not directly to an lvalue of that type. A `const T&` can bind to both. In line A, you could spell out the reference type as `std::unique_ptr<int>&&`.
 
 !!! note "A named rvalue reference used as an expression is an lvalue"
 
@@ -134,9 +123,7 @@ move
 copy
 ```
 
-The first cast produces an `Item` xvalue, which can bind to `Item&&`.
-The second produces a `const Item` xvalue, which cannot bind to a non-const `Item&&`.
-The copy constructor accepts `const Item&`, so it is selected instead.
+The first cast produces an `Item` xvalue, which can bind to `Item&&`. The second produces a `const Item` xvalue, which cannot bind to a non-const `Item&&`. The copy constructor accepts `const Item&`, so it is selected instead.
 
 If copying is unavailable, as with `std::unique_ptr`, moving from a const source in this way can fail to compile.
 
@@ -181,10 +168,7 @@ int main() {
 | Construct `second` | `first` | `second` owns it. |
 | Assign to `second` | `second` | `second` deleted it during assignment. |
 
-The declaration `auto first = std::move(source);` invokes a move constructor, not a move assignment operator.
-There is no previous resource in `first` to release.
-By contrast, `second = std::move(first);` assigns to an existing owner, so its previous integer must be accounted for.
-Here, `second` takes the pointer from `first` and deletes the integer that held `7`. The destination object itself stays alive.
+The declaration `auto first = std::move(source);` invokes a move constructor, not a move assignment operator. There is no previous resource in `first` to release. By contrast, `second = std::move(first);` assigns to an existing owner, so its previous integer must be accounted for. Here, `second` takes the pointer from `first` and deletes the integer that held `7`. The destination object itself stays alive.
 
 [![Move construction transfers 42 to first. Move assignment transfers 42 to second and deletes the integer holding 7.][move-construction-vs-assignment]][move-construction-vs-assignment]
 
@@ -197,9 +181,7 @@ Here, `second` takes the pointer from `first` and deletes the integer that held 
 
 ## What can you do with the source?
 
-After a successful move, the source object remains alive. **Its type determines what you can rely on after the move.**
-Unless specified otherwise, moved-from standard-library objects are in a *valid but unspecified state*.
-Their invariants still hold, and you can call operations whose preconditions are satisfied.
+After a successful move, the source object remains alive. **Its type determines what you can rely on after the move.** Unless specified otherwise, moved-from standard-library objects are in a *valid but unspecified state*. Their invariants still hold, and you can call operations whose preconditions are satisfied.
 
 | Source after a move to a distinct object | What you can rely on | Safe next step |
 | --- | --- | --- |
@@ -209,16 +191,11 @@ Their invariants still hold, and you can call operations whose preconditions are
 
 ??? info "Mental model: valid state vs. known value"
 
-    A valid but unspecified state is not an invalid or dangling object.
-    The object's invariants still hold, but its exact value need not be specified.
+    A valid but unspecified state is not an invalid or dangling object. The object's invariants still hold, but its exact value need not be specified.
 
-    A moved-from string may be empty or nonempty.
-    You can query its size, clear it, or assign another string to it.
-    You cannot assume that it still contains the original text, or call `front()` without establishing that it is nonempty.
+    A moved-from string may be empty or nonempty. You can query its size, clear it, or assign another string to it. You cannot assume that it still contains the original text, or call `front()` without establishing that it is nonempty.
 
-    Some types provide stronger guarantees.
-    A `std::unique_ptr` moved into a distinct owner is guaranteed to become null.
-    Do not generalize that guarantee to every movable type.
+    Some types provide stronger guarantees. A `std::unique_ptr` moved into a distinct owner is guaranteed to become null. Do not generalize that guarantee to every movable type.
 
 ### Finish reading before you move
 
