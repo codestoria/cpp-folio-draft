@@ -4,7 +4,6 @@ description: "Distinguish declared types from expression types, understand the f
 tags:
   - expression types
   - value categories
-  - decltype
   - move semantics
 ---
 
