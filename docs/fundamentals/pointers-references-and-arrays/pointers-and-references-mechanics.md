@@ -57,7 +57,7 @@ The second line of output hides an important difference. **`*ptr` names `b`, and
 - Predict the effects of initialization, assignment, and multiple levels of indirection.
 - Recognize uninitialized and null pointers, and spot dangling pointers and references.
 - Separate C++ language guarantees from ABI conventions and compiler optimizations.
-- Choose pointers or references based on an interface's contract.
+- Choose parameter and return types based on whether a target is required, who owns it, and how long it stays alive.
 
 ## The object model
 
@@ -80,7 +80,9 @@ In `int* ptr = &a;`, the expression `&a` supplies the initial **pointer value**.
 
 ### A pointer variable is an object
 
-A pointer variable has its own type, lifetime, and storage. Its value can point to an object or function, point past the end of an array, be null, or be invalid. You can even take its address. What type do you need to store the address of an `int*`?
+A pointer variable has its own type, lifetime, and storage. Its value can point to an object (including an array element) or a function, represent a position just past the end of an array, be null, or be invalid.
+
+A pointer variable is itself an object, so you can take its address. What type do you need to store the address of an `int*`?
 
 ```cpp
 #include <iostream>
@@ -106,9 +108,15 @@ Each dereference here produces an **lvalue**. In this example, you can use the r
 
 The last line prints the size of the pointer object in bytes. An `int*` commonly occupies 8 bytes on 64-bit desktop platforms.
 
+??? info "What can a `void*` point to?"
+
+    A `void*` can hold the address of an object without specifying its type. For example, given `int value = 42;`, you can write `void* addr = &value;`. The object is still an `int`. To read it, convert the pointer back to the correct type, as in `*static_cast<int*>(addr)`.
+
+    Use `const void*` for the address of a `const` object. Standard C++ provides no implicit conversion from a function pointer to `void*`.
+
 ### A reference is not an object
 
-A reference can bind to an object or a function. What happens if you try to take the address of the reference itself?
+A reference can bind to an object or a function. There is no reference type `void&`. What happens if you try to take the address of the reference itself?
 
 ```cpp
 #include <iostream>
@@ -146,7 +154,7 @@ int& ref = nullptr;  // Error: cannot bind an int& to nullptr
 
 Array elements must be objects, and a pointer can point to an object or a function. A reference is neither, so C++ rules out both arrays of references and pointers to references.
 
-The last declaration tries to bind an `int&` to `nullptr`, which provides no `int` to bind to. A reference has no null state of its own. It can, however, name a pointer that holds a null value, as we'll see in [References to pointer objects](#references-to-pointer-objects).
+The last declaration fails because `nullptr` has type `std::nullptr_t` and cannot initialize an `int&`. A reference has no null state of its own. It can, however, name a pointer that holds a null value, as we'll see in [References to pointer objects](#references-to-pointer-objects).
 
 ### Storing aliases in a container
 
@@ -390,11 +398,13 @@ The two assertions reach the same result in different ways. When given a referen
 
 By contrast, `sizeof(ptr)` measures the pointer object itself. Its size can differ from `sizeof(int)`. On a typical x86-64 desktop, these sizes are 8 and 4 bytes, respectively. For a general `T&`, `sizeof(T&)` is ill-formed if `T` is an incomplete object type or a function type.
 
-### Pointer arithmetic has boundaries
+### What do `++p` and `++ref` change?
+
+Built-in pointer arithmetic requires a pointer to a complete object type. Standard C++ therefore rules out incrementing a `void*` or a function pointer.
 
 For a pointer into an array, adding or subtracting an offset must keep the result within the array or one position past its end. You can use that **one-past pointer** as a stopping point. Dereferencing it or advancing it farther has undefined behavior. For pointer arithmetic, a single object that is not an array element behaves like an array of length one.
 
-What does `++ref` increment when `ref` and a pointer start at the same array element?
+Suppose `p` points to the first element of an array and `ref` names that same element. Predict the result of each increment.
 
 ```cpp
 #include <iostream>
@@ -418,6 +428,8 @@ Output:
 
 Here `++ref` is equivalent to `++items[0]`. It changes the first integer from `10` to `11`. The reference has no independent address value to advance. The expression `++p` advances the pointer to `items[1]`, so `*p` reads `20` while `ref` still names the first element.
 
+What if `ref` were an `int*&` bound to `p` instead? Then `++ref` would advance `p` itself, subject to the same bounds. In both cases, the binding stays fixed. The type of the object that `ref` names determines what the increment does.
+
 ## When pointers and references dangle
 
 ### Null, uninitialized, and dangling pointers
@@ -433,7 +445,7 @@ A pointer can be safe to test even when it cannot be dereferenced. The distincti
 
 A reference must have a binding, but that binding can outlive the target. A pointer or reference that outlives its target is said to **dangle**.
 
-### Returning pointers and references safely
+### Why pointers and references to automatic locals dangle
 
 Both functions below have the same lifetime bug. A compiler may warn about either return statement.
 
@@ -455,7 +467,7 @@ Each `local` is destroyed as its function returns. Reading the integer through e
 
     Once the target's storage duration ends, a pointer to that storage becomes invalid. In C++17 and C++20, dereferencing that invalid pointer has undefined behavior. Even comparing its value with `nullptr` has implementation-defined behavior.
 
-When an API **borrows** an object, it uses the object without taking ownership. Identify the owner and document how long callers can use the result. For example, resetting a `std::unique_ptr` can destroy the object it owns. Erasing an element from a container can also invalidate pointers and references to other elements, depending on the container.
+A reference requires a target when it binds. That target can still be destroyed before the next use. When a function **borrows** an object, it uses that object without taking ownership. If it returns a pointer or reference to the object, the caller needs to know [how long the result remains valid](#returning-a-reference-or-a-pointer).
 
 ## Assembly and ABI perspective
 
@@ -602,6 +614,78 @@ The first two calls increment the same counter. The third call passes `nullptr`,
 
 [borrowing-contract-interfaces]: ../../assets/figures/fundamentals/pointers-references-and-arrays/pointers-and-references-mechanics/borrowing-contract-interfaces.jpg
 
+A pointer parameter can also require a valid target. Check the function's contract before passing `nullptr`.
+
+### Returning a reference or a pointer
+
+Suppose a program stores each counter as an integer in a map keyed by ID. A missing counter might indicate a configuration error, or it might be an ordinary search result. The same collection can support both policies.
+
+```cpp
+#include <iostream>
+#include <map>
+
+using Counters = std::map<int, int>;
+
+int& require_counter(Counters& counters, int id) {
+    return counters.at(id);
+}
+
+int* find_counter(Counters& counters, int id) {
+    auto it = counters.find(id);
+    if (it == counters.end()) {
+        return nullptr;
+    }
+    return &it->second;
+}
+
+int main() {
+    Counters counters{{7, 10}};
+
+    int& count = require_counter(counters, 7);
+    ++count;
+
+    if (int* p = find_counter(counters, 7)) {
+        ++*p;
+    }
+
+    std::cout << count << '\n';
+    std::cout << std::boolalpha << (find_counter(counters, 9) == nullptr) << '\n';
+}
+```
+
+Output:
+
+```text
+12
+true
+```
+
+Both increments change the same integer. The first takes it from `10` to `11`, and the second takes it to `12`. The local iterator `it` goes out of scope when `find_counter` returns, but the integer belongs to the map in `main`.
+
+| Question | `require_counter` | `find_counter` |
+| --- | --- | --- |
+| What happens if the ID exists? | Returns a reference to the stored integer. | Returns a pointer to the same integer. |
+| What happens if the ID is missing? | `at` throws `std::out_of_range`. | Returns `nullptr`. |
+| What must the caller do? | Supply a known ID or be prepared for an exception. | Check for a match before dereferencing the result. |
+
+A reference return promises a target **when the function returns normally**. The function can still report failure by throwing. A pointer return lets the caller handle absence as an ordinary result.
+
+**Who owns the integer?** The map does. Neither function transfers ownership or extends the integer's lifetime. Erasing ID `7` or destroying the map makes both the reference and any saved pointer to that integer dangle. Erasing a different ID leaves them valid. Other containers have different invalidation rules.
+
+If you need the current value after the entry is erased, copy it while the entry is still alive. For example, `int snapshot = count;` creates an independent integer.
+
+### References in class interfaces
+
+References also let class operations work directly with existing objects. For a class `T`, three common declarations illustrate different roles.
+
+| Declaration | Role of the reference |
+| --- | --- |
+| `T(const T& other);` | A typical copy constructor reads the source through a const reference. |
+| `T(T&& other);` | A typical move constructor can reuse resources from the source. Binding the parameter alone transfers nothing. |
+| `T& operator+=(const T& rhs);` | Returning `*this` by reference lets `(a += b) += c` update `a` twice. |
+
+For a selection that can change, a pointer member is a natural fit. For example, a non-owning member declared as `Counter* selected = nullptr;` can point to a different counter after each selection, and `nullptr` can represent an empty selection. Clear the selection before the owner destroys the selected counter.
+
 ### Practical decision table
 
 For a small, inexpensive value that the function only needs to read, passing by value is often simplest. When the function needs access to an existing object, decide whether the caller must supply one, whether the function may modify it, and who owns it.
@@ -619,7 +703,7 @@ For a small, inexpensive value that the function only needs to read, passing by 
 | Transfer exclusive ownership | `std::unique_ptr<T>` by value | The recipient takes responsibility for the object. |
 | Share ownership | `std::shared_ptr<T>` by value | The recipient participates in shared lifetime management. |
 
-A pointer parameter can also require a valid target. Check the function's contract before passing `nullptr`. For return values, use a reference when a result is guaranteed and a pointer when the search can fail. In either case, document how long the result remains valid.
+For a lookup that only allows reading, return `const T&` or `const T*` as appropriate. The same lifetime rules apply.
 
 ## Common pitfalls
 
@@ -730,6 +814,8 @@ When reading an assignment, **identify the object on the left**. In the opening 
 - [Reference initialization (`[dcl.init.ref]`)](https://timsong-cpp.github.io/cppwp/n4861/dcl.init.ref) — Trace how a reference binds to its target.
 - [Sizeof (`[expr.sizeof]`)](https://timsong-cpp.github.io/cppwp/n4861/expr.sizeof) — Check what the operator measures for a reference type.
 - [Storage duration (`[basic.stc]`)](https://timsong-cpp.github.io/cppwp/n4861/basic.stc) — Review when pointer values become invalid and how that affects their use.
+- [Pointer conversions (`[conv.ptr]`)](https://timsong-cpp.github.io/cppwp/n4861/conv.ptr) — Check the conversions from object pointers to pointers to `void`.
+- [Associative containers (`[associative.reqmts]`)](https://timsong-cpp.github.io/cppwp/n4861/associative.reqmts) — Check which operations invalidate references to map elements.
 - [Pointer declaration](https://en.cppreference.com/cpp/language/pointer) — Compare pointers to objects, functions, and class members.
 - [Reference declaration](https://en.cppreference.com/cpp/language/reference) — Check which reference types you can form and when a reference can dangle.
 - [Itanium C++ ABI, Reference Parameters](https://itanium-cxx-abi.github.io/cxx-abi/abi.html#reference-parameters) — See how a reference argument is passed across a function call.
