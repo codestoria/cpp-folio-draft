@@ -106,7 +106,7 @@ Each dereference here produces an **lvalue**. In this example, you can use the r
 - `*pp` is an `int*` lvalue designating `ptr`. Both sides of `*pp == ptr` read the same pointer object, so the second comparison is also `true`.
 - `**pp` is an `int` lvalue designating `value`. Reading it would give you `42`.
 
-The last line prints the size of the pointer object in bytes. An `int*` commonly occupies 8 bytes on 64-bit desktop platforms.
+The last line of output gives the size of the pointer object in bytes. An `int*` commonly occupies 8 bytes on 64-bit desktop platforms.
 
 ??? info "What can a `void*` point to?"
 
@@ -199,27 +199,62 @@ int& r;            // Ill-formed local definition
 
 The declaration of `p` is valid, but its value is indeterminate. Under C++17 and C++20, even testing `if (p)` before assigning a value would cause undefined behavior (UB). When you have no target yet, initialize the pointer to `nullptr`, as with `q`. You can safely test `q` before deciding whether to dereference it.
 
-A pointer with static storage duration, such as a local `static int* p;` or a namespace-scope `int* p;`, is zero-initialized to a null pointer value in these declarations.
+A pointer with static storage duration and no explicit initializer is zero-initialized to a null pointer value. This applies to both a local `static int* p;` and a namespace-scope `int* p;`.
 
-A local reference definition such as `int& r;` is ill-formed. A later assignment cannot establish the binding because assignment through a reference already requires an existing target.
+The local definition `int& r;` is ill-formed because it provides no target for `r`. You cannot fix it by writing `r = x;` on the next line. That assignment would already need an object to write to.
 
-Some reference declarations can omit the initializer because the binding is established in a different context.
+### When can a reference declaration omit the initializer?
+
+A declaration can specify a reference type even when the target is supplied elsewhere. In the following program, all four marked declarations omit an initializer. Trace how each one leads back to the same integer, `x`.
 
 ```cpp
-void update(int& value);  // Function parameter
+#include <iostream>
+
+void increment(int& value);  // A: Function parameter
+int& get_value();            // B: Return type
 
 struct Holder {
-    int& ref;             // Non-static data member
+    int& ref;                // C: Reference member
 };
 
-extern int& alias;        // Declaration without a definition
+extern int& alias;           // D: Declaration without a definition
+
+int x = 10;
+int& alias = x;
+
+void increment(int& value) {
+    ++value;
+}
+
+int& get_value() {
+    return x;
+}
+
+int main() {
+    Holder h{x};
+    increment(x);
+    ++get_value();
+    ++h.ref;
+    ++alias;
+
+    std::cout << x << '\n';
+}
 ```
 
-- **Function parameter.** The call `update(x)` binds `value` to `x`.
-- **Reference member.** The initialization `Holder h{x};` binds `h.ref` to `x`.
-- **`extern` declaration.** A definition such as `int& alias = x;` establishes the binding elsewhere.
+Output:
 
-In all three cases, the declaration can omit the initializer. The reference still requires a target when initialized.
+```text
+14
+```
+
+| Declaration | Where does the binding come from? |
+| --- | --- |
+| A. Function parameter | The call `increment(x)` binds `value` to the argument `x`. |
+| B. Return type | The statement `return x;` makes the call `get_value()` refer to `x`, so `++get_value()` increments `x`. |
+| C. Reference member | `Holder h{x};` binds `h.ref` to `x` when `h` is initialized. |
+| D. `extern` declaration | The definition `int& alias = x;` supplies the initializer omitted from the earlier declaration. |
+
+Each increment adds one to `x`. The namespace-scope integer stays alive throughout `main`, so all four uses are valid. None of these declarations creates an unbound reference that you can bind later by assignment.
 
 ### Assignment cannot reseat a reference
 
@@ -446,7 +481,31 @@ Output:
 
 Here `++ref` is equivalent to `++items[0]`. It changes the first integer from `10` to `11`. The reference has no independent address value to advance. The expression `++p` advances the pointer to `items[1]`, so `*p` reads `20` while `ref` still names the first element.
 
-What if `ref` were an `int*&` bound to `p` instead? Then `++ref` would advance `p` itself, subject to the same bounds. In both cases, the binding stays fixed. The type of the object that `ref` names determines what the increment does.
+What changes if the reference names a pointer? Compare these two increments in a fresh example.
+
+```cpp
+#include <iostream>
+
+int main() {
+    int items[] = {10, 20};
+    int* p = &items[0];
+    int& value_ref = *p;
+    int*& pointer_ref = p;
+
+    ++value_ref;    // Increments items[0]
+    ++pointer_ref;  // Advances p to items[1]
+
+    std::cout << value_ref << ' ' << *p << '\n';
+}
+```
+
+Output:
+
+```text
+11 20
+```
+
+The expression `*p` identifies the first element when `value_ref` is initialized. Advancing `p` changes what `*p` identifies, but `value_ref` still names that first element. Both references keep their original bindings.
 
 ## When pointers and references dangle
 
@@ -807,7 +866,7 @@ int& make_value() {
 
 ## Quick reference
 
-Assume `T` is a complete object type, `p` is a local variable of type `T*`, and `r` is a local reference of type `T&`.
+Assume `T` is a complete object type, `p` is a local variable of type `T*`, and `r` is a local reference of type `T&`. Member access and increment apply only when the types involved support those operations.
 
 | Property | Pointer variable `p` | Lvalue reference `r` |
 | --- | --- | --- |
