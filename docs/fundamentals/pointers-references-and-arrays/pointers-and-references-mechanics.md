@@ -621,8 +621,6 @@ For a small, inexpensive value that the function only needs to read, passing by 
 
 A pointer parameter can also require a valid target. Check the function's contract before passing `nullptr`. For return values, use a reference when a result is guaranteed and a pointer when the search can fail. In either case, document how long the result remains valid.
 
-For an example of transferring ownership while the object stays at the same address, see [Move Semantics and `std::move`](../value-and-move-semantics/move-semantics-and-std-move.md).
-
 ## Common pitfalls
 
 | Mistake | What to do instead |
