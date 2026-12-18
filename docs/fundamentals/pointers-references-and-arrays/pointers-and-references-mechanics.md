@@ -201,15 +201,25 @@ The declaration of `p` is valid, but its value is indeterminate. Under C++17 and
 
 A pointer with static storage duration, such as a local `static int* p;` or a namespace-scope `int* p;`, is zero-initialized to a null pointer value in these declarations.
 
-A local reference definition such as `int& r;` is ill-formed. A reference must be bound to a target when it is initialized. A later assignment cannot establish that binding because assignment through a reference already requires an existing target.
+A local reference definition such as `int& r;` is ill-formed. A later assignment cannot establish the binding because assignment through a reference already requires an existing target.
 
-However, some reference declarations can omit the initializer because the binding is established elsewhere.
+Some reference declarations can omit the initializer because the binding is established in a different context.
 
-- **Function parameters.** A reference parameter is initialized from the corresponding argument when the function is called.
-- **Non-static data members.** A reference member can be initialized when an object of the enclosing class is constructed.
-- **`extern` declarations.** An `extern` declaration can introduce a reference whose definition provides the initializer elsewhere.
+```cpp
+void update(int& value);  // Function parameter
 
-In each case, the declaration may omit the initializer, but the reference still requires a binding when initialized.
+struct Holder {
+    int& ref;             // Non-static data member
+};
+
+extern int& alias;        // Declaration without a definition
+```
+
+- **Function parameter.** The call `update(x)` binds `value` to `x`.
+- **Reference member.** The initialization `Holder h{x};` binds `h.ref` to `x`.
+- **`extern` declaration.** A definition such as `int& alias = x;` establishes the binding elsewhere.
+
+In all three cases, the declaration can omit the initializer. The reference still requires a target when initialized.
 
 ### Assignment cannot reseat a reference
 
