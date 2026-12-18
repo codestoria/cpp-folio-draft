@@ -11,12 +11,12 @@ tags:
 !!! info "Before you begin"
 
     - **Standard baseline:** C++17 / C++20
-    - **Prerequisites:** Variable declarations, pointers, references, and initialization.
+    - **Prerequisites:** Variable declarations and initialization. For a refresher, see [Pointers and References: Core Mechanics](../pointers-references-and-arrays/pointers-and-references-mechanics.md).
 
 Why can you copy a `const int` into an ordinary `int`, but not a `const int*` into an ordinary `int*`?
 
 ```cpp
-// Declaration excerpt (not a standalone program).
+// Declaration excerpt.
 const int value = 42;
 int copy = value;  // OK
 const int* ptr = &value;
@@ -41,7 +41,7 @@ A copy of `ptr` would still point to `value`. If C++ allowed `int* other = ptr;`
 - Read declarations containing multiple pointer levels.
 - Recognize unsafe qualification conversions during code review.
 
-## What exactly is `const`?
+## What does `const` qualify?
 
 [![C++ Top-Level vs. Low-Level const: Where does the const restriction apply?][cpp-top-level-vs-low-level-const]][cpp-top-level-vs-low-level-const]
 
@@ -54,6 +54,10 @@ Start with two questions whenever you encounter a `const` declaration:
 
 Top-level `const` answers the first question.
 Low-level `const` describes qualification below the outermost level of a type, such as the type pointed to by a pointer or the type referred to by a reference.
+
+??? info "Terminology in the C++ standard"
+
+    This tutorial uses *low-level const* for qualification below the outermost level of a type. When looking up the formal rules, search for *cv-qualification*, *qualification conversions*, and *reference initialization*.
 
 ### Top-level `const`
 
@@ -79,7 +83,7 @@ const int* p = &x;
 const int& r = x;
 ```
 
-C++ enforces `const` through compile-time type checking. Think of `p` and `r` as read-only handles[^handle-model] to `x`. The compiler rejects both `*p = 20;` and `r = 20;`, but `x = 20;` is valid. After that assignment, both `*p` and `r` read as `20`. The restriction applies to the access path.
+C++ enforces `const` through compile-time type checking. Think of `p` and `r` as read-only access paths to `x`. The compiler rejects both `*p = 20;` and `r = 20;`, but `x = 20;` is valid. After that assignment, both `*p` and `r` read as `20`. The restriction applies to the access path.
 
 !!! note "References are not objects"
 
@@ -96,7 +100,7 @@ C++ enforces `const` through compile-time type checking. Think of `p` and `r` as
 | `int* const p` | Yes | No | No | Yes |
 | `const int* const p` | Yes | Yes | No | No |
 
-The declarations in the table describe types, not complete initialized definitions. The modification column assumes that the pointer designates a live, valid object of the appropriate type.
+The declarations in the table describe types, not complete initialized definitions. The last column assumes that the pointer designates a live, valid object of the appropriate type.
 
 Each pointer starts at `&x`. Consider the two operations independently. Can `p = &y` redirect the pointer to `y`? Can `*p = 25` change `x` through the original pointer?
 
@@ -142,9 +146,9 @@ Output:
 
 The two pointers to `const int` observe changes made through mutable access paths. Read-only access is not a snapshot.
 
-## Copying and assigning const-qualified types
+## Copying, assignment, and reference binding
 
-### Copying a value does not preserve top-level const
+### How top-level `const` affects scalar copies
 
 ```cpp
 #include <iostream>
@@ -172,7 +176,7 @@ Output:
 10 20
 ```
 
-For these scalar copies, the destination's declaration determines whether the new object is const-qualified. That is why `copy = 100;` succeeds while `source` keeps its original value.
+For these scalar copies, the destination's declaration determines whether the new object is const-qualified. Here, `copy` is mutable. Writing `const int copy = source;` instead would make the new integer read-only as well.
 
 The same rule explains why `int* movable = fixed;` works. The top-level `const` in `int* const` prevents reassignment of `fixed`. You can still read its value, `&x`, to initialize another pointer.
 
@@ -189,7 +193,7 @@ At first, `fixed` and `movable` are two distinct pointers to the same integer, `
 
     `int* const p = &x;` initializes a const pointer. A later `p = &y;` is an assignment and is ill-formed. Ignoring source top-level qualification during a value copy does not make an existing const destination assignable.
 
-### Low-level const must respect qualification rules
+### Why does `int*` convert to `const int*` but not vice versa?
 
 ```cpp
 #include <iostream>
@@ -213,7 +217,7 @@ Output:
 25
 ```
 
-Converting `int*` to `const int*` adds qualification to the pointed-to type[^qualification-conversion]. This conversion is safe because it narrows access to the integer. The original pointer, `writable`, can still change `x`, and `*readable` observes the new value.
+Converting `int*` to `const int*` adds qualification to the pointed-to type. This conversion is safe because it narrows access to the integer. The original pointer, `writable`, can still change `x`, and `*readable` observes the new value.
 
 Why does the compiler reject `int* invalid = readable;` even though `x` is mutable here? A `const int*` can also point to an integer defined as `const`, such as `value` in the opening example. If the reverse conversion were allowed in that case, `*invalid = 99;` would modify a const object, causing undefined behavior. C++ therefore rejects the implicit conversion based on the pointer types alone.
 
@@ -226,7 +230,7 @@ Why does the compiler reject `int* invalid = readable;` even though `x` is mutab
 | `const int* const` to `const int*` | Yes | Drops only top-level qualification |
 | `const int* const` to `int*` | No | Would remove pointee qualification |
 
-### Reference binding follows the target type
+### Binding references to existing objects
 
 ```cpp
 #include <iostream>
@@ -253,7 +257,7 @@ Output:
 30 20
 ```
 
-Binding a reference creates no copy of the integer. Here, `writable = 30;` assigns directly to `x`, so `readable` also observes `30`. If `int& invalid = y;` were allowed, `invalid = 40;` would likewise assign directly to `y`, which was defined as `const`. That is why the compiler rejects the binding.
+All three references bind directly to existing integers. None of these bindings creates a separate integer. Here, `writable = 30;` assigns directly to `x`, so `readable` also observes `30`. If `int& invalid = y;` were allowed, `invalid = 40;` would likewise assign directly to `y`, which was defined as `const`. That is why the compiler rejects the binding.
 
 A `const int&` permits no such assignment. It can safely bind to either the mutable `x` or the const `y`, as `readable` and `fixed_value` do here.
 
@@ -291,7 +295,7 @@ Working outward from `p` (from right to left):
 
 The outermost pointer is mutable. Both inner qualifications are low-level relative to `p`.
 
-For declarations involving arrays, functions, and parentheses, the clockwise / spiral rule can be a useful reading aid. It is not a substitute for the declaration grammar: postfix array and function declarators bind more tightly than prefix pointer declarators unless parentheses change the grouping.
+For declarations involving arrays, functions, and parentheses, the spiral rule can be a useful reading aid. It is not a substitute for the declaration grammar: postfix array and function declarators bind more tightly than prefix pointer declarators unless parentheses change the grouping.
 
 !!! info "Declarator grouping examples"
 
@@ -313,9 +317,11 @@ Read `IntPtr` as a single type. It already means “pointer to `int`,” so `con
 
 You can check the distinction by asking which assignment compiles. Here, `*p = 20;` changes `x`, but `p = nullptr;` would try to reassign the const pointer.
 
-## Why do multiple pointer levels need extra care?
+## Qualification conversions with multiple pointer levels
 
-Adding `const` is not universally safe at arbitrary pointer depths. For example, `int**` cannot implicitly convert to `const int**`.
+### Why `int**` cannot convert to `const int**`
+
+If `int*` converts to `const int*`, why can't we apply the same change one level deeper? Follow the pointer that both paths would let us reach.
 
 ```cpp
 #include <iostream>
@@ -340,17 +346,34 @@ Output:
 
 If `const int** unsafe = pp;` were allowed, `unsafe` and `pp` would both point to `p`. Given a `const int` object `c`, assigning its address to `*unsafe` (`*unsafe = &c;`) would update `p` to point to `c`. Because `p` still has type `int*`, writing `*p = 99;` would then attempt to modify a const object through a non-const access path, resulting in undefined behavior.
 
-Adding `const` to the intermediate pointer (`const int* const* safe = pp;`) closes this loophole: `*safe` cannot be assigned to, so reassigning the intermediate pointer through `safe` is rejected at compile time. This follows C++ qualification conversion rules, which require `const` at each intermediate pointer level between the outermost pointer and the newly qualified type.
+### How an intermediate `const` makes the conversion safe
 
-## Common pitfalls and engineering habits
+Through `safe`, you can read the pointer stored in `p` and the integer it points to. You cannot replace that pointer or write to the integer. The original path through `p` still allows writes to `x`.
 
-- **Confusing pointer stability with target immutability:** `int* const` fixes the pointer value, not the integer it points to.
-- **Assuming read-only access means immutable storage:** a `const int*` can point to a mutable integer that changes elsewhere.
-- **Declaring several pointers on one line:** in `const int* p = nullptr, q = 0;`, only `p` is a pointer. Prefer one declaration per line.
-- **Using casts to silence qualification errors:** `const_cast` can remove qualification syntactically, but modifying an object originally defined as const through the resulting access path causes undefined behavior. Prefer correcting the interface instead.
-- **Overgeneralizing scalar copy rules:** class types can impose additional restrictions through their constructors and assignment operators. Template deduction and `auto` also have their own rules.
+```cpp
+// Inside main(), after the preceding example.
+[[maybe_unused]] int y = 20;
+// *safe = &y;   // Error: cannot replace p through safe.
+// **safe = 30;  // Error: cannot write to x through safe.
+*p = 30;         // OK: **safe now reads 30.
+```
 
-For a function that only reads an integer through a pointer, prefer a parameter of type `const int*` over `int* const`. The former restricts modification through the parameter; the latter only prevents reassignment of the local pointer parameter. Top-level qualification of a by-value parameter is not part of the function type.
+| Destination type | Implicit conversion from `int**`? | What the new path allows |
+| --- | --- | --- |
+| `int**` | Yes | Replace the inner pointer and write to the integer |
+| `int* const*` | Yes | Write to the integer while keeping the inner pointer fixed |
+| `const int**` | No | Would allow storing a pointer to a const integer in an `int*` |
+| `const int* const*` | Yes | Read both the inner pointer and the integer |
+
+For these pointer types, adding qualification at a deeper level requires `const` on every intervening pointer in the destination type. The outermost pointer can still be reassigned. In `const int* const*`, the middle `const` is what prevents `*safe = &y;`.
+
+## Common pitfalls
+
+- **Confusing a fixed pointer with a read-only target.** `int* const` fixes the address stored in the pointer. You can still modify the integer through it.
+- **Treating read-only access as a snapshot.** A `const int*` can point to a mutable integer that changes elsewhere.
+- **Declaring several pointers on one line.** In `const int* p = nullptr, q = 0;`, only `p` is a pointer.
+- **Casting away `const` to silence an error.** Writing through the resulting pointer has undefined behavior if the integer itself is const.
+- **Extending scalar copy rules to classes.** A class's constructors and assignment operators determine which copies are possible.
 
 ## Self-check
 
@@ -416,6 +439,8 @@ int* const p = &x;
 
 ## Quick reference
 
+Assume `T` is an unqualified, non-pointer object type.
+
 | Type | How to read it |
 | --- | --- |
 | `const T` | Const object of type `T` |
@@ -424,8 +449,6 @@ int* const p = &x;
 | `const T* const` | Const pointer to const `T` |
 | `const T&` | Reference to const `T` |
 | `const T* const*` | Pointer to const pointer to const `T` (outermost pointer mutable) |
-
-In this table, assume `T` is an unqualified, non-pointer object type.
 
 Keep three rules in mind during code review:
 
@@ -437,17 +460,6 @@ Keep three rules in mind during code review:
 
 - [CV-qualifiers](https://en.cppreference.com/cpp/language/cv) — Check how a type's qualifiers restrict access through a particular expression.
 - [Implicit conversions](https://en.cppreference.com/cpp/language/implicit_conversion) — Use the qualification conversion rules to see why `int**` cannot convert to `const int**`.
-
-
-[^handle-model]: **Handle mental model (for static access rules).**
-
-    1. **Analogy, not runtime permissions:** Pointers and references act like "handles" (similar to file descriptors or sockets) — they represent access paths rather than the target object itself. `const` is a compile-time type rule rather than a runtime permission system.
-    2. **Path-scoped limits vs. undefined behavior:** `const` restricts operations through *that specific access path*. Modifying an object originally defined as `const` through *any* path is undefined behavior.
-    3. **Different paths, different write capabilities:** Multiple access paths to the same underlying object (such as `int*`, `const int*`, and `int&`) can expose different write permissions.
-
-
-[^qualification-conversion]: **Qualification conversion.**
-
-    1. **What it changes:** A qualification conversion adjusts `const` and `volatile` qualifiers across pointer or pointer-to-member levels without changing the underlying type structure.
-    2. **Adding `const`:** Converting `int*` to `const int*` adds pointee qualification and is safe because it narrows allowed operations along that access path.
-    3. **Removing `const`:** Implicitly dropping `const` from a target type can turn a read-only path into a writable one, so it is disallowed.
+- [`[conv.qual]`](https://timsong-cpp.github.io/cppwp/n4861/conv.qual) — Check the formal rule for adding qualification at multiple pointer levels.
+- [`[dcl.ref]`](https://timsong-cpp.github.io/cppwp/n4861/dcl.ref) — Review the restrictions on reference types.
+- [Const in Function Parameters and Return Types](const-in-functions-and-returns.md) — Compare `int* const` and `const int*` in function declarations.
