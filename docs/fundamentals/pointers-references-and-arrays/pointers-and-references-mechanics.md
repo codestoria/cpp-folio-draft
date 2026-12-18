@@ -104,8 +104,6 @@ Each dereference here produces an **lvalue**. In this example, you can use the r
 - `*pp` is an `int*` lvalue designating `ptr`. Both sides of `*pp == ptr` read the same pointer object, so the second comparison is also `true`.
 - `**pp` is an `int` lvalue designating `value`. Reading it would give you `42`.
 
-An lvalue can also identify a function, and some lvalues identify objects you cannot modify. For the full definition, see [Expression Types and Value Categories](../value-and-move-semantics/expression-types-and-value-categories.md).
-
 The last line prints the size of the pointer object in bytes. An `int*` commonly occupies 8 bytes on 64-bit desktop platforms.
 
 ### A reference is not an object
