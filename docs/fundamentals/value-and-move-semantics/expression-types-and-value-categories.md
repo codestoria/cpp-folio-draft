@@ -670,9 +670,10 @@ Determine the expression type, value category, and result of `decltype((expr))` 
     | `value + 1` | `int` | `prvalue` | `int` |
     | `std::move(value)` | `int` | `xvalue` | `int&&` |
 
-    The most easily missed entries are `right` and `"hello"`. Although `right` is declared as `int&&`, its name is an lvalue of type `int`. The string literal is an lvalue of array type, not a pointer or a prvalue.
+    The most easily missed entries are `right` and `"hello"`.
 
-    Without the extra parentheses, `decltype(right)` instead yields the declared type `int&&`.
+    - `right` is declared as `int&&`, but its name is an lvalue of type `int`. Consequently, `decltype(right)` yields `int&&`, while `decltype((right))` yields `int&`.
+    - `"hello"` is an lvalue of array type, not a pointer or a prvalue.
 
 ### Exercise 2: Which overload is selected?
 
