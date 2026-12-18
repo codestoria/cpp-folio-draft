@@ -201,7 +201,15 @@ The declaration of `p` is valid, but its value is indeterminate. Under C++17 and
 
 A pointer with static storage duration, such as a local `static int* p;` or a namespace-scope `int* p;`, is zero-initialized to a null pointer value in these declarations.
 
-The ordinary local definition `int& r;` is ill-formed. A later assignment would already need a target to write to. Other declarations can leave the binding to a different context. A call initializes a reference parameter, construction initializes a reference member, and an `extern` declaration can refer to a definition elsewhere.
+A local reference definition such as `int& r;` is ill-formed. A reference must be bound to a target when it is initialized. A later assignment cannot establish that binding because assignment through a reference already requires an existing target.
+
+However, some reference declarations can omit the initializer because the binding is established elsewhere.
+
+- **Function parameters.** A reference parameter is initialized from the corresponding argument when the function is called.
+- **Non-static data members.** A reference member can be initialized when an object of the enclosing class is constructed.
+- **`extern` declarations.** An `extern` declaration can introduce a reference whose definition provides the initializer elsewhere.
+
+In each case, the declaration may omit the initializer, but the reference still requires a binding when initialized.
 
 ### Assignment cannot reseat a reference
 
