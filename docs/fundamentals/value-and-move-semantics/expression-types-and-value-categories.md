@@ -138,9 +138,9 @@ The three primary categories differ in how they combine identity and rvalue clas
 
 | Category | Identifies an entity? | Is an rvalue? | Example |
 | --- | --- | --- | --- |
-| `lvalue` | Yes | No | `value` names an existing integer. |
-| `xvalue` | Yes | Yes | `std::move(value)` treats that integer as expiring. |
-| `prvalue` | No | Yes | `value + 1` computes a result. |
+| `lvalue`  | Yes | No  | `value` names an existing integer.                        |
+| `xvalue`  | Yes | Yes | `std::move(value)` treats that integer as expiring.       |
+| `prvalue` | No  | Yes | Numeric literals, arithmetic results, calls returning `T` |
 
 !!! warning "An rvalue does not guarantee a move"
 
@@ -772,7 +772,7 @@ Here `T` is an object type and `x` names an object.
 |:----------|:------------------|:----------------|:----------------------------------------------------------------------------|
 | `lvalue`  | Yes               | No              | Variable names, string literals, `*p`, built-in `++x`, calls returning `T&` |
 | `xvalue`  | Yes               | Yes             | `std::move(x)`, calls returning `T&&`                                       |
-| `prvalue` | No, not by itself | Yes             | Numeric literals, arithmetic results, calls returning `T`                   |
+| `prvalue` | No                | Yes             | Numeric literals, arithmetic results, calls returning `T`                   |
 | `glvalue` | Yes               | Not necessarily | `lvalue` or `xvalue`                                                        |
 | `rvalue`  | Not necessarily   | Yes             | `xvalue` or `prvalue`                                                       |
 
