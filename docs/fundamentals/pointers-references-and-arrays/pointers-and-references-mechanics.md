@@ -703,14 +703,6 @@ int& make_value() {
 
     The caller now has its own live object. No reference to a destroyed local variable escapes the function.
 
-### Exercise 4: Choose a return type
-
-A function searches a collection for an existing record. It may fail to find one, and it does not transfer ownership. Should it return `Record&` or `Record*`?
-
-??? note "Solution"
-
-    `Record*` is the more natural choice between these two types because `nullptr` can represent a failed search. The API must still document which changes to the collection invalidate the returned pointer.
-
 ## Quick reference
 
 Assume `T` is a complete object type, `p` is a local variable of type `T*`, and `r` is a local reference of type `T&`.
