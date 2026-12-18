@@ -586,7 +586,7 @@ The equality `sizeof(r.ref) == sizeof(int)` is portable. Whether the two holders
 
 !!! note "References are not inherently faster than pointers"
 
-Both forms can compile to identical instructions. Multiple pointers or references can also designate the same object, so a reference alone gives the compiler no guarantee of exclusive access. Choose the interface that expresses your intent and measure performance when it matters.
+    Both forms can compile to identical instructions. Multiple pointers or references can also designate the same object, so a reference alone gives the compiler no guarantee of exclusive access. Choose the interface that expresses your intent and measure performance when it matters.
 
 ## Choosing an interface
 
