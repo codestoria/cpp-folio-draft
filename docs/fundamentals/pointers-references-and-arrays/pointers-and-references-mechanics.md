@@ -18,6 +18,15 @@ Why can an assignment redirect a pointer, while an assignment through a referenc
 
 Both give you indirect access to an existing object. The key is to ask which object an expression designates. A pointer is an object that can store the address of another object. A reference binds to a target and acts as an alias for it. That distinction explains what assignment changes, what `sizeof` measures, and how you can represent a missing target.
 
+??? note "Mental model: pointer objects vs. reference aliases"
+
+    Think of pointers and references as two ways to access an existing entity. To reason about either one, ask two questions:
+
+    1. **Does the access path have an object identity of its own?** A pointer is an object with its own type, size, and lifetime. Its stored value can be changed if the pointer is assignable. A reference is not an object; it binds to an entity and acts as an alias for it.
+    2. **Which object does the expression designate?** Given an ordinary pointer `p` and a reference `r`, the expression `p` designates the pointer object itself, `*p` designates its target when dereferencing is valid, and `r` designates the entity to which it is bound. For an object reference, `r = value` assigns to that object rather than changing the binding. By contrast, `p = &other` changes the stored pointer value.
+
+    This distinction helps explain why pointers can represent absence, why references cannot be reseated or form array elements, and what `sizeof` measures in each case. Keep language semantics separate from implementation details: a compiler may represent a reference using an address without giving it a separate object identity in C++.
+
 ## What you'll learn
 
 - Distinguish a pointer's own identity from the identity of its target.
@@ -490,6 +499,22 @@ In `read_pointer`, the caller supplies the address stored in `p`. In `read_refer
 In `local_alias`, the compiler already knows that `ref` names `value` and that `value` is `42`. At `-O2` it can fold `ref + 1` into `43`. The instruction `mov eax, 43` places the constant in the return register. Neither local needs a stack slot in this version.
 
 Try `-O0` to see whether your compiler keeps additional stack slots. Exact output depends on the compiler, options, architecture, and ABI. Windows x64, for example, uses different argument registers.
+
+!!! note "Different language semantics, same machine instructions"
+
+    A reference has no separate object identity at the **language level**, while passing a reference parameter as an address is a convention at the **ABI level**.
+    These statements describe different levels of abstraction and do not contradict each other.
+
+    C++ does not require a reference to occupy storage or prescribe how it must be represented.
+    When a reference crosses a function boundary, the implementation can pass the address of the referenced object so that the callee can access it.
+    When that access can be resolved at compile time, as in `local_alias`, the compiler may eliminate the reference's runtime representation entirely.
+
+    The identical instructions generated for `read_pointer` and `read_reference` illustrate the same distinction.
+    Although the two functions have different parameter types and language-level semantics, both need to load an integer from a supplied address in this example.
+
+    The key is to separate **what a language construct means** from **how it is implemented**.
+    A reference may be implemented using an address, but that does not make it a pointer object in the C++ object model.
+    Identical machine instructions do not imply identical language semantics.
 
 ### Reference members and storage
 

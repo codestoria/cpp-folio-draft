@@ -14,7 +14,7 @@ tags:
     - **Standard baseline:** C++17 / C++20. The five-category terminology was introduced in C++11; C++17 refined the object model for prvalues.
     - **Prerequisites:** Variables, expressions, references, function declarations, and basic function overloading.
 
-Every C++ expression has two independent properties: a **type** and a **value category**. The type tells you what kind of entity or value the expression involves. The value category tells you whether the expression identifies an entity, computes a value, or initializes a result object. Both properties matter when the compiler selects an overload or binds a reference.
+Every C++ expression has two distinct properties: a **type** and a **value category**. The type tells you what kind of entity or value the expression involves. The value category tells you whether the expression identifies an entity, computes a value, or initializes a result object. Both properties matter when the compiler selects an overload or binds a reference.
 
 Consider the three calls to `inspect` below. They all refer to the same string. Which overload does each call select?
 
@@ -61,9 +61,9 @@ Overload resolution considers both the type and the value category of the argume
 
 ## Expression types and value categories
 
-### Two independent properties of an expression
+### Two distinct properties of an expression
 
-Expressions of the same type can belong to different value categories. Expressions of different types can also belong to the same value category.
+Expressions of the same type can belong to different value categories. Expressions of different types can also belong to the same value category. Neither property can generally be inferred from the other.
 
 Consider these declarations inside a function (with `<utility>` included):
 
@@ -93,7 +93,9 @@ These are properties of the expressions as written, before any conversions requi
 
 A declared type belongs to an entity, such as a variable or a function parameter. An expression type belongs to a particular expression. When a variable is declared with a reference type, these two types differ.
 
-C++ applies a **reference type adjustment**: if an expression initially has a reference type (`T&` or `T&&`), its type is adjusted to the referred-to type `T` before further analysis. The expression denotes the entity referred to by the reference, and its value category is determined by the expression itself.
+C++ applies a **reference type adjustment**: if an expression initially has a reference type (`T&` or `T&&`), its type is adjusted to the referred-to type `T` before further analysis.
+
+Consequently, an ordinary expression's type is never a reference type. The expression denotes the object or function to which the reference refers, while its value category is governed separately by the rules for that expression.
 
 This adjustment removes the reference, not the cv-qualification of the referred-to type. For example, a name declared as `const int&` is an lvalue of type `const int`.
 
@@ -169,7 +171,7 @@ C++ groups expression value categories according to how expressions identify ent
 
 [![The Five C++ Expression Value Categories][cpp-value-categories-matrix]][cpp-value-categories-matrix]
 
-[cpp-value-categories-matrix]: ../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/cpp-value-categories-matrix.jpg
+[cpp-value-categories-matrix]: ../../assets/figures/fundamentals/value-and-move-semantics/expression-types-and-value-categories/cpp-value-categories-matrix.jpg
 
 Every expression belongs to exactly one primary category — `lvalue`, `xvalue`, or `prvalue`. Two broader categories group them by shared properties.
 
@@ -180,15 +182,15 @@ A glvalue identifies an object, bit-field, or function. An rvalue is either an x
 
 ### A two-property mental model
 
-A useful first approximation is to ask two questions:
+A useful way to distinguish the three primary categories is to ask two questions:
 
 1.  **Has identity?** Does the expression identify an object, bit-field, or function?
 2.  **Is it an rvalue?** Does the expression belong to the xvalue or prvalue category?
 
 | Category  | Has identity?     | Is it an rvalue? | Practical interpretation                                               |
 |:----------|:------------------|:--------------------------------|:-----------------------------------------------------------------------|
-| `lvalue`  | Yes               | No                              | Identifies a function or an object that is not treated as expiring. |
-| `xvalue`  | Yes               | Yes                             | Identifies an existing object whose resources may be reused.           |
+| `lvalue`  | Yes               | No                              | Identifies an object, bit-field, or function without treating it as expiring. |
+| `xvalue`  | Yes               | Yes                             | Identifies an object or bit-field treated as expiring.           |
 | `prvalue` | No, not by itself | Yes                             | Computes a value or initializes a result object.                       |
 
 For a mutable `std::string message`, `std::move(message)` still identifies the same string as `message`, but it lets overload resolution consider functions that take `std::string&&`.
@@ -212,7 +214,7 @@ count = 20;  // count is an lvalue
 int* address = &count;
 ```
 
-The expression `count` identifies the existing object. In this example, it can be assigned to and its address can be taken. However, neither assignability nor addressability defines an lvalue: a `const` object is still an lvalue even though it cannot be assigned to through a `const` lvalue, and a bit-field is still an lvalue even though its address cannot be taken directly.
+The expression `count` identifies the existing object. In this example, it can be assigned to and its address can be taken. However, neither assignability nor addressability defines an lvalue: an expression naming a `const int` object is still an lvalue even though it cannot be assigned to, and an lvalue expression denoting a bit-field cannot be used directly with the built-in address-of operator.
 
 An lvalue does not have to be a variable name. Other common examples include:
 
@@ -221,11 +223,11 @@ An lvalue does not have to be a variable name. Other common examples include:
 - A function call whose declared return type is `T&`.
 - A string literal such as `"hello"`.
 
-An lvalue is not inherently immutable. Whether it can be modified depends on its type and qualification. For example, a `const int` object is still an lvalue when named, but it cannot be modified through that expression.
+An lvalue is not inherently immutable. Whether the entity it denotes can be modified through that expression depends on its type and the applicable language rules.
 
 ### `xvalue`: an identifiable object treated as expiring
 
-An xvalue (expiring value) identifies an existing object but presents it as an rvalue. This is the category commonly used when an operation is allowed to reuse or take over an object's resources.
+An xvalue (expiring value) identifies an object or bit-field but presents it as an rvalue. For objects that manage resources, this is the category commonly used when an operation is allowed to reuse or take over those resources.
 
 A common source of xvalues is `std::move`:
 
@@ -259,7 +261,7 @@ rvalue overload
 
 `message` is an lvalue expression. `std::move(message)` is an xvalue expression. `std::move` does not move the string by itself; it enables overload resolution to select an operation that may move from it.
 
-An xvalue still identifies an object. The object does not disappear merely because an xvalue expression refers to it. Its lifetime is governed by the ordinary lifetime rules.
+An xvalue still has identity. An object does not disappear merely because an xvalue expression refers to it. Its lifetime is governed by the ordinary lifetime rules.
 
 ### `prvalue`: an expression that computes a value
 
@@ -328,7 +330,7 @@ The same rule applies to scalar types. Compare how the literal `42` initializes 
 
 [![The prvalue 42 initializes value directly. Binding right materializes a temporary int and produces an xvalue denoting it.][temporary-materialization-conversion]][temporary-materialization-conversion]
 
-[temporary-materialization-conversion]: ../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/temporary-materialization-conversion.jpg
+[temporary-materialization-conversion]: ../../assets/figures/fundamentals/value-and-move-semantics/expression-types-and-value-categories/temporary-materialization-conversion.jpg
 
 ```cpp
 int value = 42;        // initializes value directly
@@ -344,7 +346,7 @@ In the initialization of each reference:
 2. Reference initialization applies the temporary materialization conversion, taking the required cv-qualification into account. The prvalue directly initializes a temporary object, and the conversion produces an xvalue denoting it.
 3. The reference binds to that temporary object.
 
-Each reference therefore binds to its own temporary object: a `const int` for `left` and an `int` for `right`. This is clarified under C++17 reference-initialization rules (see [CWG 2657](https://cplusplus.github.io/CWG/issues/2657.html)).
+Each reference therefore binds to its own temporary object: a `const int` for `left` and an `int` for `right`. This follows the C++17 reference-initialization rules as corrected by [CWG 2657](https://cplusplus.github.io/CWG/issues/2657.html).
 
 In these ordinary local reference declarations, both bindings also extend the lifetime of their respective temporaries to the lifetime of the corresponding reference. This is a separate effect of the lifetime-extension rules, not of materialization itself.
 
@@ -374,9 +376,11 @@ In the initialization of `coordinate`:
 1. `Point{10}` is a prvalue of type `Point`.
 2. Member access materializes a temporary `Point` object and yields an xvalue denoting it as the object operand of `.`.
 3. `Point{10}.x` is an xvalue of type `int` denoting the member of that temporary.
-4. The member's value initializes `coordinate`. The temporary `Point` is destroyed at the end of the full-expression.
+4. An lvalue-to-rvalue conversion reads the member's value to initialize `coordinate`. The temporary `Point` is destroyed at the end of the full-expression.
 
 The `decltype` assertions verify the expression categories without evaluating the expressions or creating runtime objects. The extra parentheses around `Point{10}.x` are necessary to apply the value-category rules of `decltype`, rather than its special rule for an unparenthesized member access.
+
+The member-access rule above applies to non-static, non-reference data members. If a data member is declared as a reference (`T&` or `T&&`), accessing it yields an lvalue of type `T`, regardless of the value category of the object expression. Accessing a static data member also yields an lvalue. See [class member access (`[expr.ref]`)](https://timsong-cpp.github.io/cppwp/n4861/expr.ref).
 
 Other contexts that can trigger temporary materialization include invoking a non-static member function on a class prvalue, subscripting an array prvalue, and discarding a non-`void` prvalue in an evaluated expression (for example, `Point{10};`).
 
@@ -396,7 +400,7 @@ The distinction is especially important for named parameters. An rvalue-referenc
 
 [![The name alias is an lvalue, std::move(alias) is an xvalue, and std::string{"Ada"} is a prvalue.][declared-type-vs-value-category]][declared-type-vs-value-category]
 
-[declared-type-vs-value-category]: ../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/declared-type-vs-value-category.jpg
+[declared-type-vs-value-category]: ../../assets/figures/fundamentals/value-and-move-semantics/expression-types-and-value-categories/declared-type-vs-value-category.jpg
 
 !!! note "A named rvalue-reference parameter is also an lvalue expression"
 
@@ -505,13 +509,15 @@ For example, a user-defined prefix `operator++` that returns `T&` produces an lv
 
 ### Function-call expressions
 
-The declared return type determines the value category of an ordinary function call. Reference return types are adjusted to their referred-to type when determining the expression type. In this table, `T` is a cv-unqualified object type.
+The declared return type of the statically selected function determines the value category of an ordinary function call. Reference return types are adjusted to their referred-to type when determining the expression type. In this table, `T` is a cv-unqualified, non-array object type.
 
 | Declared return type | Expression type of `function()` | Value category |
 |:---------------------|:--------------------------------|:---------------|
 | `T&` | `T` | `lvalue` |
 | `T&&` | `T` | `xvalue` |
 | `T` (by value) | `T` | `prvalue` |
+
+For non-class, non-array return types by value, top-level cv-qualification is removed from the resulting prvalue. For example, a call to a function returning `const int` is a prvalue of type `int`, while a call returning `const Widget` is a prvalue of type `const Widget` (where `Widget` is a class type). A call returning `const int&` remains an lvalue of type `const int`.
 
 A reference to a function follows a different rule. If `F` is a function type, a call returning either `F&` or `F&&` is an lvalue of type `F`. A call returning `void` is a prvalue of type `void`.
 
@@ -563,19 +569,20 @@ The name `named` is still an lvalue expression inside `main`, even though its de
 
 [![Classifying Expressions in Everyday C++][classifying-cpp-expressions]][classifying-cpp-expressions]
 
-[classifying-cpp-expressions]: ../../assets/figures/fundamentals/value-and-move-semantics/value-categories-and-value-semantics/classifying-cpp-expressions.jpg
+[classifying-cpp-expressions]: ../../assets/figures/fundamentals/value-and-move-semantics/expression-types-and-value-categories/classifying-cpp-expressions.jpg
 
 ## A practical classification workflow
 
 When reviewing unfamiliar code, use this sequence:
 
-1. **Identify the exact expression.** Classify the expression itself, not the declared type of a variable it uses. Determine its type, applying reference adjustment where necessary.
-2. **Check for a name.** A variable or parameter name is an lvalue — even when declared with type `T&&`.
+1. **Identify the exact expression.** Classify the expression itself, not the declared type of a variable it uses. Determine its type, accounting for reference and prvalue cv-qualification adjustments where applicable.
+2. **Check for a name.** In ordinary expression contexts, a variable or parameter name is an lvalue — even when declared with type `T&&`.
 3. **Check built-in operator behavior.** Built-in arithmetic typically yields prvalues; built-in assignment, `*p`, and `++x` yield lvalues.
-4. **Check function return types.** A call returning an rvalue reference to an object is an xvalue. Other reference results give lvalues. A call returning by value is a prvalue.
-5. **Check casts and utilities.** `std::move(x)` yields an xvalue for an object expression without moving data by itself.
-6. **Check overloaded operators.** For overloaded operators, follow the selected operator function's return type rather than the symbol alone.
-7. **Verify when needed.** Use `decltype((expr))` to encode the type and value category, keeping the special rules of `decltype` in mind.
+4. **Check data member access.** For a non-static, non-reference data member, an lvalue object operand yields an lvalue and an xvalue object operand yields an xvalue. A class prvalue is materialized before such member access. Reference members and static data members yield lvalues.
+5. **Check function return types.** A call returning an rvalue reference to an object is an xvalue. Other reference results give lvalues. A call returning by value (or returning `void`) is a prvalue.
+6. **Check casts and utilities.** For an object expression `x` that can be passed to `std::move`, `std::move(x)` yields an xvalue without moving data by itself.
+7. **Check overloaded operators.** For overloaded operators, follow the selected operator function's return type rather than the symbol alone.
+8. **Verify when needed.** Use `decltype((expr))` to encode the type and value category, keeping the special rules of `decltype` in mind.
 
 !!! tip "Do not classify from spelling alone"
 
@@ -586,12 +593,12 @@ When reviewing unfamiliar code, use this sequence:
 - **Confusing declared type, expression type, and value category:** `T&& value` (for an object type `T`) declares an rvalue-reference variable, but its name in an ordinary expression has type `T` and is an lvalue.
 - **Treating `decltype` as a direct expression-type query in every context:** `decltype((value))` yields `T&` for an lvalue of type `T`; the reference encodes the category rather than being part of the expression type.
 - **Assuming every rvalue causes a move:** an rvalue makes certain overloads viable; it does not guarantee that a move operation is selected or performed.
-- **Treating `std::move` as an operation that moves data:** it is a cast-like utility that produces an xvalue. The subsequent initialization or function call determines what happens.
+- **Treating `std::move` as an operation that moves data:** it is a cast-like utility that produces an xvalue for an object argument. The subsequent initialization or function call determines what happens.
 - **Calling every prvalue a temporary object:** under the C++17 model, a class prvalue can initialize its result object directly.
 - **Confusing temporary materialization with lifetime extension:** materialization produces an xvalue denoting a temporary; only specific reference-binding rules extend that temporary's lifetime.
 - **Forgetting string literals are lvalues:** `"hello"` is an lvalue array expression, unlike numeric and character literals.
 - **Classifying overloaded operators by their symbols:** the selected operator function's return type determines the result category.
-- **Assuming an xvalue ends an object's lifetime:** an xvalue identifies an existing object. Its lifetime does not end merely because it is treated as an rvalue.
+- **Assuming an xvalue ends an object's lifetime:** an object's lifetime does not end merely because an expression denotes it as an xvalue.
 
 ## Self-check
 
@@ -685,13 +692,13 @@ int main() {
 
 ### Exercise 3: Which calls are well-formed?
 
-Evaluate each call independently.
+Classify each call independently. The example intentionally contains ill-formed calls; comment them out before compiling the program.
 
 ```cpp
 #include <string>
 #include <utility>
 
-void consume(std::string&&);
+void consume(std::string&&) {}
 
 int main() {
     std::string name = "Ada";
@@ -748,28 +755,29 @@ Here `T` is an object type and `x` names an object.
 - Outside its special name and member-access rules, `decltype` encodes lvalues as `T&`, xvalues as `T&&`, and prvalues as `T`.
 - `glvalue` = `lvalue` ∪ `xvalue`
 - `rvalue` = `xvalue` ∪ `prvalue`
-- A named variable is an lvalue expression, including a variable declared as `T&&`.
+- In ordinary expression contexts, a variable name is an lvalue expression, including the name of a variable declared as `T&&`.
 - Ordinary string literals are lvalue array expressions; numeric, Boolean, and character literals are prvalues.
 - For built-in operators, `++x` is an lvalue and `x++` is a prvalue.
 - Built-in pointer subscripting always yields an lvalue. Built-in array subscripting yields an lvalue for an lvalue array operand and an xvalue otherwise.
-- For an object type `T`, calls returning `T&`, `T&&`, and `T` are lvalues, xvalues, and prvalues, respectively. Calls returning references to functions are always lvalues.
-- `std::move(x)` produces an xvalue. It does not move anything by itself.
+- Accessing a non-static, non-reference data member yields an lvalue for an lvalue object operand and an xvalue for an xvalue object operand. Reference and static data members yield lvalues.
+- For a non-array object type `T`, calls returning `T&`, `T&&`, and `T` are lvalues, xvalues, and prvalues, respectively. Calls returning references to functions are always lvalues.
+- Non-class, non-array prvalues lose top-level cv-qualification; class and array prvalues can retain it.
+- For an object argument, `std::move(x)` produces an xvalue. For a function argument, the result is an lvalue. `std::move` does not move anything by itself.
 - An rvalue expression does not guarantee that a move constructor runs.
 - Since C++17, temporary materialization converts a prvalue into an xvalue denoting a temporary object. A prvalue that directly initializes a same-type destination object need not materialize a separate temporary.
 
 The key habit is to identify both the **expression type** and its **value category**, rather than relying on the declared type of an entity. These properties explain which references can bind and which overloads are viable. The selected operation, not the category alone, determines whether copying, moving, or resource transfer occurs.
 
-For the next step, see [Move Semantics and `std::move`](move-semantics-and-std-move.md).
-
 ## Further reading
 
-- [Expression type (`[expr.type]`), C++20 draft](https://timsong-cpp.github.io/cppwp/n4861/expr.type) — Review reference and prvalue type adjustments.
-- [Value category (`[basic.lval]`), C++20 draft](https://timsong-cpp.github.io/cppwp/n4861/basic.lval) — Review the formal category definitions.
-- [`decltype` (`[dcl.type.decltype]`), C++20 draft](https://timsong-cpp.github.io/cppwp/n4861/dcl.type.decltype) — Review the entity-specific and category-based rules.
+- [Expression type (`[expr.type]`)](https://timsong-cpp.github.io/cppwp/n4861/expr.type) — Review reference and prvalue type adjustments.
+- [Value category (`[basic.lval]`)](https://timsong-cpp.github.io/cppwp/n4861/basic.lval) — Review the formal category definitions.
+- [Class member access (`[expr.ref]`)](https://timsong-cpp.github.io/cppwp/n4861/expr.ref) — Review the category rules for data member access.
+- [Function call (`[expr.call]`)](https://timsong-cpp.github.io/cppwp/n4861/expr.call) — Review how the selected function's return type determines the call expression's category.
+- [`decltype` (`[dcl.type.decltype]`)](https://timsong-cpp.github.io/cppwp/n4861/dcl.type.decltype) — Review the entity-specific and category-based rules.
 - [Value categories](https://en.cppreference.com/cpp/language/value_category) — Look up the category of a conditional expression, a cast, or a member access.
 - [Temporary materialization conversion](https://en.cppreference.com/cpp/language/implicit_conversion#Temporary_materialization) — Understand how a prvalue initializes a temporary object and is converted to an xvalue denoting that object since C++17.
 - [Object lifetime](https://en.cppreference.com/cpp/language/lifetime) — Review temporary creation, destruction, and lifetime extension.
 - [`decltype`](https://en.cppreference.com/cpp/language/decltype) — Compare `decltype(x)` with `decltype((x))` to distinguish a declaration from an expression.
-
 
 [^string-literal-lvalue]: The ordinary string literal `"hello"` designates a `const char[6]` array with static storage duration. The reference `text` binds directly to that array without materializing a temporary. C++ leaves it unspecified whether repeated evaluations of a string literal designate the same array, so comparing addresses cannot reliably tell you whether two strings have the same contents.
