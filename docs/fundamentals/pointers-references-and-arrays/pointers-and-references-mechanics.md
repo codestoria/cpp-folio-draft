@@ -457,8 +457,6 @@ Each `local` is destroyed as its function returns. Reading the integer through e
 
 When an API **borrows** an object, it uses the object without taking ownership. Identify the owner and document how long callers can use the result. For example, resetting a `std::unique_ptr` can destroy the object it owns. Erasing an element from a container can also invalidate pointers and references to other elements, depending on the container.
 
-Some reference initializers [extend the lifetime of a temporary](../qualifiers-and-mutability/const-references-and-temporary-lifetimes.md). That rule cannot keep either function's local variable alive after the call.
-
 ## Assembly and ABI perspective
 
 ### Language guarantees and ABI conventions
