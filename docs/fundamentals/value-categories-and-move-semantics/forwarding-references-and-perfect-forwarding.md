@@ -184,7 +184,7 @@ Now that we know what cast `std::forward<T>(arg)` needs to perform, a natural qu
 The following simplified implementation shows where the argument expression and the explicit template argument each matter.
 
 ```cpp
-// Implementation excerpt (not a standalone program).
+// Implementation excerpt.
 #include <type_traits>
 
 template <typename T>
