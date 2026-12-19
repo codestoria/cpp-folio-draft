@@ -244,7 +244,7 @@ The expression `Point{10}.x` designates a non-reference data member through dire
 
 The call `Point{10}.get_x()` returns a reference. Binding `saved` to that result would leave the temporary's destruction point at the semicolon. The last output statement is safe because it reads the integer before that full-expression ends.
 
-For the steps that turn `Point{10}` into the object operand of member access, see [Expression Types and Value Categories](../value-and-move-semantics/expression-types-and-value-categories.md).
+For the steps that turn `Point{10}` into the object operand of member access, see [Expression Types and Value Categories](../value-categories-and-move-semantics/expression-types-and-value-categories.md).
 
 ### Lifetime extension is not transitive
 
@@ -345,7 +345,7 @@ Unlike `T& const`, `const T&&` is valid syntax. It declares an rvalue reference 
 
 For a fixed, cv-unqualified object type `T`, it can bind to compatible rvalues but cannot bind directly to lvalues of the same type. It is not a forwarding reference. Conversions may produce a temporary from a different-type lvalue.
 
-The name of an rvalue-reference variable is an lvalue expression in ordinary argument contexts. Applying `std::move` to that name preserves `const`, so the result cannot bind to a conventional move constructor taking `T&&`. See [Move Semantics and `std::move`](../value-and-move-semantics/move-semantics-and-std-move.md).
+The name of an rvalue-reference variable is an lvalue expression in ordinary argument contexts. Applying `std::move` to that name preserves `const`, so the result cannot bind to a conventional move constructor taking `T&&`. See [Move Semantics and `std::move`](../value-categories-and-move-semantics/move-semantics-and-std-move.md).
 
 One practical use of `const T&&` is to reject rvalues in an overload set.
 

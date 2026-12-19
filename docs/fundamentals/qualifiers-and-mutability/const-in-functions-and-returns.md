@@ -202,7 +202,7 @@ The call `make_number()` is an `int` prvalue. A scalar prvalue loses top-level c
 
     GCC may report `-Wignored-qualifiers` for `const int make_number();`. The example deliberately includes the redundant qualifier to show how the call expression's type is determined. In an ordinary interface, write `int make_number();`.
 
-See [Expression Types and Value Categories](../value-and-move-semantics/expression-types-and-value-categories.md) for the rules governing expression types.
+See [Expression Types and Value Categories](../value-categories-and-move-semantics/expression-types-and-value-categories.md) for the rules governing expression types.
 
 ### How `const` affects overload resolution
 
@@ -301,7 +301,7 @@ copy construction
 
     In `Buffer d(std::move(read_only));`, the cast changes the expression's value category but preserves `const`. The copy constructor would also be selected for `Buffer d(read_only);`. GCC may report `-Wredundant-move` here. The example keeps the cast so you can compare the two calls side by side.
 
-For a closer look at what the selected operation does, see [Move Semantics and `std::move`](../value-and-move-semantics/move-semantics-and-std-move.md).
+For a closer look at what the selected operation does, see [Move Semantics and `std::move`](../value-categories-and-move-semantics/move-semantics-and-std-move.md).
 
 ### A `const` return type vs. a `const` local variable
 
