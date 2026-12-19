@@ -477,7 +477,7 @@ Adding parentheses turns it into `decltype((arg))` — which yields `std::string
 
 ### Forwarding constructor arguments in a factory
 
-A factory can forward several arguments with different value categories. Each element of `Args` corresponds to one element of `args`. The trailing `...` expands the entire call to `std::forward` once per argument.
+A factory often needs to pass multiple constructor arguments whose value categories differ. With a forwarding parameter pack `Args&&... args`, each deduced type in `Args` pairs with its matching argument in `args`, and the trailing `...` expands `std::forward<Args>(args)` once per argument so every argument keeps its own lvalue / rvalue status.
 
 ```cpp
 #include <cassert>
@@ -500,7 +500,7 @@ int main() {
 }
 ```
 
-The pair copies the lvalue `label` and takes ownership of the integer by moving the temporary smart pointer. The wrapper illustrates the expansion. In application code, call `std::make_unique` directly when the wrapper adds no behavior.
+Because each argument is forwarded independently, `Pair`'s constructor copies `label` into `first` and moves the temporary `std::unique_ptr<int>` into `second` — leaving `label` intact for the assertion. `make_owned` is only here to demonstrate pack expansion; in real code, call `std::make_unique` directly unless the wrapper adds behavior such as logging or custom allocation.
 
 ### Forwarding a callable and its arguments
 
