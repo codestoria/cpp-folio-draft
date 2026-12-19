@@ -12,6 +12,7 @@ tags:
 !!! info "Before you begin"
 
     - **Standard baseline:** C++17 / C++20
+    - **Prerequisites:** Basic function declarations, overload resolution, [top-level and low-level `const`](top-level-and-low-level-const.md), and [const references and temporary lifetimes](const-references-and-temporary-lifetimes.md).
 
 How many distinct functions do these four declarations introduce?
 
@@ -207,7 +208,7 @@ See [Expression Types and Value Categories](../value-and-move-semantics/expressi
 
 A conventional move constructor `T(T&&)` can modify its source, for example by taking ownership of a buffer and clearing the source pointer. Binding its `T&&` parameter to a `const T` rvalue would allow those writes through a non-const reference. C++ rejects that binding.
 
-For a `const T` object `x`, the selected specialization of `std::move` returns `const T&&`. The call expression is an xvalue of type `const T`. A copy constructor `T(const T&)` can bind to it. The same reasoning applies to assignment. If no suitable operation is available, the code fails to compile.
+For a `const T` object `x`, the selected specialization of `std::move` returns `const T&&`. The call expression is an xvalue of type `const T`. The parameter of a copy constructor such as `T(const T&)` can bind to it. The same reasoning applies to assignment. If no suitable operation is available, the code fails to compile.
 
 [![Both Buffer results initialize objects directly. Assignment moves from the ordinary result and copies from the const result.][const-return-value-blocks-move]][const-return-value-blocks-move]
 
@@ -430,16 +431,24 @@ The example reads both `name` and `*ptr` while `profile` is alive. Suppose a cal
 
 | Return type | Typical contract | Main consideration |
 | --- | --- | --- |
-| `T` | Independent value | Usually the best default for computed results |
+| `T` | A value returned to the caller | Usually the best default for computed results |
 | `const T` | Const-qualified value | Can inhibit downstream moves for class types |
 | `T&` | Mutable borrowed object | Lifetime and mutation permissions |
 | `const T&` | Read-only borrowed object | Lifetime and invalidation |
 | `T*` | Mutable object access | Nullability, ownership, and lifetime |
 | `const T*` | Read-only object access | Nullability, ownership, and lifetime |
 
+!!! note "Returning by value and ownership"
+
+    Returning by value does not necessarily give the caller ownership of the underlying data. The return type determines what the result owns.
+
+    For example, a `std::string` owns its character sequence, while a `std::string_view` (C++17) provides a non-owning view of a character sequence. Similarly, `std::span` (C++20) provides a non-owning view of a contiguous sequence of objects.
+
+    Returning a view by value does not copy the underlying data. The caller must ensure that the underlying sequence remains valid for as long as the view is used.
+
 For a borrowed result, ask whether the lookup can fail. Every `Profile` contains a string, even if the string is empty, so `const std::string&` fits `name()`. A lookup such as `find_profile(id)` may find no match. Returning `const Profile*` lets it signal that outcome with `nullptr`, which callers must check before dereferencing.
 
-Neither borrowed result transfers ownership. Document how long the result stays valid and what can invalidate it. If the caller needs an independent result, return a value. To transfer exclusive ownership of a dynamically allocated object, consider `std::unique_ptr<T>`.
+Neither borrowed result transfers ownership. Document how long the result stays valid and what can invalidate it. If the caller needs an independent result, return an owning value such as `std::string`. To transfer exclusive ownership of a dynamically allocated object, consider `std::unique_ptr<T>`.
 
 ## Common pitfalls
 
@@ -533,14 +542,6 @@ int main() {
         first = create();
     }
     ```
-
-### Exercise 4: Choose a return type
-
-A function computes a new report as a `std::string`. Another function exposes an existing report owned by a long-lived object. Which return type would you choose for each, and what lifetime contract should the second function document?
-
-??? note "Solution"
-
-    Return `std::string` for the newly computed report so the caller receives an independent value. A read-only accessor may return `const std::string&` for the existing report, provided the owner and report remain alive throughout its use. Document which operations can invalidate the reference.
 
 ## Quick reference
 

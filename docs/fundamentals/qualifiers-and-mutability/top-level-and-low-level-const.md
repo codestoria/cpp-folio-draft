@@ -300,7 +300,7 @@ For declarations involving arrays, functions, and parentheses, the spiral rule c
 !!! info "Declarator grouping examples"
 
     - `int* p[3]`: array of 3 pointers to `int` (`[3]` binds before `*`).
-    - `int (*p)[3]`: pointer to an array of 3 `int`s (parentheses bind `*` first).
+    - `int (*p)[3]`: pointer to an array of three `int` elements (parentheses bind `*` first).
     - `int* f()`: function taking no parameters and returning `int*` (`()` binds before `*`).
     - `int (*f)()`: pointer to a function taking no parameters and returning `int`.
 
@@ -371,7 +371,7 @@ For these pointer types, adding qualification at a deeper level requires `const`
 
 - **Confusing a fixed pointer with a read-only target.** `int* const` fixes the address stored in the pointer. You can still modify the integer through it.
 - **Treating read-only access as a snapshot.** A `const int*` can point to a mutable integer that changes elsewhere.
-- **Declaring several pointers on one line.** In `const int* p = nullptr, q = 0;`, only `p` is a pointer.
+- **Assuming that `*` applies to every declarator.** In `const int* p = nullptr, q = 0;`, only `p` is a pointer.
 - **Casting away `const` to silence an error.** Writing through the resulting pointer has undefined behavior if the integer itself is const.
 - **Extending scalar copy rules to classes.** A class's constructors and assignment operators determine which copies are possible.
 

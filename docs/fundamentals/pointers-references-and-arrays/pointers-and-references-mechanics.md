@@ -152,7 +152,7 @@ int&* ptr;           // Error: pointer to reference
 int& ref = nullptr;  // Error: cannot bind an int& to nullptr
 ```
 
-Array elements must be objects, and a pointer can point to an object or a function. A reference is neither, so C++ rules out both arrays of references and pointers to references.
+Array elements must have object types. C++ also prohibits forming a pointer to a reference. Consequently, neither arrays of references nor pointers to references are permitted.
 
 The last declaration fails because `nullptr` has type `std::nullptr_t` and cannot initialize an `int&`. A reference has no null state of its own. It can, however, name a pointer that holds a null value, as we'll see in [References to pointer objects](#references-to-pointer-objects).
 
@@ -469,7 +469,7 @@ A pointer can be safe to test even when it cannot be dereferenced. The distincti
 | `p` points to a live, initialized `int` | Read the integer through `*p`. |
 | The storage for the target has been released | Replace the invalid pointer value before using `p` again. |
 
-A reference must have a binding, but that binding can outlive the target. A pointer or reference that outlives its target is said to **dangle**.
+A reference must have a binding, but that binding can outlive the target. A pointer or reference **dangles** when it still refers to an object whose lifetime has ended.
 
 ### Why pointers and references to automatic locals dangle
 
@@ -636,7 +636,7 @@ For a lookup that only allows reading, return `const T&` or `const T*` as approp
 
 The parameter types `int*` and `int&` give callers different ways to supply an integer. How much of that difference shows up in the generated code?
 
-The C++ standard leaves it unspecified whether a reference requires storage. An application binary interface (ABI)[^abi] specifies how arguments pass from the caller to the function.
+The C++ standard leaves it unspecified whether a reference requires storage. An application binary interface (ABI)[^abi] specifies how arguments are passed from the caller to the callee.
 
 On typical x86-64 Linux systems, the Itanium C++ ABI specifies that a reference parameter is passed as a pointer to the bound object. The System V AMD64 calling convention determines where that pointer goes. Despite its name, the Itanium C++ ABI is also used on architectures such as x86-64.
 
@@ -841,6 +841,7 @@ When reading an assignment, **identify the object on the left**. In the opening 
 - [References (`[dcl.ref]`)](https://timsong-cpp.github.io/cppwp/n4861/dcl.ref) — Check the restrictions on reference types and the rules for storage.
 - [Reference initialization (`[dcl.init.ref]`)](https://timsong-cpp.github.io/cppwp/n4861/dcl.init.ref) — Trace how a reference binds to its target.
 - [Sizeof (`[expr.sizeof]`)](https://timsong-cpp.github.io/cppwp/n4861/expr.sizeof) — Check what the operator measures for a reference type.
+- [Indeterminate values (`[basic.indet]`)](https://timsong-cpp.github.io/cppwp/n4861/basic.indet) — Check why reading an uninitialized automatic pointer causes undefined behavior.
 - [Storage duration (`[basic.stc]`)](https://timsong-cpp.github.io/cppwp/n4861/basic.stc) — Review when pointer values become invalid and how that affects their use.
 - [Pointer conversions (`[conv.ptr]`)](https://timsong-cpp.github.io/cppwp/n4861/conv.ptr) — Check the conversions from object pointers to pointers to `void`.
 - [Associative containers (`[associative.reqmts]`)](https://timsong-cpp.github.io/cppwp/n4861/associative.reqmts) — Check which operations invalidate references to map elements.

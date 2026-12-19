@@ -371,11 +371,11 @@ int main() {
 In the initialization of `coordinate`:
 
 1. `Point{10}` is a prvalue of type `Point`.
-2. Member access materializes a temporary `Point` object and yields an xvalue denoting it as the object operand of `.`.
-3. `Point{10}.x` is an xvalue of type `int` denoting the member of that temporary.
+2. The temporary materialization conversion initializes a temporary `Point` object and produces an xvalue denoting that object.
+3. The member access `Point{10}.x` yields an xvalue of type `int` denoting the temporary's `x` member.
 4. An lvalue-to-rvalue conversion reads the member's value to initialize `coordinate`. The temporary `Point` is destroyed at the end of the full-expression.
 
-The first assertion checks the type of `Point{10}`. The second confirms that `Point{10}.x` is an xvalue of type `int`. Neither assertion evaluates its operand. The extra parentheses around `Point{10}.x` are necessary to apply the value-category rules of `decltype`, rather than its special rule for an unparenthesized member access.
+The first assertion checks the type of `Point{10}`. The second confirms that `Point{10}.x` is an xvalue of type `int`. Both assertions are checked at compile time. The operands of `decltype` are unevaluated, so neither check creates a temporary `Point` object at runtime. The extra parentheses around `Point{10}.x` are necessary to apply the value-category rules of `decltype`, rather than its special rule for an unparenthesized member access.
 
 The member-access rule above applies to non-static, non-reference data members. If a data member is declared as a reference (`T&` or `T&&`), accessing it yields an lvalue of type `T`, regardless of the value category of the object expression. Accessing a static data member also yields an lvalue. See [class member access (`[expr.ref]`)](https://timsong-cpp.github.io/cppwp/n4861/expr.ref).
 
@@ -746,7 +746,7 @@ Which calls are valid?
 
     The first and third calls are ill-formed: `name` and `alias` are both lvalue expressions, and a non-const `std::string&&` parameter cannot bind to an lvalue.
 
-    The second and fourth calls are valid because `std::move` produces xvalue expressions. This only makes the calls eligible for the rvalue-reference parameter; the function's implementation determines what it does with the argument.
+    The second and fourth calls are valid because `std::move` produces xvalue expressions. The resulting xvalues can bind to the rvalue-reference parameter. The function's implementation determines whether it actually moves from the argument.
 
 ## Quick reference
 
