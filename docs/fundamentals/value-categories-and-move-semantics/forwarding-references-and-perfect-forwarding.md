@@ -720,7 +720,7 @@ int main() {
     R
     ```
 
-    The first expression is always an lvalue, the second preserves the lvalue/rvalue distinction, and the third unconditionally produces an xvalue. The overloads here only print messages, so no object is consumed.
+    The first expression is always an lvalue, the second preserves the lvalue / rvalue distinction, and the third unconditionally produces an xvalue. The overloads here only print messages, so no object is consumed.
 
 ### Exercise 2: Fix the initializer-list deduction failure
 
