@@ -241,7 +241,7 @@ The expression `42` is a prvalue of type `int`. Like the xvalue in call B, it gi
 | `cx` | `const int` | lvalue | `const int&` | `const int&` |
 | `std::move(cx)` | `const int` | xvalue | `const int` | `const int&&` |
 
-In the diagram, `int& &&` shows the two references before collapsing. In C++ source, write `T&&` with `T = int&` for this call.
+In the following diagram, `int& &&` shows the two references before collapsing. In C++ source, write `T&&` with `T = int&` for this call.
 
 [![For inspect(x), T is int& and the parameter collapses to int&. For inspect(42), T is int and the parameter is int&&.][forwarding-reference-deduction]][forwarding-reference-deduction]
 
