@@ -33,6 +33,7 @@ int main() {
 ```
 
 All three calls are well-formed. To see why, keep two questions separate:
+
 - **Template argument deduction** tells us what `T` stands for in each call.
 - **Reference collapsing** tells us what happens when substituting that type into `T&&` combines two references.
 
