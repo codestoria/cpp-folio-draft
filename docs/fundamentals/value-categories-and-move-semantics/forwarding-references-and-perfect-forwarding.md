@@ -106,7 +106,10 @@ In the last call, `std::forward<T>(arg)` produces an xvalue of type `const std::
 
 Let `S` stand for `std::string`. In the two calls below, the compiler deduces `T = S&` for an lvalue and `T = S` for an rvalue. Reference collapsing turns `S& &&` into `S&`.
 
-Use `decltype(arg)` to inspect the parameter's declared type. Use `decltype((arg))` to see what the expression's value category tells us. For an lvalue of type `S`, the latter gives `S&`.
+- Use `decltype(arg)` to inspect the parameter's declared type.
+- Use `decltype((arg))` to see what the expression's value category tells us.
+
+For an lvalue of type `S`, the latter gives `S&`.
 
 | Call | Deduced `T` | `decltype(arg)` | `decltype((arg))` |
 | --- | --- | --- | --- |
