@@ -74,7 +74,7 @@ Consider a function returning a class object by value. Compare two construction 
 
 [![RVO vs Move Construction][rvo-direct-vs-move-construction]][rvo-direct-vs-move-construction]
 
-[rvo-direct-vs-move-construction]: ../../assets/figures/fundamentals/value-and-move-semantics/rvo-nrvo-and-copy-elision/rvo-direct-vs-move-construction.jpg
+[rvo-direct-vs-move-construction]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/rvo-nrvo-and-copy-elision/rvo-direct-vs-move-construction.jpg
 
 The first path involves two objects with separate lifetimes. The second requires no intermediate source object.
 
@@ -207,7 +207,7 @@ Both outputs are permitted by the language. **NRVO is optional**, even in C++17 
 
 [![NRVO vs Fallback Move][nrvo-vs-move-mechanics]][nrvo-vs-move-mechanics]
 
-[nrvo-vs-move-mechanics]: ../../assets/figures/fundamentals/value-and-move-semantics/rvo-nrvo-and-copy-elision/nrvo-vs-move-mechanics.jpg
+[nrvo-vs-move-mechanics]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/rvo-nrvo-and-copy-elision/nrvo-vs-move-mechanics.jpg
 
 ??? info "Mental model: identical output vs. identical language rules"
 
@@ -494,7 +494,7 @@ Guaranteed direct construction does not waive the rules governing object destruc
 
 [![C++17 Prvalues: Direct Initialization vs Temporary Materialization][prvalue-direct-init-vs-materialization]][prvalue-direct-init-vs-materialization]
 
-[prvalue-direct-init-vs-materialization]: ../../assets/figures/fundamentals/value-and-move-semantics/rvo-nrvo-and-copy-elision/prvalue-direct-init-vs-materialization.jpg
+[prvalue-direct-init-vs-materialization]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/rvo-nrvo-and-copy-elision/prvalue-direct-init-vs-materialization.jpg
 
 ## When does a prvalue become a temporary object?
 
