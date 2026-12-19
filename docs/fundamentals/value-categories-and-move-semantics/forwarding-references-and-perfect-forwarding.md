@@ -211,8 +211,8 @@ For example, compare two ways of supplying an argument to `std::forward`. Both e
 ```cpp
 // Inside a function, with <string> and <utility> included.
 std::string s = "hello";
-(void)std::forward<std::string>(s);                // First overload
-(void)std::forward<std::string>(std::string{"x"}); // Second overload
+(void)std::forward<std::string>(s);                 // First overload
+(void)std::forward<std::string>(std::string{"x"});  // Second overload
 ```
 
 These calls illustrate overload selection. In a wrapper, use the type deduced from the caller's argument.
