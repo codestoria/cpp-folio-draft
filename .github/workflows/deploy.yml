@@ -40,11 +40,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 fonts-noto-cjk
       # - name: Run tests
       #   run: uv run --locked python -m unittest discover -s tests -v
-      # - name: Build site and PDF books
-      #   env:
-      #     MERMAID_PUPPETEER_CONFIG: scripts/puppeteer-ci.json
-      #   run: |
-      #     uv run --locked python scripts/build_pdf.py
+      - name: Build site and PDF books
+        env:
+          MERMAID_PUPPETEER_CONFIG: scripts/puppeteer-ci.json
+        run: |
+          uv run --locked python scripts/build_pdf.py
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
