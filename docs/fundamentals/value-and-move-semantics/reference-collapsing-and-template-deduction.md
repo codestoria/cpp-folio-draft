@@ -76,14 +76,14 @@ All four assertions pass. In particular, `L&&` still denotes `int&`.
 
 ### The four collapsing rules
 
-Let `U` be a non-reference type and `T` an alias for a reference to `U`.
+Let `U` be a non-reference type and `R` a type alias for either `U&` or `U&&`.
 
-| Existing type `T` | Written form | Resulting type |
+| Reference type `R` | Written form | Resulting type |
 | --- | --- | --- |
-| `U&` | `T&` | `U&` |
-| `U&` | `T&&` | `U&` |
-| `U&&` | `T&` | `U&` |
-| `U&&` | `T&&` | `U&&` |
+| `U&` | `R&` | `U&` |
+| `U&` | `R&&` | `U&` |
+| `U&&` | `R&` | `U&` |
+| `U&&` | `R&&` | `U&&` |
 
 **If either reference is an lvalue reference, the result is an lvalue reference.** Only two rvalue references collapse to an rvalue reference.
 
@@ -95,7 +95,7 @@ Let `U` be a non-reference type and `T` an alias for a reference to `U`.
 
 ### Reference collapsing during template substitution
 
-The same rules apply when you substitute a template argument for a type parameter. The following alias template applies `&&` to whatever type you supply.
+The same rules apply when you substitute a template argument for a type parameter. The following alias template applies `&&` to a referenceable type.
 
 ```cpp
 #include <type_traits>
@@ -155,7 +155,7 @@ The last three calls all produce a `const int&` parameter, yet each deduces a di
 
 ??? info "What happens when the argument is an array?"
 
-    Recall that `"hello"` is an lvalue of type `const char[6]`. The sixth element is the terminating null character. For a by-value parameter, deduction uses a pointer to the first element. For a reference parameter, deduction preserves the array type and its bound.
+    Recall that `"hello"` is an lvalue of type `const char[6]`. The sixth element is the terminating null character. For a by-value parameter, deduction uses the pointer type obtained from the array-to-pointer conversion. For a reference parameter, deduction preserves the array type and its bound.
 
     ```cpp
     #include <type_traits>
@@ -241,7 +241,8 @@ The expression `42` is a prvalue of type `int`. Like the xvalue in call B, it gi
 | `cx` | `const int` | lvalue | `const int&` | `const int&` |
 | `std::move(cx)` | `const int` | xvalue | `const int` | `const int&&` |
 
-In the following diagram, `int& &&` shows the two references before collapsing. In C++ source, write `T&&` with `T = int&` for this call.
+In the following diagram, `int& &&` is explanatory notation for the two references before collapsing. You cannot write `int& &&` directly in C++ source. For this call, the compiler deduces `T = int&` and
+substitutes it into `T&&`, which collapses to `int&`.
 
 [![For inspect(x), T is int& and the parameter collapses to int&. For inspect(42), T is int and the parameter is int&&.][forwarding-reference-deduction]][forwarding-reference-deduction]
 
