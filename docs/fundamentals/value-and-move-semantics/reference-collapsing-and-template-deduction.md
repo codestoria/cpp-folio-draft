@@ -247,7 +247,7 @@ In the following diagram, `int& &&` shows the two references before collapsing. 
 
 [forwarding-reference-deduction]: ../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/forwarding-reference-deduction.jpg
 
-These results also explain the return type of `move_cast` in the previous article. For `move_cast(x)`, `T` is `int&`. A return type of `T&&` would collapse to `int&`. Removing the reference first lets `std::remove_reference_t<T>&&` form `int&&` while preserving any `const` or `volatile` qualification on the object type.
+These results also explain the return type of `move_cast` in the [previous article](move-semantics-and-std-move.md#what-exactly-does-stdmove-do). For `move_cast(x)`, `T` is `int&`. A return type of `T&&` would collapse to `int&`. Removing the reference first lets `std::remove_reference_t<T>&&` form `int&&` while preserving any `const` or `volatile` qualification on the object type.
 
 ### Verifying the deduced types
 
