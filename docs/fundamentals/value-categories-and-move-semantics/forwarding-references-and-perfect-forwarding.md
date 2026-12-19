@@ -140,9 +140,9 @@ For the named parameter in `relay`, `std::forward<T>(arg)` has the effect of `st
 - For `relay(text)`, `T` is `S&`. The cast becomes `static_cast<S&>(arg)`, which yields an lvalue.
 - For `relay(std::move(text))`, `T` is `S`. The cast becomes `static_cast<S&&>(arg)`, which yields an xvalue.
 
-[![Forwarding an lvalue yields an lvalue. Forwarding an object rvalue yields an xvalue.][perfect-forwarding-mechanism]][perfect-forwarding-mechanism]
+[![Forwarding text selects consume(S&). Forwarding std::move(text) yields an xvalue and selects consume(S&&).][perfect-forwarding-mechanism]][perfect-forwarding-mechanism]
 
-[perfect-forwarding-mechanism]: ../../assets/figures/fundamentals/value-and-move-semantics/forwarding-references-and-perfect-forwarding/perfect-forwarding-mechanism.jpg
+[perfect-forwarding-mechanism]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/forwarding-references-and-perfect-forwarding/perfect-forwarding-mechanism.jpg
 
 Let `U` be a cv-unqualified object type. The cast target is a reference type. The resulting expression has the type of the referred-to object.
 
@@ -437,6 +437,10 @@ Read the three lines of output independently:
 - **`1`.** The lvalue `task` reaches the `&`-qualified call operator.
 - **`2`.** The temporary `Task{}` reaches the `&&`-qualified call operator.
 
+[![Forwarding task calls the & overload and returns 1. Forwarding Task{} calls the && overload and returns 2.][forwarding-callable-overloads]][forwarding-callable-overloads]
+
+[forwarding-callable-overloads]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/forwarding-references-and-perfect-forwarding/forwarding-callable-overloads.jpg
+
 The conditional `noexcept` uses `std::is_nothrow_invocable_v` to reflect whether the underlying invocation can throw. `std::invoke` and this type trait are available from C++17.
 
 This is an immediate-call wrapper, not a deferred task or ownership mechanism. If the callable returns a reference to a temporary or a short-lived object, the wrapper does not make that reference safe.
@@ -528,6 +532,10 @@ int main() {
 ```
 
 Some compilers warn about the dangling reference in this example. The temporary string is destroyed at the semicolon ending the initialization of `dangling`. Returning a reference through a function does not extend that temporary's lifetime. The shown program does not access the dangling reference. Evaluating the commented member call would access a string whose lifetime has ended, causing undefined behavior.
+
+[![After the semicolon, safe still refers to text. The temporary string has been destroyed, leaving dangling without a live target.][forwarded-reference-lifetime]][forwarded-reference-lifetime]
+
+[forwarded-reference-lifetime]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/forwarding-references-and-perfect-forwarding/forwarded-reference-lifetime.jpg
 
 ??? info "Mental model: forwarding vs. ownership"
 
