@@ -399,7 +399,8 @@ int main() {
 | `box.accept(value)` | `U = int&` (deduced) | `int&` | Yes |
 | `box.accept(20)` | `U = int` (deduced) | `int&&` | Yes |
 
-Even `Box<int&>::set` accepts an lvalue. In that specialization, reference collapsing produces `int&` before the call. No deduction of `T` takes place at the call to `set`.
+In `Box<int&>::set`, no template deduction happens at the call site because `T` is already fixed as `int&`.
+Reference collapsing turns `T&&` (`int& &&`) into `int&` when the specialization is instantiated, so `set` ends up accepting lvalues — even though it is not a forwarding reference.
 
 ### What about `auto&&`?
 
