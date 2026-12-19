@@ -13,7 +13,7 @@ tags:
     - **Standard baseline:** C++17 / C++20. Reference collapsing and the special deduction rule for forwarding references date to C++11. The examples use C++17 type traits such as `std::is_same_v`.
     - **Prerequisites:** Lvalue and rvalue references, basic function templates, [Expression Types and Value Categories](expression-types-and-value-categories.md), and [Move Semantics and `std::move`](move-semantics-and-std-move.md).
 
-In the previous article, the simplified implementation of `std::move` used a parameter of type `T&&`. How could it accept an lvalue when an `int&&` parameter cannot bind directly to an `int` lvalue?
+In the [previous article](move-semantics-and-std-move.md), the simplified implementation of `std::move` used a parameter of type `T&&`. How could it accept an lvalue when an `int&&` parameter cannot bind directly to an `int` lvalue?
 
 The same question comes up in this smaller example. What is the parameter type in each call?
 
