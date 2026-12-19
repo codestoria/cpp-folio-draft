@@ -515,6 +515,10 @@ int main() {
 }
 ```
 
+[![Forwarding offset selects the & overload and returns 11. Forwarding Offset{} selects the && overload and returns 12.][forwarding-callable-overloads]][forwarding-callable-overloads]
+
+[forwarding-callable-overloads]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/forwarding-references-and-perfect-forwarding/forwarding-callable-overloads.jpg
+
 Passing `f` directly would select the `&` overload both times. The return type `decltype(auto)` also preserves references returned by the callable. If the result is a reference, the caller still needs to know how long the referred-to object lives.
 
 ## Limitations of perfect forwarding
