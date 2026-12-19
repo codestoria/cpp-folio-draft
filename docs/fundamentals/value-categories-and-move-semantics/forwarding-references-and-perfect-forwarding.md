@@ -180,7 +180,8 @@ Each cast targets a reference type; **Expression type** gives the type of the re
 
 ### How the standard-library overloads work
 
-If `arg` is always an lvalue here, why does `std::forward` have two overloads? The following simplified implementation shows where the argument expression and the explicit template argument each matter.
+Now that we know what cast `std::forward<T>(arg)` needs to perform, a natural question about its library design is why it defines two overloads when, inside a wrapper like `relay`, `arg` is always an lvalue.
+The following simplified implementation shows where the argument expression and the explicit template argument each matter.
 
 ```cpp
 // Implementation excerpt (not a standalone program).
