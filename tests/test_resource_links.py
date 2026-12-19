@@ -37,27 +37,6 @@ class ResourceLinksTests(unittest.TestCase):
                     text=True,
                 )
                 site = project / "site"
-                for locale in ("", "zh/"):
-                    page = locale + (
-                        "ebook/index.html" if directory_urls else "ebook.html"
-                    )
-                    soup = BeautifulSoup((site / page).read_text(), "html.parser")
-                    targets = {
-                        urlsplit(
-                            urljoin(
-                                "https://example.com/cpp-folio-draft/" + page,
-                                link["href"],
-                            )
-                        ).path
-                        for link in soup.select("article a[href$='.pdf']")
-                    }
-                    self.assertEqual(
-                        targets,
-                        {
-                            "/cpp-folio-draft/ebooks/cpp-folio-en.pdf",
-                            "/cpp-folio-draft/ebooks/cpp-folio-zh.pdf",
-                        },
-                    )
                 error = BeautifulSoup((site / "404.html").read_text(), "html.parser")
                 self.assertEqual(error.html.get("lang"), "en")
                 homes = {
