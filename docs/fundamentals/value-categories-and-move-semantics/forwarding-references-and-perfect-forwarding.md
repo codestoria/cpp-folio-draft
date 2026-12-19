@@ -116,7 +116,7 @@ This special deduction rule applies to a **forwarding reference**.
 
 #### What makes `T&&` a forwarding reference?
 
-In a function template, a forwarding reference is an rvalue reference to a *cv-unqualified* type parameter of that function template.
+In a function template, a forwarding reference is an rvalue reference to a cv-unqualified type parameter of that function template.
 
 Consider the following declaration.
 
