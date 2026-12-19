@@ -95,7 +95,7 @@ The declaration tells you whether the parameter is a forwarding reference. The c
 
 ### Class template parameters vs. function template parameters
 
-In a class template, check which template declares the type parameter.
+Consider the following class template. Both member functions declare their parameters using `&&`. Are both parameters forwarding references?
 
 ```cpp
 // Declaration excerpt.
@@ -108,11 +108,63 @@ struct Box {
 };
 ```
 
-For `Box<int> box;` and `int value = 10;`, `box.set(value)` is ill-formed because `int&&` cannot bind to an lvalue. `box.accept(value)` deduces `U = int&`, while `box.accept(20)` deduces `U = int`. Both calls to `accept` are valid.
+The answer depends on **which template declares the type parameter and when that parameter is determined**.
 
-??? note "Class template argument deduction (CTAD)"
+- `T` belongs to the class template `Box`.
+- `U` belongs to the member function template `accept`.
 
-    During CTAD, an rvalue reference to a class template's type parameter is not a forwarding reference merely because it appears as `T&&` in a constructor's implicit deduction guide. An independent type parameter in a suitable deduction guide can still support forwarding-reference deduction.
+Suppose we create an object of type `Box<int>`.
+
+```cpp
+Box<int> box;
+```
+
+At this point, `T` is already fixed as `int`. The member function template parameter `U`, however, remains available for deduction when `accept` is called.
+
+For the purpose of understanding the parameter types, you can think of the resulting interface as follows.
+
+```cpp
+// Simplified view of the interface of Box<int>.
+struct IntBox {
+    void set(int&& value);
+
+    template <typename U>
+    void accept(U&& value);
+};
+```
+
+The difference is now easier to see.
+
+- **`set`** takes an ordinary rvalue reference of type `int&&`. Calling `set` does not trigger another deduction of `T`.
+- **`accept`** takes a forwarding reference of type `U&&`. Each call can deduce a different `U` from its argument.
+
+Consider the following calls.
+
+```cpp
+// Usage excerpt.
+int value = 10;
+
+// box.set(value);  // Error: int&& cannot bind to an int lvalue.
+box.set(20);        // OK
+
+box.accept(value);  // OK: U = int&
+box.accept(20);     // OK: U = int
+```
+
+| Call | Template argument | Parameter type | Well-formed? |
+| --- | --- | --- | --- |
+| `box.set(value)` | `T = int` (fixed) | `int&&` | No |
+| `box.set(20)` | `T = int` (fixed) | `int&&` | Yes |
+| `box.accept(value)` | `U = int&` (deduced) | `int&` | Yes |
+| `box.accept(20)` | `U = int` (deduced) | `int&&` | Yes |
+
+For `box.accept(value)`, the special deduction rule for lvalues gives `U = int&`. Substituting `U` into `U&&` produces `int&` after reference collapsing. For `box.accept(20)`, deduction gives `U = int`, so the parameter type is `int&&`.
+
+!!! tip "Check which template owns the type parameter"
+
+    In a member function of a class template, a parameter written as `T&&` is not automatically a forwarding reference.
+
+    Check whether `T` belongs to the enclosing class template or to the member function template itself. A class template argument is already fixed when you call a member function on an existing object.
 
 ## How `std::forward` works
 
