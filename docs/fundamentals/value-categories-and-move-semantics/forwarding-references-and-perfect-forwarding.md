@@ -204,7 +204,8 @@ In `relay`, the **first overload** handles all five calls because its argument i
 
 The **second overload** accepts an rvalue expression, such as the result of a call that returns an object by value. Its restriction prevents a caller from using an lvalue reference type for `T` in that overload.
 
-In both overloads, `T` sits inside `std::remove_reference_t<T>` — a **non-deduced context** — so the compiler cannot infer `T` from `arg` alone. That is by design: a wrapper like `relay` must pass `T` explicitly (`std::forward<T>(arg)`) so the cast uses the type deduced at the outer call rather than being overwritten by `arg`'s own value category. In real code, skip this excerpt and use `std::forward` from `<utility>`.
+In both overloads, `T` sits inside `std::remove_reference_t<T>` — a **non-deduced context** — so the compiler cannot infer `T` from `arg` alone. That is by design: a wrapper like `relay` must pass `T` explicitly (`std::forward<T>(arg)`) so the cast uses the type deduced at the outer call rather than being overwritten by `arg`'s own value category.
+In real code, skip this excerpt and use `std::forward` from `<utility>`.
 
 For example, compare two ways of supplying an argument to `std::forward`. Both expressions below yield an xvalue. The argument to the first call is an lvalue, while the argument to the second is a prvalue.
 
