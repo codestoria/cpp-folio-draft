@@ -84,7 +84,7 @@ Let `U` be a non-reference type and `T` an alias for a reference to `U`.
 
 **If either reference is an lvalue reference, the result is an lvalue reference.** Only two rvalue references collapse to an rvalue reference.
 
-[![C++ Reference Collapsing Rules][reference-collapsing-rules]][reference-collapsing-rules]
+[![Only two rvalue references collapse to an rvalue reference. The other three combinations yield an lvalue reference.][reference-collapsing-rules]][reference-collapsing-rules]
 
 [reference-collapsing-rules]: ../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/reference-collapsing-rules.jpg
 
@@ -238,7 +238,9 @@ The expression `42` is a prvalue of type `int`. Like the xvalue in call B, it gi
 | `cx` | `const int` | lvalue | `const int&` | `const int&` |
 | `std::move(cx)` | `const int` | xvalue | `const int` | `const int&&` |
 
-[![Forwarding Reference Deduction and Collapsing Flow][forwarding-reference-deduction]][forwarding-reference-deduction]
+In the diagram, `int& &&` shows the two references before collapsing. In C++ source, write `T&&` with `T = int&` for this call.
+
+[![For inspect(x), T is int& and the parameter collapses to int&. For inspect(42), T is int and the parameter is int&&.][forwarding-reference-deduction]][forwarding-reference-deduction]
 
 [forwarding-reference-deduction]: ../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/forwarding-reference-deduction.jpg
 
@@ -315,6 +317,10 @@ int main() {
 ```
 
 The declaration gives `named` the type `int&&`. As an expression, `named` is an lvalue of type `int`. That is why `decltype((named))` yields `int&`. Applying `&&` to the two aliases preserves the difference.
+
+[![decltype(named) gives int&&, while decltype((named)) gives int&. Adding && to each alias preserves its reference type.][decltype-reference-collapsing]][decltype-reference-collapsing]
+
+[decltype-reference-collapsing]: ../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/decltype-reference-collapsing.jpg
 
 ### How `auto&&` deduces a reference type
 
