@@ -244,7 +244,7 @@ Both casts preserve `const`. The receiving operation determines whether any reso
 
 ### Which declarations use forwarding references?
 
-In a function template, a forwarding reference is an rvalue reference to a cv-unqualified type parameter of that function template. In `template <typename T> void f(T&&);`, the pattern refers directly to `T` and adds no `const` or `volatile`.
+In a function template, a forwarding reference is an rvalue reference to a cv-unqualified type parameter of that function template. For example, in `template <typename T> void f(T&&);`, the pattern refers directly to `T` and adds no `const` or `volatile`.
 
 ```cpp
 #include <utility>
