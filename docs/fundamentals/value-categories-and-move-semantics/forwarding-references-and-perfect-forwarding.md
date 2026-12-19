@@ -472,7 +472,8 @@ send(text);                      // string&
 send(std::string{"temporary"});  // string&&
 ```
 
-In the second call, `decltype(arg)` is `std::string&&`, so `std::forward` preserves the rvalue reference. Adding parentheses turns it into `decltype((arg))` — which yields `std::string&` because `arg` is an lvalue expression — so `std::forward<std::string&>(arg)` collapses back to an lvalue reference and reintroduces the original bug: binding the temporary to `consume(std::string&)` instead of `consume(std::string&&)`.
+In the second call, `decltype(arg)` is `std::string&&`, so `std::forward` preserves the rvalue reference.
+Adding parentheses turns it into `decltype((arg))` — which yields `std::string&` because `arg` is an lvalue expression — so `std::forward<std::string&>(arg)` collapses back to an lvalue reference and reintroduces the original bug: binding the temporary to `consume(std::string&)` instead of `consume(std::string&&)`.
 
 ### Forwarding constructor arguments in a factory
 
