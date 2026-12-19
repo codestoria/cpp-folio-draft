@@ -142,7 +142,8 @@ For the named parameter in `relay`, `std::forward<T>(arg)` has the effect of `st
 
 [perfect-forwarding-mechanism]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/forwarding-references-and-perfect-forwarding/perfect-forwarding-mechanism.jpg
 
-Let `U` be a cv-unqualified object type. The cast target is a reference type. The resulting expression has the type of the referred-to object.
+Generalizing from `S` (`std::string`) to any cv-unqualified object type `U`, the table below summarizes the four common `T` deductions after reference collapsing.
+Each cast targets a reference type; **Expression type** gives the type of the referred-to object (the `T` part of `decltype((expr))`), and **Value category** gives the resulting expression's category.
 
 | Deduced `T` | Cast | Expression type | Value category |
 | --- | --- | --- | --- |
