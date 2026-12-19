@@ -128,3 +128,21 @@ python3 scripts/format.py --check
 - 图片
 - 锁文件
 - 生成目录
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+```python
+uv run --locked python -m unittest discover -s tests -v
+```
+
