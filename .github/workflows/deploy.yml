@@ -4,10 +4,9 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "docs/**, translations/**, scripts/**, tests/**"
-    # 可以删除 path 过滤器，以便在任何文件更改时触发部署
-      - ".github/workflows/deploy.yml"
+    # paths:
+    #   - "docs/**, translations/**, scripts/**, tests/**"
+    #   - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
 permissions:
