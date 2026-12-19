@@ -521,7 +521,7 @@ For `inspect(T&& arg)`, let `U` denote an unqualified, non-reference object type
 
 To analyze a call, identify the argument's type and value category. Determine `T`, substitute it into the parameter pattern, and collapse any combined references. Then check whether the resulting reference can bind to the argument.
 
-Return to the opening example. Call A gives an `int&` parameter. Calls B and C both give an `int&&` parameter. Yet if `inspect` calls `consume(arg)`, the next function receives an lvalue in all three cases.
+Return to the opening example. Call A gives an `int&` parameter. Calls B and C both give an `int&&` parameter. Yet if the body of `inspect` calls `consume(arg)`, then `consume` receives an lvalue argument in all three cases.
 
 How can `inspect` pass an lvalue for A and an rvalue for B and C? [Forwarding References and Perfect Forwarding](forwarding-references-and-perfect-forwarding.md) shows how `std::forward` uses the deduced `T` to make that choice.
 
