@@ -2,8 +2,9 @@
 title: "Reference Collapsing and Template Argument Deduction"
 description: "Trace how C++ deduces T, forms a reference parameter, and treats its name as an expression. Check your reasoning with decltype and static_assert."
 tags:
-  - reference collapsing
   - type deduction
+  - templates
+  - reference collapsing
 ---
 
 # Reference Collapsing and Template Argument Deduction
