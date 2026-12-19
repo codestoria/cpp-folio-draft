@@ -172,22 +172,11 @@ For `g(cx)`:
 3. Substituting `T` into `const T&&` produces `const int&&`.
 4. The resulting rvalue reference cannot bind to the lvalue `cx`.
 
-| Call | Deduced `T` | Parameter type | Well-formed? |
-| --- | --- | --- | --- |
-| `f(x)` | `int&` | `int&` | Yes |
-| `f(cx)` | `const int&` | `const int&` | Yes |
-| `f(42)` | `int` | `int&&` | Yes |
-| `g(x)` | `int` | `const int&&` | No |
-| `g(cx)` | `int` | `const int&&` | No |
-| `g(42)` | `int` | `const int&&` | Yes |
-
 !!! note "The cv-unqualified requirement applies to the pattern"
 
     The declaration `T&&` can be a forwarding reference even when the argument refers to a const object.
 
-    In `f(cx)`, the `const` qualification comes from the argument and is preserved during deduction.
-
-    In `g(cx)`, the parameter pattern itself contains `const`, which prevents the special deduction rule from applying.
+    In `f(cx)`, the `const` qualification comes from the argument and is preserved during deduction. In `g(cx)`, the parameter pattern itself contains `const`, which prevents the special deduction rule from applying.
 
     The same restriction applies to `volatile T&&` and `const volatile T&&`.
 
