@@ -2,12 +2,9 @@
 title: "Forwarding References and Perfect Forwarding"
 description: "Recognize forwarding references, understand std::forward, and use perfect forwarding safely in generic C++ interfaces."
 tags:
-  - references
+  - templates
   - forwarding references
   - perfect forwarding
-  - move semantics
-  - templates
-  - std::forward
 ---
 
 # Forwarding References and Perfect Forwarding
