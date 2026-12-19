@@ -474,9 +474,88 @@ Let `U` be a cv-unqualified object type. The cast target is a reference type. Th
 | `U` | `static_cast<U&&>(arg)` | `U` | xvalue |
 | `const U` | `static_cast<const U&&>(arg)` | `const U` | xvalue |
 
-!!! note "Forwarding does not recreate a prvalue"
+!!! note "Forwarding a prvalue produces an xvalue"
 
-    In `relay(std::string{"temporary"})`, the prvalue initializes a temporary object that binds to `arg`. Forwarding produces an xvalue referring to that object. A direct call taking a string by value could initialize its parameter directly from the prvalue. Going through the wrapper can require a move.
+    Consider the following call.
+
+    ```cpp
+    relay(std::string{"temporary"});
+    ```
+
+    The expression `std::string{"temporary"}` is a prvalue. Binding it to the reference parameter `arg` materializes a temporary `std::string` object.
+
+    Inside `relay`, the compiler has deduced `T = std::string`, so `std::forward<T>(arg)` performs the equivalent of:
+
+    ```cpp
+    static_cast<std::string&&>(arg)
+    ```
+
+    This cast produces an xvalue referring to the existing temporary object.
+
+    | Original argument | Forwarded expression |
+    | --- | --- |
+    | lvalue | lvalue |
+    | xvalue | xvalue |
+    | prvalue | xvalue |
+
+    Perfect forwarding preserves the distinction between lvalues and rvalues. Both prvalues and xvalues are forwarded as xvalues for object arguments.
+
+??? info "Can perfect forwarding introduce an extra move?"
+
+    The distinction between prvalues and xvalues matters when the receiving function takes its argument by value.
+
+    Consider the following example.
+
+    ```cpp
+    #include <iostream>
+    #include <utility>
+
+    struct Widget {
+        Widget() {
+            std::cout << "Default constructor\n";
+        }
+
+        Widget(const Widget&) {
+            std::cout << "Copy constructor\n";
+        }
+
+        Widget(Widget&&) noexcept {
+            std::cout << "Move constructor\n";
+        }
+    };
+
+    void consume(Widget) {}
+
+    template <typename T>
+    void relay(T&& arg) {
+        consume(std::forward<T>(arg));
+    }
+
+    int main() {
+        std::cout << "Direct call:\n";
+        consume(Widget{});
+
+        std::cout << "\nForwarded call:\n";
+        relay(Widget{});
+    }
+    ```
+
+    Output (C++17 and later):
+
+    ```text
+    Direct call:
+    Default constructor
+
+    Forwarded call:
+    Default constructor
+    Move constructor
+    ```
+
+    **Direct call.** In `consume(Widget{})`, the prvalue initializes the by-value parameter directly. No separate temporary object needs to be moved into the parameter.
+
+    **Forwarded call.** In `relay(Widget{})`, binding the prvalue to `arg` first materializes a temporary object. `std::forward<T>(arg)` then produces an xvalue referring to that object. The move constructor initializes the by-value parameter of `consume` from the temporary.
+
+    Perfect forwarding preserves the lvalue/rvalue distinction, but it cannot preserve every opportunity for direct initialization from a prvalue.
 
 ### Fixing the original wrapper
 
