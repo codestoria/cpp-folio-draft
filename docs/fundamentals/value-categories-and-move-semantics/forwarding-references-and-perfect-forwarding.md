@@ -410,9 +410,49 @@ The declared parameter types differ. In both calls, the expression `arg` names t
 
 ### Why `std::move` is not enough
 
-Replacing `consume(arg)` with `consume(std::move(arg))` would select `consume(S&&)` both times. That works for `relay(std::move(text))`, but now `relay(text)` could let the callee move from a string the caller still needs.
+We have seen that passing `arg` directly always passes an lvalue, even when the caller supplies an rvalue.
 
-We need a cast that depends on `T`.
+Since `std::move` converts an object expression into an xvalue, could we use it to fix the wrapper?
+
+```cpp
+template <typename T>
+void relay(T&& arg) {
+    consume(std::move(arg));
+}
+```
+
+Consider the same two calls again.
+
+```cpp
+std::string text = "hello";
+
+relay(text);             // The caller passes an lvalue.
+relay(std::move(text));  // The caller passes an rvalue.
+```
+
+In both calls, `std::move(arg)` produces an xvalue of type `std::string`. As a result, both calls select the `consume(std::string&&)` overload.
+
+Compare the behavior of the two implementations.
+
+| Call | `consume(arg)` | `consume(std::move(arg))` | Desired overload |
+| --- | --- | --- | --- |
+| `relay(text)` | `S&` | `S&&` | `S&` |
+| `relay(std::move(text))` | `S&` | `S&&` | `S&&` |
+
+Here, `S` stands for `std::string`.
+
+Using `std::move` fixes the second call but introduces a problem in the first. The caller passes `text` as an lvalue, yet the wrapper passes it to `consume` as an rvalue. If the selected overload moves from the string, the caller may unexpectedly lose its original value.
+
+The overloads in our example only print their parameter types, so no resources are actually transferred.
+
+The wrapper needs to preserve the caller's choice:
+
+- If the caller passes an lvalue, pass an lvalue to `consume`.
+- If the caller passes an rvalue, pass an rvalue to `consume`.
+
+Recall that this distinction is already encoded in the deduced type `T`. Can we use that information to determine which cast to perform?
+
+That is exactly what `std::forward<T>(arg)` does.
 
 ### How the deduced type determines the cast
 
