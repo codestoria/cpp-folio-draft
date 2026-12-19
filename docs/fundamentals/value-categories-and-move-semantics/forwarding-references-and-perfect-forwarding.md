@@ -223,7 +223,12 @@ For `int x = 10;` and `const int cx = 20;`, consider a separate function templat
 | `42` | `int` | lvalue | xvalue | xvalue |
 | `std::move(x)` | `int` | lvalue | xvalue | xvalue |
 
-Use `arg` to inspect the object. Use `std::move(arg)` when you have decided to offer the object for consumption. Use `std::forward<T>(arg)` when the caller's choice should carry through to the next call. Both casts preserve `const`. The receiving operation determines whether any resources move.
+Use `arg` to inspect the object.
+
+- Use `std::move(arg)` when you have decided to offer the object for consumption.
+- Use `std::forward<T>(arg)` when the caller's choice should carry through to the next call.
+
+Both casts preserve `const`. The receiving operation determines whether any resources move.
 
 !!! tip "Forward with the original deduced type"
 
