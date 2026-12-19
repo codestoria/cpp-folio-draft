@@ -504,7 +504,7 @@ Because each argument is forwarded independently, `Pair`'s constructor copies `l
 
 ### Forwarding a callable and its arguments
 
-A callable can have separate overloads of `operator()` for lvalues and rvalues. Forward the callable itself so that `std::invoke` can select the appropriate overload.
+When a callable defines ref-qualified `operator()` overloads, the wrapper must forward both the callable and its arguments so `std::invoke` preserves every value category — not only for overload selection, but also for any forwarding the callable itself performs on `args`.
 
 ```cpp
 #include <cassert>
@@ -532,7 +532,7 @@ int main() {
 
 [forwarding-callable-overloads]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/forwarding-references-and-perfect-forwarding/forwarding-callable-overloads.jpg
 
-Passing `f` directly would select the `&` overload both times. The return type `decltype(auto)` also preserves references returned by the callable. If the result is a reference, the caller still needs to know how long the referred-to object lives.
+Passing `f` directly makes it an lvalue inside `call`, so both calls select the `&` overload. Using `decltype(auto)` avoids copying or stripping reference qualifiers from `std::invoke`'s return value — which also shifts lifetime responsibility onto the caller whenever a reference is returned.
 
 ## Limitations of perfect forwarding
 
