@@ -23,7 +23,7 @@ tags:
 
 ## Why does a wrapper change the selected overload?
 
-The [previous article](reference-collapsing-and-template-deduction.md#quick-reference) showed how a **forwarding reference** such as `T&& arg` can accept both lvalues and rvalues. What happens when we pass that argument to another function?
+The [previous article](reference-collapsing-and-template-deduction.md) showed how a **forwarding reference** such as `T&& arg` can accept both lvalues and rvalues. What happens when we pass that argument to another function?
 
 Suppose we want `relay` to select the same overload as a direct call to `consume`. Each overload prints its parameter type. Predict the output for the five calls, especially the one that passes a temporary string.
 
