@@ -1,6 +1,6 @@
 ---
 title: "Reference Collapsing and Template Argument Deduction"
-description: "Understand how reference types are formed, how function template arguments are deduced, and how to reason about T&&, auto&&, and decltype."
+description: "Trace how C++ deduces T, forms a reference parameter, and treats its name as an expression. Check your reasoning with decltype and static_assert."
 tags:
   - references
   - reference collapsing
@@ -13,30 +13,45 @@ tags:
 
 !!! info "Before you begin"
 
-    - **Standard baseline:** C++17 / C++20
-    - **Prerequisites:** [Expression Types and Value Categories](expression-types-and-value-categories.md), lvalue and rvalue references, [Move Semantics and std::move](move-semantics-and-std-move.md), and basic function templates.
+    - **Standard baseline:** C++17 / C++20. Reference collapsing and the special deduction rule for forwarding references date to C++11. The examples use C++17 type traits such as `std::is_same_v`.
+    - **Prerequisites:** Lvalue and rvalue references, basic function templates, [Expression Types and Value Categories](expression-types-and-value-categories.md), and [Move Semantics and `std::move`](move-semantics-and-std-move.md).
 
-Consider this alias template: `template <typename T> using Ref = T&&;`. What happens when `T` is already `int&`? Does `Ref<int&>` denote an rvalue reference, a reference to a reference, or something else?
+In the previous article, the simplified implementation of `std::move` used a parameter of type `T&&`. How could it accept an lvalue when an `int&&` parameter cannot bind directly to an `int` lvalue?
 
-The answer is `int&`. To explain why, separate two compile-time mechanisms: **template argument deduction**, which determines the template argument when it is not explicitly supplied, and **reference collapsing**, which determines the resulting reference type when reference qualifiers combine.
+The same question comes up in this smaller example. What is the parameter type in each call?
+
+```cpp
+#include <utility>
+
+template <typename T>
+void inspect([[maybe_unused]] T&& arg) {}
+
+int main() {
+    int x = 10;
+
+    inspect(x);             // A
+    inspect(std::move(x));  // B
+    inspect(42);            // C
+}
+```
+
+All three calls are well-formed. To see why, keep two questions separate. **Template argument deduction** tells us what `T` stands for in each call. **Reference collapsing** tells us what happens when substituting that type into `T&&` combines two references.
 
 ## What you'll learn
 
-- Apply the four reference collapsing rules to aliases and template substitutions.
-- Compare deduction for by-value, lvalue-reference, const-reference, and forwarding-reference parameters.
-- Trace the deduced type, the final parameter type, and the value category of a named parameter separately.
-- Use `decltype`, `auto`, and compile-time type checks to verify your reasoning.
-- Recognize common deduction and reference-binding boundaries.
-
-This article focuses on type formation and deduction. The companion article, [Forwarding References and Perfect Forwarding](forwarding-references-and-perfect-forwarding.md), explains how to use the resulting type information to forward arguments.
+- Apply the four reference collapsing rules to aliases and template parameters.
+- Compare how `T`, `T&`, `const T&`, and `T&&` affect deduction.
+- Distinguish the deduced template argument, the resulting parameter type, and the value category of the parameter name.
+- Predict the type of an `auto&&` variable and check your predictions with `decltype`.
+- Tell a deduction failure from a reference binding failure.
 
 ## What exactly is reference collapsing?
 
 ### Combining reference types
 
-Consider a type alias `L` that already denotes `int&`. What type does `L&&` represent?
+Suppose `L` is an alias for `int&`. Does writing `L&&` turn it into an rvalue reference?
 
-C++ does not allow references to references: writing `int& &` directly is ill-formed. But when a type alias or a template substitution introduces another reference qualifier, the language combines the two into a single reference type. This compile-time rule is called **reference collapsing**.
+C++ prohibits references to references. Writing `int& &` directly is ill-formed. When you apply `&` or `&&` to an alias that already denotes a reference, C++ combines the two to form a single reference type. This rule is called **reference collapsing**.
 
 ```cpp
 #include <type_traits>
@@ -57,34 +72,34 @@ int main() {
 }
 ```
 
-All four assertions pass. Notice that `L&&` is still `int&`: adding an rvalue reference qualifier to an existing lvalue reference does not turn it into an rvalue reference.
+All four assertions pass. In particular, `L&&` still denotes `int&`.
 
 ### The four collapsing rules
 
-Let `U` denote a non-reference type. If an alias or a template parameter already denotes a reference to `U`, applying another reference qualifier gives the following results:
+Let `U` be a non-reference type and `T` an alias for a reference to `U`.
 
-| Existing reference type | Added qualifier | Resulting type |
+| Existing type `T` | Written form | Resulting type |
 | --- | --- | --- |
-| `U&` | `&` | `U&` |
-| `U&` | `&&` | `U&` |
-| `U&&` | `&` | `U&` |
-| `U&&` | `&&` | `U&&` |
+| `U&` | `T&` | `U&` |
+| `U&` | `T&&` | `U&` |
+| `U&&` | `T&` | `U&` |
+| `U&&` | `T&&` | `U&&` |
 
-Read each row by starting with the existing type and applying the added qualifier. **If either reference qualifier is `&`, the result is `&`. Only two `&&` qualifiers produce `&&`.**
+**If either reference is an lvalue reference, the result is an lvalue reference.** Only two rvalue references collapse to an rvalue reference.
 
 [![C++ Reference Collapsing Rules][reference-collapsing-rules]][reference-collapsing-rules]
 
 [reference-collapsing-rules]: ../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/reference-collapsing-rules.jpg
 
-!!! note "A compile-time rule, not a runtime operation"
+!!! note "Reference collapsing happens at compile time"
 
-    Reference collapsing determines a type at compile time. It creates no additional reference layer, transfers no resources, and does not extend an object's lifetime.
+    Collapsing determines a type. It creates no additional reference layer, transfers no resources, and has no effect on an object's lifetime.
 
-    The qualification of the referred-to type is preserved. For example, if `L` denotes `const int&`, then `L&&` denotes `const int&`, not `int&`.
+    The referred-to type keeps its cv-qualification. If `L` denotes `const int&`, then `L&&` also denotes `const int&`.
 
-### Collapsing during template instantiation
+### Reference collapsing during template substitution
 
-A template argument can itself be a reference type. The following alias template makes the resulting type easy to inspect:
+The same rules apply when you substitute a template argument for a type parameter. The following alias template applies `&&` to whatever type you supply.
 
 ```cpp
 #include <type_traits>
@@ -100,9 +115,13 @@ int main() {
 }
 ```
 
-In `AddRvalueRef<int&>`, substituting `int&` for `T` and applying `&&` yields `int&`, not `int&&`. The same type formation occurs when a function template's parameter is declared as `T&&`.
+In `AddRvalueRef<int&>`, you supply `int&` explicitly. There is nothing to deduce. Substituting `int&` for `T` combines an lvalue reference with an rvalue reference, so the result is `int&`.
 
-## Template argument deduction for common parameter forms
+In `AddRvalueRef<int>`, `T` is an object type. Applying `&&` forms `int&&` directly. There is no second reference to collapse.
+
+## How function template argument deduction works
+
+In the opening example, the caller never specifies `T`. For each call, the compiler compares the parameter pattern with the corresponding argument to deduce `T`. The pattern determines which parts of the argument's type participate in deduction.
 
 ### Comparing `T`, `T&`, `const T&`, and `T&&`
 
@@ -116,7 +135,7 @@ template <typename T> void by_const_ref(const T& arg);
 template <typename T> void by_forward_ref(T&& arg);
 ```
 
-Given `int x = 10;` and `const int cx = 20;`, the following table shows the deduced `T` and the resulting parameter type, in that order.
+Assume `int x = 10;` and `const int cx = 20;`. Read each cell as **deduced `T` → resulting parameter type**. Here `T&&` is a *forwarding reference*, a parameter form with a special deduction rule for lvalues.
 
 | Parameter form | Argument `x` | Argument `cx` | Argument `42` |
 | --- | --- | --- | --- |
@@ -125,64 +144,116 @@ Given `int x = 10;` and `const int cx = 20;`, the following table shows the dedu
 | `const T&` | `int` → `const int&` | `int` → `const int&` | `int` → `const int&` |
 | `T&&` (forwarding reference) | `int&` → `int&` | `const int&` → `const int&` | `int` → `int&&` |
 
-For these ordinary object arguments:
+Compare the four calls with `cx`.
 
-- **`T`**: by-value deduction discards top-level cv-qualification; array and function arguments also undergo the corresponding pointer adjustments during deduction.
-- **`T&`**: deduction uses the referred-to type and preserves its cv-qualification. A resulting non-const lvalue reference cannot bind to an rvalue.
-- **`const T&`**: the `const` in the parameter pattern accounts for the argument's const qualification; other qualifications, such as `volatile`, may still be part of `T`.
-- **`T&&`**: when it is a forwarding reference, a special deduction rule records whether the argument was an lvalue.
+- **`by_value(cx)`** deduces `T = int`. By-value deduction drops top-level cv-qualification.
+- **`by_ref(cx)`** deduces `T = const int`. The pattern supplies `&` and preserves the qualification of the referred-to type.
+- **`by_const_ref(cx)`** deduces `T = int`. The pattern already supplies `const`, so both `x` and `cx` produce a `const int&` parameter. Other qualifiers, such as `volatile`, can still be part of `T`.
+- **`by_forward_ref(cx)`** deduces `T = const int&`. The lvalue reference is part of `T` itself.
 
-Deduction and reference binding are distinct. For example, `by_ref(42)` cannot be called: even though matching the type gives `T = int`, the resulting `int&` cannot bind to the rvalue.
+The last three calls all produce a `const int&` parameter, yet each deduces a different `T`. That difference matters wherever the function uses `T` again, including in its return type.
 
-!!! note "Scope of these rules"
+??? info "What happens when the argument is an array?"
 
-    The table covers ordinary function template calls with a single object argument. It is not a complete treatment of template deduction, overload sets, non-deduced contexts, or class template argument deduction.
+    Recall that `"hello"` is an lvalue of type `const char[6]`. The sixth element is the terminating null character. For a by-value parameter, deduction uses a pointer to the first element. For a reference parameter, deduction preserves the array type and its bound.
 
-### Deduction before collapsing
+    ```cpp
+    #include <type_traits>
 
-A **forwarding reference** (historically also called a *universal reference*) allows a single parameter pattern to accept lvalues and rvalues through a special deduction rule. This section focuses on that rule; the companion article covers the full set of qualifying declarations and their use.
+    template <typename T>
+    void by_value(T) {
+        static_assert(std::is_same_v<T, const char*>);
+    }
 
-For the common function template form, the parameter must be an rvalue reference to a cv-unqualified type template parameter of that function template:
+    template <typename T>
+    void by_ref(T&) {
+        static_assert(std::is_same_v<T, const char[6]>);
+    }
+
+    template <typename T>
+    void by_forward_ref(T&&) {
+        static_assert(std::is_same_v<T, const char (&)[6]>);
+    }
+
+    int main() {
+        by_value("hello");
+        by_ref("hello");
+        by_forward_ref("hello");
+    }
+    ```
+
+    A similar adjustment applies to functions. By-value deduction uses a function pointer type, while a reference parameter can preserve the function type.
+
+### Deduction and reference binding
+
+Why does the table show a type for `by_ref(42)` even though the call is ill-formed?
+
+Matching `T&` against the argument gives `T = int`. Substitution produces `int&`. That non-const lvalue reference cannot bind to the prvalue `42`, so the function is not viable for this call. By contrast, `by_const_ref(42)` also deduces `T = int`, but the resulting `const int&` can bind to the materialized temporary.
+
+## How `T&&` accepts both lvalues and rvalues
+
+### The special deduction rule for forwarding references
+
+In the function templates below, only the first parameter pattern is a **forwarding reference**.
 
 ```cpp
 // Declaration excerpt.
-template <typename T>
-void inspect(T&& arg);
+template <typename T> void inspect(T&& arg);
+template <typename T> void inspect_const(const T&& arg);
 ```
 
-When `T` is deduced from the argument, the caller's value category affects the deduced type:
+In `inspect`, the parameter is an rvalue reference to the function template's own cv-unqualified type parameter. In `inspect_const`, the pattern adds `const` to `T`, so the special deduction rule does not apply.
 
-- For an lvalue of type `U`, deduction produces `T = U&`.
-- For an rvalue of type `U`, deduction produces `T = U` (with relevant cv-qualification preserved).
+The restriction concerns the **pattern**. The type deduced for `T` can still contain `const`. For example, `inspect(cx)` deduces `T = const int&`, whereas `inspect_const(cx)` cannot bind its rvalue reference to the lvalue `cx`.
 
-After deduction, substitution forms `T&&`, and reference collapsing determines the final parameter type.
+### From the argument to the parameter type
 
-| Argument expression | Deduced `T` | Parameter type after collapsing |
-| --- | --- | --- |
-| Mutable `int` lvalue | `int&` | `int&` |
-| `const int` lvalue | `const int&` | `const int&` |
-| `volatile int` lvalue | `volatile int&` | `volatile int&` |
-| `42` | `int` | `int&&` |
-| `std::move(x)` for mutable `int x` | `int` | `int&&` |
-| `std::move(cx)` for `const int cx` | `const int` | `const int&&` |
+For an object expression of type `U`, including any cv-qualification, use these rules when deducing `T` for `inspect(T&&)`.
 
-Compare the first and fourth rows. Passing an `int` lvalue gives `T = int&`, which makes `T&&` collapse to `int&`. Passing `42` gives `T = int`, so the parameter is `int&&`. Deduction does not add an rvalue reference to `T` in this second case.
+- An lvalue argument gives `T = U&`.
+- An rvalue argument gives `T = U`.
 
-??? info "Mental model: deduction vs. reference collapsing"
+Once you know `T`, substitute it into `T&&`. Apply reference collapsing if `T` is already a reference type.
 
-    Deduction and collapsing answer different questions. Deduction chooses the type represented by `T`; collapsing determines the type formed by `T&&` after substitution.
+#### Call A — `inspect(x)`
 
-    Reference collapsing alone cannot tell whether the caller supplied an lvalue. That information comes from the special deduction rule for forwarding references. Conversely, deduction alone does not determine the final parameter type until the reference qualifiers have been combined.
+1. The expression `x` has type `int` and is an lvalue.
+2. The special rule for lvalues gives `T = int&`.
+3. Substituting `int&` into `T&&` combines two references. They collapse to `int&`.
 
-    For example, with `inspect(x)` where `x` is an `int` lvalue, deduction gives `T = int&`, and collapsing gives `T&& = int&`. The deduced `T` also retains the information needed to forward `x` later.
+Compare this with `by_ref(x)`. Both functions have an `int&` parameter for this call. In `by_ref(x)`, the pattern supplies the lvalue reference. In `inspect(x)`, deduction puts it in `T`.
+
+#### Call B — `inspect(std::move(x))`
+
+1. The expression `std::move(x)` has type `int` and is an xvalue.
+2. An xvalue is an rvalue, so deduction gives `T = int`.
+3. Substitution forms `int&&` directly. No reference collapsing is needed.
+
+#### Call C — `inspect(42)`
+
+The expression `42` is a prvalue of type `int`. Like the xvalue in call B, it gives `T = int` and an `int&&` parameter. For arguments of the same object type, deduction distinguishes lvalues from rvalues but does not distinguish prvalues from xvalues.
+
+| Argument | Expression type | Value category | Deduced `T` | Parameter type |
+| --- | --- | --- | --- | --- |
+| `x` | `int` | lvalue | `int&` | `int&` |
+| `std::move(x)` | `int` | xvalue | `int` | `int&&` |
+| `42` | `int` | prvalue | `int` | `int&&` |
+| `cx` | `const int` | lvalue | `const int&` | `const int&` |
+| `std::move(cx)` | `const int` | xvalue | `const int` | `const int&&` |
 
 [![Forwarding Reference Deduction and Collapsing Flow][forwarding-reference-deduction]][forwarding-reference-deduction]
 
 [forwarding-reference-deduction]: ../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/forwarding-reference-deduction.jpg
 
+These results also explain the return type of `move_cast` in the previous article. For `move_cast(x)`, `T` is `int&`. A return type of `T&&` would collapse to `int&`. Removing the reference first lets `std::remove_reference_t<T>&&` form `int&&` while preserving any `const` or `volatile` qualification on the object type.
+
 ### Verifying the deduced types
 
-The following example uses compile-time checks instead of implementation-dependent type-name strings:
+The following program checks three separate properties. Each call specifies `Expected` explicitly and leaves `T` for the compiler to deduce.
+
+- `T` is the deduced template argument.
+- `decltype(arg)` gives the declared type of the parameter.
+- `decltype((arg))` uses the expression's type and value category. For an lvalue of type `U`, it yields `U&`.
 
 ```cpp
 #include <type_traits>
@@ -207,15 +278,25 @@ int main() {
 }
 ```
 
-All assertions pass. The final assertion inside `verify` is the key: regardless of the deduced parameter type, the expression `arg` is an lvalue in the function body.
+All three assertions pass for every call. In `verify<int>(42)`, for instance, `decltype(arg)` is `int&&`, but `decltype((arg))` is `int&`. The expression `arg` has type `int` and is an lvalue.
 
-!!! note "Explicit template arguments bypass the special deduction step"
+### What changes when `T` is specified explicitly?
 
-    In a call such as `inspect<int>(value)`, `T` has already been specified. The parameter is `int&&`, so an `int` lvalue cannot bind to it. `inspect<int&>(value)` can bind because the parameter type collapses to `int&`. This is ordinary substitution and collapsing, not deduction from `value`.
+Return to `inspect(T&&)`. If you supply `T` yourself, the compiler skips deduction for that parameter. Substitution, reference collapsing, and reference binding still apply.
+
+| Call | How `T` is determined | Parameter type | Well-formed? |
+| --- | --- | --- | --- |
+| `inspect(x)` | Deduced as `int&` | `int&` | Yes |
+| `inspect<int>(x)` | Specified as `int` | `int&&` | No |
+| `inspect<int&>(x)` | Specified as `int&` | `int&` | Yes |
+
+In the middle row, the compiler cannot change your choice of `T` to accommodate the lvalue `x`. In the last row, you supply the reference type yourself.
 
 ## Reference collapsing with `decltype` and `auto`
 
-Recall the distinction between a reference declaration and an expression. `decltype(named)` reports the declared type of the ordinary variable `named`, while `decltype((named))` follows the expression-category rules. Try both forms before applying another reference qualifier:
+### Declared types and expression categories
+
+What happens if you use the result of `decltype` to form another reference? The extra parentheses in `decltype((named))` change which rule applies.
 
 ```cpp
 #include <type_traits>
@@ -228,33 +309,60 @@ int main() {
     static_assert(std::is_same_v<decltype(named), int&&>);
     static_assert(std::is_same_v<decltype((named)), int&>);
 
-    using Declared = decltype(named);
-    using Expression = decltype((named));
+    using DeclaredType = decltype(named);
+    using ParenthesizedType = decltype((named));
 
-    static_assert(std::is_same_v<Declared&&, int&&>);
-    static_assert(std::is_same_v<Expression&&, int&>);
-
-    auto&& first = value;
-    auto&& second = 42;
-    auto&& third = named;
-
-    static_assert(std::is_same_v<decltype(first), int&>);
-    static_assert(std::is_same_v<decltype(second), int&&>);
-    static_assert(std::is_same_v<decltype(third), int&>);
+    static_assert(std::is_same_v<DeclaredType&&, int&&>);
+    static_assert(std::is_same_v<ParenthesizedType&&, int&>);
 }
 ```
 
-The first two assertions explain the next two. `decltype(named)` gives `int&&`, so applying `&&` again produces `int&&`. But `decltype((named))` gives `int&` because the expression `named` is an lvalue. Applying `&&` to that type still produces `int&`.
+The declaration gives `named` the type `int&&`. As an expression, `named` is an lvalue of type `int`. That is why `decltype((named))` yields `int&`. Applying `&&` to the two aliases preserves the difference.
 
-The final three assertions show a related distinction: `auto&& first` binds to the lvalue `value`, `auto&& second` binds to the temporary integer, and `auto&& third` binds to the lvalue expression `named`.
+### How `auto&&` deduces a reference type
 
-`auto&&` follows the forwarding-style deduction rule for ordinary expression initializers. It is not equivalent to plain `auto`, which generally drops reference information. The same forwarding-style deduction rule explains these results: an lvalue initializer deduces a reference type, while an ordinary rvalue initializer deduces a non-reference type.
+For ordinary expression initializers, you can reason about `auto&&` the same way you reason about `T&&` in `inspect`. First deduce the type that takes the place of `auto`, then form the declared type.
 
-## Deduction and binding boundaries
+```cpp
+#include <type_traits>
+#include <utility>
+
+int main() {
+    int value = 10;
+    int&& named = std::move(value);
+
+    auto a = value;
+    auto& b = value;
+    auto&& c = value;
+    auto&& d = 42;
+    auto&& e = named;
+    auto&& f = std::move(named);
+
+    static_assert(std::is_same_v<decltype(a), int>);
+    static_assert(std::is_same_v<decltype(b), int&>);
+    static_assert(std::is_same_v<decltype(c), int&>);
+    static_assert(std::is_same_v<decltype(d), int&&>);
+    static_assert(std::is_same_v<decltype(e), int&>);
+    static_assert(std::is_same_v<decltype(f), int&&>);
+}
+```
+
+| Declaration | Deduced `auto` | Declared type |
+| --- | --- | --- |
+| `auto a = value;` | `int` | `int` |
+| `auto& b = value;` | `int` | `int&` |
+| `auto&& c = value;` | `int&` | `int&` |
+| `auto&& d = 42;` | `int` | `int&&` |
+| `auto&& e = named;` | `int&` | `int&` |
+| `auto&& f = std::move(named);` | `int` | `int&&` |
+
+Compare `e` and `f`. Both refer to `value`. The initializer `named` is an lvalue, while `std::move(named)` is an xvalue. That difference determines the declared reference type. Once declared, the names `e` and `f` are both lvalue expressions.
+
+## When deduction or reference binding fails
 
 ### Brace-enclosed initializer lists
 
-A brace-enclosed initializer list is not an expression with a type and value category of its own. A general `T&&` parameter therefore cannot deduce `T` from raw braces. An appropriate `std::initializer_list<T>` parameter can deduce the element type instead.
+A *braced-init-list* is not an expression. It has no type or value category of its own. In `inspect({1, 2, 3})`, the compiler has no argument type from which to deduce `T` for `T&&`.
 
 ```cpp
 #include <initializer_list>
@@ -280,22 +388,64 @@ int main() {
 }
 ```
 
-The explicit template argument gives the parameter a known type. The `auto&&` declaration follows a separate initializer-list deduction rule; it is not a forwarding reference.
+The three successful calls solve different problems.
 
-### Overload sets and bit-fields
+- `inspect(std::vector<int>{1, 2, 3})` supplies a typed expression, so deduction gives `T = std::vector<int>`.
+- `inspect<std::vector<int>>({1, 2, 3})` specifies `T` explicitly. The list initializes a temporary vector of the known type.
+- `inspect_list({1, 2, 3})` uses a parameter pattern that supports deduction from the individual elements. Each element gives `T = int`.
 
-- An overloaded function name may fail to provide a unique type for deduction by a general `T&&` parameter. A suitable explicitly typed function pointer can resolve the overload.
-- An lvalue bit-field can lead to a deduced reference type that cannot bind to the bit-field (for example, `unsigned int&`). If value semantics are appropriate, copy its value into an ordinary variable first.
+The declaration `auto&& list = {1, 2, 3};` follows a separate rule for copy-list-initialization with `auto`. Here `list` is an rvalue reference to `std::initializer_list<int>`. This use of `auto&&` is not a forwarding reference.
 
-These cases illustrate different failures: a type may be unavailable for deduction, or the resulting parameter type may be unable to bind to the argument.
+### Overloaded functions and bit-fields
+
+An overloaded function name can leave the compiler without a unique type for deduction. A bit-field can cause a different problem even when the compiler can determine the parameter type.
+
+??? info "Why does an overloaded function name need a target type here?"
+
+    ```cpp
+    template <typename T>
+    void inspect(T&&) {}
+
+    void process(int) {}
+    void process(double) {}
+
+    int main() {
+        // inspect(process);  // Cannot deduce T.
+        inspect(static_cast<void (*)(int)>(process));
+    }
+    ```
+
+    The cast selects the overload that takes an `int`. The resulting function pointer has a single type from which `inspect` can deduce `T`.
+
+??? info "Why can't the reference bind to a bit-field?"
+
+    ```cpp
+    struct Flags {
+        unsigned int ready : 1;
+    };
+
+    template <typename T>
+    void inspect(T&&) {}
+
+    int main() {
+        Flags flags{1};
+
+        // inspect(flags.ready);  // Cannot bind unsigned int& to a bit-field.
+        auto value = flags.ready;
+        inspect(value);
+    }
+    ```
+
+    The expression `flags.ready` is an lvalue. Deduction and collapsing give `unsigned int&`, which cannot bind to the bit-field. Copying the value into an ordinary variable works when the function only needs the value. Changes to the copy do not update the original bit-field.
 
 ## Common pitfalls
 
-- **Treating reference collapsing as deduction:** collapsing combines qualifiers; it does not infer `T` from an argument.
-- **Assuming `T&&` always forms an rvalue reference:** substituting an lvalue-reference type for `T` produces an lvalue reference.
-- **Confusing declared types with expression categories:** a named reference parameter is an lvalue expression, even if declared as an rvalue reference.
-- **Treating explicit template arguments as deduced types:** explicit arguments bypass deduction for the supplied template parameters.
-- **Assuming raw braces have an ordinary expression type:** initializer-list deduction requires a suitable parameter pattern or an explicit type.
+- **Confusing deduction with reference collapsing:** Determine `T` first. Apply the collapsing rules only when forming a reference to an existing reference type.
+- **Assuming every parameter ending in `&&` is a forwarding reference:** Check the parameter pattern. Neither `int&&` nor `const T&&` uses the special lvalue deduction rule.
+- **Inferring `T` from the final parameter type alone:** Both `T&` and `T&&` can produce `int&` for the same argument while deducing different types for `T`.
+- **Confusing the parameter with the argument:** Even when the caller passes an rvalue, the name `arg` in `inspect` is an lvalue expression.
+- **Overlooking explicit template arguments:** Check which template arguments the caller has supplied before applying deduction rules.
+- **Assuming `auto&&` and `T&&` treat braces alike:** The special rule for `auto&& list = {1, 2, 3};` does not apply to `inspect({1, 2, 3})`.
 
 ## Self-check
 
@@ -313,17 +463,17 @@ For the four parameter patterns in the deduction table, determine `T` when the a
 
 ??? note "Solution"
 
-    `T` deduces `int`; `T&` deduces `const int`; `const T&` deduces `int`; and the forwarding-reference pattern `T&&` deduces `const int&`. Only the last pattern retains a reference in `T` itself.
+    For `T`, `T&`, `const T&`, and `T&&`, respectively, the compiler deduces `int`, `const int`, `int`, and `const int&`. Only the forwarding reference retains a reference in `T` itself.
 
 ### Exercise 3: Determine the deduced types
 
-For the following program, determine `T`, `decltype(arg)`, and `decltype((arg))` for each call:
+For each call, determine `T`, `decltype(arg)`, and `decltype((arg))`. Which two calls pass arguments of different value categories but deduce the same `T`?
 
 ```cpp
 #include <utility>
 
 template <typename T>
-void inspect(T&& arg) {}
+void inspect([[maybe_unused]] T&& arg) {}
 
 int main() {
     int x = 1;
@@ -348,25 +498,32 @@ int main() {
     | `inspect(std::move(alias))` | `int` | `int&&` | `int&` |
     | `inspect(10)` | `int` | `int&&` | `int&` |
 
-    The name `alias` is an lvalue expression. In every instantiation, the named parameter `arg` is also an lvalue expression.
+    The name `alias` is an lvalue expression, just like `x`. The last two calls pass an xvalue and a prvalue, respectively. Both deduce `T = int`. In every call, the name `arg` is an lvalue expression.
 
 ## Quick reference
 
-| Caller passes | Deduced `T` for a forwarding reference | `T&&` after collapsing | Named expression `arg` |
+For `inspect(T&& arg)`, let `U` denote an unqualified, non-reference object type. Assume the call deduces `T` and the resulting reference can bind to the argument.
+
+| Argument | Deduced `T` | Parameter type | Category of `arg` |
 | --- | --- | --- | --- |
 | `U` lvalue | `U&` | `U&` | lvalue |
 | `const U` lvalue | `const U&` | `const U&` | lvalue |
 | `U` rvalue | `U` | `U&&` | lvalue |
 | `const U` rvalue | `const U` | `const U&&` | lvalue |
 
-- If either reference qualifier is `&`, collapsing produces `&`. Only `&&` combined with `&&` produces `&&`.
-- Deduce `T` first (unless it was supplied explicitly), substitute it into the parameter pattern, and apply reference collapsing where needed.
-- For a named ordinary reference variable, `decltype(arg)` reports its declared type; `decltype((arg))` reflects the lvalue expression.
+To analyze a call, identify the argument's type and value category. Determine `T`, substitute it into the parameter pattern, and collapse any combined references. Then check whether the resulting reference can bind to the argument.
+
+Return to the opening example. Call A gives an `int&` parameter. Calls B and C both give an `int&&` parameter. Yet if `inspect` calls `consume(arg)`, the next function receives an lvalue in all three cases.
+
+How can `inspect` pass an lvalue for A and an rvalue for B and C? [Forwarding References and Perfect Forwarding](forwarding-references-and-perfect-forwarding.md) shows how `std::forward` uses the deduced `T` to make that choice.
 
 ## Further reading
 
-Reference collapsing and forwarding-reference deduction date to C++11. The examples use C++17 type-trait variable templates where convenient.
-
-- [References and reference collapsing](https://en.cppreference.com/w/cpp/language/reference.html) — Review the language rules for reference formation.
-- [Template argument deduction](https://en.cppreference.com/w/cpp/language/template_argument_deduction.html) — Explore deduction adjustments and non-deduced contexts.
-- [decltype](https://en.cppreference.com/w/cpp/language/decltype.html) — Compare declared types and expression-based deduction.
+- [References (`[dcl.ref]`)](https://timsong-cpp.github.io/cppwp/n4861/dcl.ref) — Review how references combine during type formation.
+- [Deducing template arguments from a function call (`[temp.deduct.call]`)](https://timsong-cpp.github.io/cppwp/n4861/temp.deduct.call) — Check the adjustments for by-value parameters and the special rule for forwarding references.
+- [Placeholder type specifiers (`[dcl.spec.auto]`)](https://timsong-cpp.github.io/cppwp/n4861/dcl.spec.auto) — Review the rules for declarations that use `auto`.
+- [`decltype` (`[dcl.type.decltype]`)](https://timsong-cpp.github.io/cppwp/n4861/dcl.type.decltype) — Compare the declared-type and expression-category rules.
+- [References](https://en.cppreference.com/cpp/language/reference) — Review examples of reference collapsing and forwarding references.
+- [Template argument deduction](https://en.cppreference.com/cpp/language/template_argument_deduction) — Explore deduction adjustments and non-deduced contexts.
+- [`auto`](https://en.cppreference.com/cpp/language/auto) — Compare expression initializers and braced-init-lists.
+- [`decltype`](https://en.cppreference.com/cpp/language/decltype) — Check how parentheses affect the resulting type.
