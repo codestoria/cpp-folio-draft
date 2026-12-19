@@ -79,7 +79,7 @@ The deduced type `T` still tells us which arguments were lvalues and which were 
 
 In `template <typename T> void f(T&& arg);`, `T&&` is a **forwarding reference**. The parameter refers directly to the function template's own cv-unqualified type parameter. The deduced type can still include `const`.
 
-For an object expression of type `U`, including any cv-qualification, an lvalue gives `T = U&` and an rvalue gives `T = U`. See the [deduction examples](reference-collapsing-and-template-deduction.md) for the full derivation.
+For an object expression of type `U`, including any cv-qualification, an lvalue gives `T = U&` and an rvalue gives `T = U`. See the [deduction examples](reference-collapsing-and-template-deduction.md#how-function-template-argument-deduction-works) for the full derivation.
 
 | Declaration | Forwarding reference? | Reason |
 | --- | --- | --- |
