@@ -40,7 +40,7 @@ The integer itself stays at the same address throughout. What changes is which `
 
 [![Line A binds alias to source. Line B transfers ownership of the same integer to owner and leaves source null.][std-move-reference-cast-vs-transfer]][std-move-reference-cast-vs-transfer]
 
-[std-move-reference-cast-vs-transfer]: ../../assets/figures/fundamentals/value-and-move-semantics/move-semantics-and-std-move/std-move-reference-cast-vs-transfer.jpg
+[std-move-reference-cast-vs-transfer]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/move-semantics-and-std-move/std-move-reference-cast-vs-transfer.jpg
 
 ??? info "Mental model: value categories vs. resource transfer"
 
@@ -156,7 +156,7 @@ The declaration `auto first = std::move(source);` invokes a move constructor, no
 
 [![Move construction transfers 42 to first. Move assignment transfers 42 to second and deletes the integer holding 7.][move-construction-vs-assignment]][move-construction-vs-assignment]
 
-[move-construction-vs-assignment]: ../../assets/figures/fundamentals/value-and-move-semantics/move-semantics-and-std-move/move-construction-vs-assignment.jpg
+[move-construction-vs-assignment]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/move-semantics-and-std-move/move-construction-vs-assignment.jpg
 
 !!! warning "Moving does not end the source object's lifetime"
 
@@ -848,7 +848,7 @@ move
 
 [![During reallocation, a vector typically copies two elements if moving may throw and copying is available, or moves them if moving cannot throw. The size stays at two.][vector-reallocation-noexcept-copy-vs-move]][vector-reallocation-noexcept-copy-vs-move]
 
-[vector-reallocation-noexcept-copy-vs-move]: ../../assets/figures/fundamentals/value-and-move-semantics/move-semantics-and-std-move/vector-reallocation-noexcept-copy-vs-move.jpg
+[vector-reallocation-noexcept-copy-vs-move]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/move-semantics-and-std-move/vector-reallocation-noexcept-copy-vs-move.jpg
 
 The standard specifies the exception guarantees and leaves the exact sequence of constructor calls to the implementation. Copying is a common way to preserve the original elements when a move may throw.
 

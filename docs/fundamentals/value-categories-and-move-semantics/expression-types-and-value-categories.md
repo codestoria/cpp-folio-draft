@@ -123,7 +123,7 @@ C++ groups expression value categories according to how expressions identify ent
 
 [![The Five C++ Expression Value Categories][cpp-value-categories-matrix]][cpp-value-categories-matrix]
 
-[cpp-value-categories-matrix]: ../../assets/figures/fundamentals/value-and-move-semantics/expression-types-and-value-categories/cpp-value-categories-matrix.jpg
+[cpp-value-categories-matrix]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/expression-types-and-value-categories/cpp-value-categories-matrix.jpg
 
 Every expression belongs to exactly one primary category — `lvalue`, `xvalue`, or `prvalue`. Two broader categories group them by shared properties.
 
@@ -327,7 +327,7 @@ The same rule applies to scalar types. Compare how the literal `42` initializes 
 
 [![The prvalue 42 initializes value directly. Binding right materializes a temporary int and produces an xvalue denoting it.][temporary-materialization-conversion]][temporary-materialization-conversion]
 
-[temporary-materialization-conversion]: ../../assets/figures/fundamentals/value-and-move-semantics/expression-types-and-value-categories/temporary-materialization-conversion.jpg
+[temporary-materialization-conversion]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/expression-types-and-value-categories/temporary-materialization-conversion.jpg
 
 ```cpp
 int value = 42;        // initializes value directly
@@ -397,7 +397,7 @@ The distinction is especially important for named parameters. An rvalue-referenc
 
 [![The name alias is an lvalue, std::move(alias) is an xvalue, and std::string{"Ada"} is a prvalue.][declared-type-vs-value-category]][declared-type-vs-value-category]
 
-[declared-type-vs-value-category]: ../../assets/figures/fundamentals/value-and-move-semantics/expression-types-and-value-categories/declared-type-vs-value-category.jpg
+[declared-type-vs-value-category]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/expression-types-and-value-categories/declared-type-vs-value-category.jpg
 
 !!! note "A named rvalue-reference parameter is also an lvalue expression"
 
@@ -596,7 +596,7 @@ The name `named` is still an lvalue expression inside `main`, even though its de
 
 [![Classifying Expressions in Everyday C++][classifying-cpp-expressions]][classifying-cpp-expressions]
 
-[classifying-cpp-expressions]: ../../assets/figures/fundamentals/value-and-move-semantics/expression-types-and-value-categories/classifying-cpp-expressions.jpg
+[classifying-cpp-expressions]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/expression-types-and-value-categories/classifying-cpp-expressions.jpg
 
 ## A practical classification workflow
 

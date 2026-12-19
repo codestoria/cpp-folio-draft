@@ -118,7 +118,7 @@ In `AddRvalueRef<int>`, `T` is an object type. Applying `&&` forms `int&&` direc
 
 [![Only two rvalue references collapse to an rvalue reference. The other three combinations yield an lvalue reference.][reference-collapsing-rules]][reference-collapsing-rules]
 
-[reference-collapsing-rules]: ../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/reference-collapsing-rules.jpg
+[reference-collapsing-rules]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/reference-collapsing-and-template-deduction/reference-collapsing-rules.jpg
 
 ## How function template argument deduction works
 
@@ -247,7 +247,7 @@ substitutes it into `T&&`, which collapses to `int&`.
 
 [![For inspect(x), T is int& and the parameter collapses to int&. For inspect(42), T is int and the parameter is int&&.][forwarding-reference-deduction]][forwarding-reference-deduction]
 
-[forwarding-reference-deduction]: ../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/forwarding-reference-deduction.jpg
+[forwarding-reference-deduction]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/reference-collapsing-and-template-deduction/forwarding-reference-deduction.jpg
 
 These results also explain the return type of `move_cast` in the [previous article](move-semantics-and-std-move.md#what-exactly-does-stdmove-do). For `move_cast(x)`, `T` is `int&`. A return type of `T&&` would collapse to `int&`. Removing the reference first lets `std::remove_reference_t<T>&&` form `int&&` while preserving any `const` or `volatile` qualification on the object type.
 
@@ -325,7 +325,7 @@ The declaration gives `named` the type `int&&`. As an expression, `named` is an 
 
 [![decltype(named) gives int&&, while decltype((named)) gives int&. Adding && to each alias preserves its reference type.][decltype-reference-collapsing]][decltype-reference-collapsing]
 
-[decltype-reference-collapsing]: ../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/decltype-reference-collapsing.jpg
+[decltype-reference-collapsing]: ../../assets/figures/fundamentals/value-categories-and-move-semantics/reference-collapsing-and-template-deduction/decltype-reference-collapsing.jpg
 
 ### How `auto&&` deduces a reference type
 
