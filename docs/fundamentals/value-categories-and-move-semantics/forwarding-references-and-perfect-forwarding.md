@@ -456,7 +456,7 @@ auto send = [](auto&& arg) {
 };
 
 std::string text = "hello";
-send(text);                     // string&
+send(text);                      // string&
 send(std::string{"temporary"});  // string&&
 ```
 
