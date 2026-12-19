@@ -87,10 +87,6 @@ Let `U` be a non-reference type and `T` an alias for a reference to `U`.
 
 **If either reference is an lvalue reference, the result is an lvalue reference.** Only two rvalue references collapse to an rvalue reference.
 
-[![Only two rvalue references collapse to an rvalue reference. The other three combinations yield an lvalue reference.][reference-collapsing-rules]][reference-collapsing-rules]
-
-[reference-collapsing-rules]: ../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/reference-collapsing-rules.jpg
-
 !!! note "Reference collapsing happens at compile time"
 
     Collapsing determines a type. It creates no additional reference layer, transfers no resources, and has no effect on an object's lifetime.
@@ -118,6 +114,10 @@ int main() {
 In `AddRvalueRef<int&>`, you supply `int&` explicitly. There is nothing to deduce. Substituting `int&` for `T` combines an lvalue reference with an rvalue reference, so the result is `int&`.
 
 In `AddRvalueRef<int>`, `T` is an object type. Applying `&&` forms `int&&` directly. There is no second reference to collapse.
+
+[![Only two rvalue references collapse to an rvalue reference. The other three combinations yield an lvalue reference.][reference-collapsing-rules]][reference-collapsing-rules]
+
+[reference-collapsing-rules]: ../../assets/figures/fundamentals/value-and-move-semantics/reference-collapsing-and-template-deduction/reference-collapsing-rules.jpg
 
 ## How function template argument deduction works
 
