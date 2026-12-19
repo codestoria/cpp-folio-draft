@@ -14,7 +14,7 @@ tags:
     - **Standard baseline:** C++17 / C++20. Forwarding references and `std::forward` date to C++11. The callable wrapper uses C++17 library facilities.
     - **Prerequisites:** Basic function templates, [Expression Types and Value Categories](expression-types-and-value-categories.md), [Move Semantics and `std::move`](move-semantics-and-std-move.md), and [Reference Collapsing and Template Argument Deduction](reference-collapsing-and-template-deduction.md).
 
-At the end of the previous article, we saw that `inspect(T&& arg)` accepts both lvalues and rvalues. Yet `consume(arg)` always receives an lvalue. What difference does that make when `consume` is overloaded?
+At the end of the [previous article](reference-collapsing-and-template-deduction.md#quick-reference), we saw that `inspect(T&& arg)` accepts both lvalues and rvalues. Yet `consume(arg)` always receives an lvalue. What difference does that make when `consume` is overloaded?
 
 Suppose we want `relay` to select the same overload as a direct call to `consume`. Each overload prints its parameter type. Predict the output for the five calls, especially the one that passes a temporary string.
 
