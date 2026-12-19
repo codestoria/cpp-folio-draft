@@ -14,67 +14,91 @@ tags:
 
 !!! info "Before you begin"
 
-    - **Standard baseline:** C++17 / C++20
-    - **Prerequisites:** [Reference Collapsing and Template Argument Deduction](reference-collapsing-and-template-deduction.md), expression value categories, `std::move`, and basic function templates.
+    - **Standard baseline:** C++17 / C++20. Forwarding references and `std::forward` date to C++11. The callable wrapper uses C++17 library facilities.
+    - **Prerequisites:** Basic function templates, [Expression Types and Value Categories](expression-types-and-value-categories.md), [Move Semantics and `std::move`](move-semantics-and-std-move.md), and [Reference Collapsing and Template Argument Deduction](reference-collapsing-and-template-deduction.md).
 
-## Why do we need perfect forwarding?
+At the end of the previous article, we saw that `inspect(T&& arg)` accepts both lvalues and rvalues. Yet `consume(arg)` always receives an lvalue. What difference does that make when `consume` is overloaded?
 
-Why does a function parameter declared as `T&&` accept an rvalue, yet pass it to another function as an lvalue?
-
-Suppose a generic wrapper needs to select the same overload that the caller would select directly:
+Suppose we want `relay` to select the same overload as a direct call to `consume`. Each overload prints its parameter type. Predict the output for the five calls, especially the one that passes a temporary string.
 
 ```cpp
-// Declaration and implementation excerpt.
+#include <iostream>
 #include <string>
+#include <utility>
 
-void consume(const std::string&);
-void consume(std::string&&);
+void consume(std::string&) {
+    std::cout << "string&\n";
+}
+
+void consume(const std::string&) {
+    std::cout << "const string&\n";
+}
+
+void consume(std::string&&) {
+    std::cout << "string&&\n";
+}
 
 template <typename T>
 void relay(T&& arg) {
     consume(arg);
 }
+
+int main() {
+    std::string text = "hello";
+    const std::string fixed = "fixed";
+
+    relay(text);
+    relay(fixed);
+    relay(std::string{"temporary"});
+    relay(std::move(text));
+    relay(std::move(fixed));
+}
 ```
 
-Both `relay(text)` for a mutable string `text` and `relay(std::string{"temporary"})` select `consume(const std::string&)`. In both calls, the name `arg` is an lvalue expression, even when its declared type is `std::string&&`.
+Output:
 
-The original argument's lvalue/rvalue distinction is still recorded in the deduced `T`. This article explains how to use that information rather than passing the named parameter directly.
+```text
+string&
+const string&
+string&
+string&
+const string&
+```
+
+A direct call to `consume(std::string{"temporary"})` selects the `std::string&&` overload. Going through `relay` selects `std::string&` instead. The same change occurs with `std::move(text)`.
+
+The deduced type `T` still tells us which arguments were lvalues and which were rvalues. **Perfect forwarding** uses that information to preserve the lvalue/rvalue distinction and cv-qualification of object arguments across a call.
 
 ## What you'll learn
 
-- Recognize forwarding references and distinguish them from ordinary rvalue references.
-- Explain why `std::forward<T>` preserves the lvalue/rvalue distinction of object arguments.
-- Forward parameter packs, construct objects, and wrap callables without unnecessary copies.
-- Avoid accidental moves, deduction failures, repeated consumption, and dangling references.
+- Recognize a forwarding reference and determine when the special deduction rule applies.
+- Predict which overload `arg`, `std::move(arg)`, and `std::forward<T>(arg)` select.
+- Forward arguments through generic lambdas, factories, and callable wrappers.
+- Recognize when forwarding can change a call, consume an object twice, or leave a dangling reference.
 
-## Forwarding references
+## Recognizing forwarding references
 
-A **forwarding reference** is an rvalue reference to a cv-unqualified type template parameter of a function template (excluding a class template parameter during class template argument deduction), or an `auto&&` reference satisfying the corresponding deduction rules.
+### Which declarations use forwarding references?
 
-In `template <typename T> void f(T&& arg);`, an lvalue of type `U` deduces `T = U&`, while an rvalue of type `U` deduces `T = U`. Reference collapsing then forms `U&` or `U&&`, respectively. In either case the name `arg` is an lvalue expression. See the [deduction and collapsing rules](reference-collapsing-and-template-deduction.md) for the full derivation.
+In `template <typename T> void f(T&& arg);`, `T&&` is a **forwarding reference**. The parameter refers directly to the function template's own cv-unqualified type parameter. The deduced type can still include `const`.
 
-### Not every `T&&` is a forwarding reference
+For an object expression of type `U`, including any cv-qualification, an lvalue gives `T = U&` and an rvalue gives `T = U`. See the [deduction examples](reference-collapsing-and-template-deduction.md) for the full derivation.
 
-Start with two questions whenever you encounter a parameter written as `T&&`:
-
-1. Does the parameter refer directly to a cv-unqualified type parameter of the function template?
-2. Is that type parameter deduced from this argument?
-
-The first question identifies the usual function-template forwarding-reference form. The second tells you whether the special deduction rule actually applies at this call site. `auto&&` has a related deduction rule, with an exception for brace-enclosed initializer lists.
-
-| Declaration or context | Forwarding behavior? | Reason |
+| Declaration | Forwarding reference? | Reason |
 | --- | --- | --- |
-| `template <typename T> void f(T&&);` | Yes, when `T` is deduced | Unqualified function template parameter |
-| `template <typename T> void f(const T&&);` | No | Referred-to type has explicit `const` |
-| `template <typename T> void f(volatile T&&);` | No | Referred-to type has explicit `volatile` |
-| `void f(int&&);` | No | Fixed type, not deduced |
-| `template <typename T> void f(std::vector<T>&&);` | No | Refers to a specialization, not directly to `T` |
-| `T&&` in a member of an already instantiated `Box<T>` | No | The class template argument is already fixed |
-| `template <typename U> void put(U&&);` in a class | Yes, when `U` is deduced | Independent member function template parameter |
-| `auto&& arg = expression;` | Yes, for ordinary expression deduction | Forwarding-style deduction for ordinary expression initializers |
-| `auto&& arg = {1, 2, 3};` | No | Special initializer-list deduction rule |
+| `template <typename T> void f(T&&);` | Yes | The pattern uses `T` directly. |
+| `template <typename T> void f(const T&&);` | No | The pattern adds `const`. |
+| `template <typename T> void f(volatile T&&);` | No | The pattern adds `volatile`. |
+| `void f(int&&);` | No | The referred-to type is fixed. |
+| `template <typename T> void f(std::vector<T>&&);` | No | The reference is to `std::vector<T>`. |
+| `auto&& arg = x;` | Yes | An ordinary expression initializer uses the corresponding deduction rule. |
+| `auto&& arg = {1, 2, 3};` | No | Copy-list-initialization with `auto` has a separate rule. |
 
-A class template argument is fixed when an ordinary member function is called; an independent member function template can deduce its own parameter:
+The declaration tells you whether the parameter is a forwarding reference. The call tells you whether deduction takes place. Given `int x = 10;`, `f(x)` in the first row deduces `T = int&`. With `f<int>(x)`, the caller fixes `T` as `int`, so the resulting `int&&` cannot bind to `x`. With `f<int&>(x)`, reference collapsing gives `int&`.
+
+### Class template parameters vs. function template parameters
+
+In a class template, check which template declares the type parameter.
 
 ```cpp
 // Declaration excerpt.
@@ -93,61 +117,52 @@ For `Box<int> box;` and `int value = 10;`, `box.set(value)` is ill-formed becaus
 
     During CTAD, an rvalue reference to a class template's type parameter is not a forwarding reference merely because it appears as `T&&` in a constructor's implicit deduction guide. An independent type parameter in a suitable deduction guide can still support forwarding-reference deduction.
 
-Explicitly supplying `T` does not invoke the special deduction rule for that parameter. For example, `f<int>(x)` cannot bind an `int` lvalue, whereas `f<int&>(x)` can bind through reference collapsing.
-
 ## How `std::forward` works
 
-### A named parameter loses the rvalue expression category
+### Why a named parameter is an lvalue
 
-Return to the opening example. Passing `arg` directly gives `consume` an lvalue in both calls. Would replacing it with `std::move(arg)` fix the wrapper?
+Compare two calls from the opening example. Let `S` stand for `std::string`.
 
-That would fix the rvalue case, but it would also pass the original lvalue as an xvalue. A receiving function could then move from an object that the caller had not offered for consumption.
+| Call | Deduced `T` | `decltype(arg)` | `decltype((arg))` |
+| --- | --- | --- | --- |
+| `relay(text)` | `S&` | `S&` | `S&` |
+| `relay(std::move(text))` | `S` | `S&&` | `S&` |
 
-The wrapper needs a cast that depends on the original deduction. `std::forward<T>(arg)` provides that cast.
+The declared parameter types differ. In both calls, the expression `arg` names the same object, `text`, and is an lvalue of type `S`. That is why `consume(arg)` selects `consume(S&)` both times.
 
-### A conditional cast based on the deduced type
+### Why `std::move` is not enough
 
-For a named forwarding parameter, the essential operation is `static_cast<T&&>(arg)`. The resulting reference type depends on `T`, just as the parameter type does.
+Replacing `consume(arg)` with `consume(std::move(arg))` would select `consume(S&&)` both times. That works for `relay(std::move(text))`, but now `relay(text)` could let the callee move from a string the caller still needs.
 
-The following teaching implementation models the two C++14-and-later overloads of `std::forward` (using C++17 type traits):
+We need a cast that depends on `T`.
 
-```cpp
-// Implementation excerpt (not a standalone program).
-#include <type_traits>
+### How the deduced type determines the cast
 
-template <typename T>
-constexpr T&& forward_like_std(std::remove_reference_t<T>& arg) noexcept {
-    return static_cast<T&&>(arg);
-}
+For the named parameter in `relay`, `std::forward<T>(arg)` has the effect of `static_cast<T&&>(arg)`. Substitute the deduced `T` and apply the same reference collapsing rules that formed the parameter type.
 
-template <typename T>
-constexpr T&& forward_like_std(std::remove_reference_t<T>&& arg) noexcept {
-    static_assert(!std::is_lvalue_reference_v<T>,
-                  "cannot forward an rvalue as an lvalue");
-    return static_cast<T&&>(arg);
-}
-```
+- For `relay(text)`, `T` is `S&`. The cast becomes `static_cast<S&>(arg)`, which yields an lvalue.
+- For `relay(std::move(text))`, `T` is `S`. The cast becomes `static_cast<S&&>(arg)`, which yields an xvalue.
 
-The first overload accepts the named lvalue expression `arg`; the second accepts an rvalue expression, for example the result of a member call. Its restriction prevents forwarding an rvalue expression as an lvalue. `T` appears in a non-deduced context in these parameter types, so it is supplied explicitly rather than deduced again from the expression. Both return statements use the original type information to choose the cast. Use the actual `std::forward` from `<utility>` in application code.
-
-For example, if `T = int&`, the cast is `static_cast<int&>(arg)`. If `T = int`, it is `static_cast<int&&>(arg)`.
-
-[![Perfect Forwarding Mechanism with std::forward][perfect-forwarding-mechanism]][perfect-forwarding-mechanism]
+[![Forwarding an lvalue yields an lvalue. Forwarding an object rvalue yields an xvalue.][perfect-forwarding-mechanism]][perfect-forwarding-mechanism]
 
 [perfect-forwarding-mechanism]: ../../assets/figures/fundamentals/value-and-move-semantics/forwarding-references-and-perfect-forwarding/perfect-forwarding-mechanism.jpg
 
-| Deduced `T` | Cast after collapsing | Result for object arguments |
-| --- | --- | --- |
-| `U&` | `static_cast<U&>(arg)` | `lvalue` |
-| `const U&` | `static_cast<const U&>(arg)` | `const lvalue` |
-| `U` | `static_cast<U&&>(arg)` | `xvalue` |
-| `const U` | `static_cast<const U&&>(arg)` | `const xvalue` |
+Let `U` be a cv-unqualified object type. The cast target is a reference type. The resulting expression has the type of the referred-to object.
+
+| Deduced `T` | Cast | Expression type | Value category |
+| --- | --- | --- | --- |
+| `U&` | `static_cast<U&>(arg)` | `U` | lvalue |
+| `const U&` | `static_cast<const U&>(arg)` | `const U` | lvalue |
+| `U` | `static_cast<U&&>(arg)` | `U` | xvalue |
+| `const U` | `static_cast<const U&&>(arg)` | `const U` | xvalue |
 
 !!! note "Forwarding does not recreate a prvalue"
 
-    For object arguments, a forwarded rvalue is an xvalue, even if the caller originally supplied a prvalue. Perfect forwarding preserves the lvalue/rvalue distinction and cv-qualification, not all five expression categories or every opportunity for copy elision.
+    In `relay(std::string{"temporary"})`, the prvalue initializes a temporary object that binds to `arg`. Forwarding produces an xvalue referring to that object. A direct call taking a string by value could initialize its parameter directly from the prvalue. Going through the wrapper can require a move.
 
 ### Fixing the original wrapper
+
+Keep all three overloads and all five calls unchanged. Replace only `consume(arg)` with `consume(std::forward<T>(arg))`.
 
 ```cpp
 #include <iostream>
@@ -155,15 +170,15 @@ For example, if `T = int&`, the cast is `static_cast<int&>(arg)`. If `T = int`, 
 #include <utility>
 
 void consume(std::string&) {
-    std::cout << "mutable lvalue\n";
+    std::cout << "string&\n";
 }
 
 void consume(const std::string&) {
-    std::cout << "const lvalue-compatible\n";
+    std::cout << "const string&\n";
 }
 
 void consume(std::string&&) {
-    std::cout << "mutable rvalue\n";
+    std::cout << "string&&\n";
 }
 
 template <typename T>
@@ -186,36 +201,64 @@ int main() {
 Output:
 
 ```text
-mutable lvalue
-const lvalue-compatible
-mutable rvalue
-mutable rvalue
-const lvalue-compatible
+string&
+const string&
+string&&
+string&&
+const string&
 ```
 
-The last call forwards a `const std::string&&`. It cannot bind to the mutable rvalue overload, so the `const std::string&` overload is selected. Forwarding preserves `const`; it does not grant permission to move resources out of a const object.
+Only the third and fourth lines change. All five calls now select the same overloads as direct calls.
 
-### `std::move` versus `std::forward`
+In the last call, `std::forward<T>(arg)` produces an xvalue of type `const std::string`. The `std::string&&` parameter cannot bind to this const object, so overload resolution selects `consume(const std::string&)`.
 
-| Expression in a wrapper | Behavior for object arguments | Typical purpose |
-| --- | --- | --- |
-| `arg` | Always an lvalue when `arg` is named | Inspect or reuse the argument |
-| `std::move(arg)` | Unconditionally casts to an xvalue | Offer a known object for consumption |
-| `std::forward<T>(arg)` | Lvalue or xvalue according to `T` | Pass a deduced argument onward |
+### How the standard-library overloads work
 
-??? info "Mental model: preserving intent vs. consuming resources"
+If `arg` is always an lvalue here, why does `std::forward` have two overloads? The following simplified implementation shows where the argument expression and the explicit template argument each matter.
 
-    Both `std::move` and `std::forward` are casts. Neither checks at runtime whether an object is about to expire, and neither transfers resources by itself.
+```cpp
+// Implementation excerpt (not a standalone program).
+#include <type_traits>
 
-    Use `std::move` when you have decided that an object may be consumed. Use `std::forward<T>` when the caller's argument category should determine that decision. In either case, it is the receiving operation that may actually move from the object.
+template <typename T>
+constexpr T&& forward_like_std(std::remove_reference_t<T>& arg) noexcept {
+    return static_cast<T&&>(arg);
+}
+
+template <typename T>
+constexpr T&& forward_like_std(std::remove_reference_t<T>&& arg) noexcept {
+    static_assert(!std::is_lvalue_reference_v<T>,
+                  "cannot forward an rvalue as an lvalue");
+    return static_cast<T&&>(arg);
+}
+```
+
+In `relay`, the **first overload** handles all five calls because its argument is the named lvalue `arg`. Even when `T` is `std::string`, the first overload accepts a `std::string&` and returns `std::string&&`. The return type explains how an lvalue argument to `std::forward` can produce an xvalue.
+
+The **second overload** accepts an rvalue expression, such as the result of a call that returns an object by value. Its restriction prevents a caller from using an lvalue reference type for `T` in that overload.
+
+In both parameter types, `T` appears in a non-deduced context inside `std::remove_reference_t<T>`. The wrapper supplies `T` explicitly so the cast uses the type deduced at the outer call. Use `std::forward` from `<utility>` in application code.
+
+### `std::move` vs. `std::forward`
+
+For `int x = 10;` and `const int cx = 20;`, compare the value categories inside `relay(T&& arg)`.
+
+| Argument | Deduced `T` | `arg` | `std::move(arg)` | `std::forward<T>(arg)` |
+| --- | --- | --- | --- | --- |
+| `x` | `int&` | lvalue | xvalue | lvalue |
+| `cx` | `const int&` | lvalue | xvalue | lvalue |
+| `42` | `int` | lvalue | xvalue | xvalue |
+| `std::move(x)` | `int` | lvalue | xvalue | xvalue |
+
+Use `arg` to inspect the object. Use `std::move(arg)` when you have decided to offer the object for consumption. Use `std::forward<T>(arg)` when the caller's choice should carry through to the next call. Both casts preserve `const`. The receiving operation determines whether any resources move.
 
 !!! tip "Forward with the original deduced type"
 
-    Write `std::forward<T>(arg)` when the parameter is `T&&`. Avoid `std::forward<std::remove_reference_t<T>>(arg)`, which discards the very reference information needed to distinguish an lvalue from an rvalue.
+    If `T` is `int&`, then `std::forward<std::remove_reference_t<T>>(arg)` becomes `std::forward<int>(arg)`. That turns the caller's lvalue into an xvalue. Keep the reference information by writing `std::forward<T>(arg)`.
 
 ## Perfect forwarding in everyday C++
 
-### Forwarding references in generic lambdas
+### Forwarding arguments in generic lambdas
 
 A generic lambda with an `auto&&` parameter behaves like a function template with a forwarding reference. Since the implicit template parameter has no name in a C++14-style lambda, use `decltype(arg)` to obtain the declared parameter type when forwarding it.
 
@@ -251,7 +294,7 @@ rvalue
 
 Use `decltype(arg)`, not `decltype((arg))`. The latter describes the named lvalue expression and would make every argument forward as an lvalue. C++20 abbreviated function templates such as `void relay(auto&& arg)` use the same deduction principle.
 
-### Generic factory functions
+### Forwarding constructor arguments in a factory
 
 Suppose a factory knows the type it needs to construct, but not how many arguments its constructor takes or whether they are lvalues or rvalues. A variadic template lets the factory deduce each argument independently and pass it to the constructor.
 
@@ -270,15 +313,15 @@ struct Record {
 };
 
 template <typename T, typename... Args>
-std::unique_ptr<T> make_record(Args&&... args) {
+std::unique_ptr<T> make_object(Args&&... args) {
     return std::unique_ptr<T>(new T(std::forward<Args>(args)...));
 }
 
 int main() {
     std::string name = "Ada";
 
-    auto first = make_record<Record>(1, name);
-    auto second = make_record<Record>(2, std::string{"Grace"});
+    auto first = make_object<Record>(1, name);
+    auto second = make_object<Record>(2, std::string{"Grace"});
 
     std::cout << first->id << ' ' << first->name << '\n';
     std::cout << second->id << ' ' << second->name << '\n';
@@ -296,11 +339,11 @@ Ada
 
 `Args&&...` declares a pack of forwarding-reference parameters, and `std::forward<Args>(args)...` expands into one forwarding expression per argument. In the first call, `name` is forwarded as an lvalue, so the by-value parameter `label` is copy-constructed. In the second call, the temporary string is forwarded as an xvalue, so `label` is move-constructed. In both cases, the constructor then moves from its own `label` into the member. This explains why the original `name` still prints `Ada`.
 
-The raw `new` here is immediately wrapped in `std::unique_ptr` to show the constructor boundary. In application code, prefer `std::make_unique<T>(std::forward<Args>(args)...)` instead of recreating the standard factory.
+This example wraps the result of `new` in `std::unique_ptr` so you can see the constructor call. In application code, prefer `std::make_unique<T>(std::forward<Args>(args)...)` instead of recreating the standard factory.
 
 ### Constructing container elements with `emplace`
 
-`emplace_back` can accept constructor arguments and construct an element in the container's storage. Its forwarding-reference interface preserves the categories of those arguments.
+`emplace_back` can accept constructor arguments and construct an element in the container's storage. For object arguments, forwarding preserves cv-qualification and the lvalue/rvalue distinction.
 
 ```cpp
 #include <iostream>
@@ -309,11 +352,11 @@ The raw `new` here is immediately wrapped in `std::unique_ptr` to show the const
 
 struct Entry {
     explicit Entry(const std::string&) {
-        std::cout << "construct from lvalue-compatible argument\n";
+        std::cout << "Entry(const std::string&)\n";
     }
 
     explicit Entry(std::string&&) {
-        std::cout << "construct from rvalue argument\n";
+        std::cout << "Entry(std::string&&)\n";
     }
 };
 
@@ -330,19 +373,19 @@ int main() {
 Output:
 
 ```text
-construct from lvalue-compatible argument
-construct from rvalue argument
+Entry(const std::string&)
+Entry(std::string&&)
 ```
 
 The lvalue/rvalue distinction reaches the selected `Entry` constructor. Reserving storage isolates the insertion behavior from any relocation of existing elements.
 
 !!! note "Emplacement and copy elision are different mechanisms"
 
-    `entries.emplace_back(constructor_args...)` constructs an element from its constructor arguments. Passing an already constructed `Entry` temporary to `emplace_back` can still require a move. A vector reallocation can also relocate existing elements independently of how the new element is constructed. See the copy-elision topic for the C++17 prvalue boundary.
+    `entries.emplace_back(constructor_args...)` constructs an element from its constructor arguments. Passing an already constructed `Entry` temporary to `emplace_back` can still require a move. A vector reallocation can also relocate existing elements independently of how the new element is constructed. For more on direct initialization from a prvalue, see [Move Semantics and `std::move`](move-semantics-and-std-move.md).
 
-### Wrapping a callable without changing its interface
+### Forwarding callables and preserving return types
 
-A wrapper can also change the behavior of the callable itself. For example, a function object may have different `&`- and `&&`-qualified call operators, or a member function may return a reference that the caller needs to modify. The following wrapper preserves these properties as well as the argument categories:
+A wrapper can also change the behavior of the callable itself. For example, a function object may have different `&`- and `&&`-qualified call operators, or a member function may return a reference that the caller needs to modify. Forwarding `function` lets overload resolution use the appropriate call operator. The return type `decltype(auto)` preserves a reference returned by the invocation.
 
 ```cpp
 #include <functional>
@@ -401,11 +444,11 @@ The conditional `noexcept` uses `std::is_nothrow_invocable_v` to reflect whether
 
 This is an immediate-call wrapper, not a deferred task or ownership mechanism. If the callable returns a reference to a temporary or a short-lived object, the wrapper does not make that reference safe.
 
-## Where does perfect forwarding need extra care?
+## Limitations of perfect forwarding
 
 ### Deduction failures and call-site differences
 
-As discussed in [Reference Collapsing and Template Argument Deduction](reference-collapsing-and-template-deduction.md), raw braces have no ordinary expression type from which a general `T&&` can deduce `T`. This affects forwarding wrappers and standard factories alike:
+As discussed in [Reference Collapsing and Template Argument Deduction](reference-collapsing-and-template-deduction.md), a braced-init-list has no ordinary expression type from which a general `T&&` can deduce `T`. This affects forwarding wrappers and standard factories alike:
 
 ```cpp
 #include <initializer_list>
@@ -482,12 +525,12 @@ int main() {
     auto&& safe = identity(text);
     safe += " value";
 
-    auto&& dangling = identity(std::string{"temporary"});
+    [[maybe_unused]] auto&& dangling = identity(std::string{"temporary"});
     // dangling.size();  // undefined behavior if evaluated here
 }
 ```
 
-The temporary string is destroyed at the semicolon ending the initialization of `dangling`. Returning a reference through a function does not extend that temporary's lifetime. The shown program does not access the dangling reference. Evaluating the commented member call would access a string whose lifetime has ended, causing undefined behavior.
+Some compilers warn about the dangling reference in this example. The temporary string is destroyed at the semicolon ending the initialization of `dangling`. Returning a reference through a function does not extend that temporary's lifetime. The shown program does not access the dangling reference. Evaluating the commented member call would access a string whose lifetime has ended, causing undefined behavior.
 
 ??? info "Mental model: forwarding vs. ownership"
 
@@ -497,12 +540,12 @@ The temporary string is destroyed at the semicolon ending the initialization of 
 
     Returning a forwarded reference does not create a new object or extend the lifetime of the original one.
 
-## Common pitfalls and engineering habits
+## Common pitfalls
 
-- **Forward using the original deduced type:** never strip the reference from `T` before passing it to `std::forward<T>`.
-- **Inspect before forwarding:** use the named argument for non-consuming work, then forward it at the consumption boundary.
-- **Distinguish forwarding from ownership:** if an argument must survive beyond the call, establish a lifetime contract or store an owning value.
-- **Check the parameter pattern:** not every `T&&` is a forwarding reference; in a generic lambda, use `decltype(arg)`, not `decltype((arg))`.
+- **Stripping references from `T`:** Pass the original deduced type to `std::forward`.
+- **Using `decltype((arg))` in a generic lambda:** The extra parentheses make the result an lvalue reference even when the caller passed an rvalue. Use `decltype(arg)`.
+- **Forwarding the same object twice:** Inspect it first, then forward it to the operation that may consume it.
+- **Keeping a reference to a temporary:** Store an owning value when the result must outlive the argument.
 
 ## Self-check
 
@@ -542,13 +585,14 @@ int main() {
     R
     ```
 
-    The first expression is always an lvalue, the second preserves the caller's category, and the third unconditionally produces an xvalue. The overloads here only print messages, so no object is consumed.
+    The first expression is always an lvalue, the second preserves the lvalue/rvalue distinction, and the third unconditionally produces an xvalue. The overloads here only print messages, so no object is consumed.
 
 ### Exercise 2: Fix the initializer-list deduction failure
 
-Consider this exercise excerpt. The first call is intentionally ill-formed; uncommenting it prevents compilation.
+Consider this exercise excerpt. Uncommenting the call makes the program ill-formed.
 
 ```cpp
+#include <initializer_list>
 #include <utility>
 #include <vector>
 
@@ -566,7 +610,7 @@ How can you call `make_vector` to create a vector containing `1`, `2`, and `3` w
 
 ??? note "Solution"
 
-    Supply a typed initializer list: `make_vector(std::initializer_list<int>{1, 2, 3})` (include `<initializer_list>`). This gives deduction a type and selects the vector's initializer-list constructor.
+    Supply a typed initializer list: `make_vector(std::initializer_list<int>{1, 2, 3})`. This gives deduction a type and selects the vector's initializer-list constructor.
 
     Passing `make_vector(3, 1)` instead would select the count-and-value constructor and produce three copies of `1`, not the intended sequence.
 
@@ -582,25 +626,28 @@ Given the `identity` function from the lifetime section, why does `const auto& r
 
 ## Quick reference
 
-### Forwarding at a glance (object arguments)
+For `relay(T&& arg)`, let `U` be a cv-unqualified object type. Assume `T` is deduced and the argument can bind to the parameter. In every row, `arg` is an lvalue. The last two columns describe `std::forward<T>(arg)`.
 
-| Caller passes | Deduced `T` | `T&&` after collapsing | `arg` | `std::forward<T>(arg)` |
+| Argument | Deduced `T` | Parameter type | Forwarded expression type | Value category |
 | --- | --- | --- | --- | --- |
-| `U` lvalue | `U&` | `U&` | `lvalue` | `lvalue` |
-| `const U` lvalue | `const U&` | `const U&` | `lvalue` | `const lvalue` |
-| `U` rvalue | `U` | `U&&` | `lvalue` | `xvalue` |
-| `const U` rvalue | `const U` | `const U&&` | `lvalue` | `const xvalue` |
+| `U` lvalue | `U&` | `U&` | `U` | lvalue |
+| `const U` lvalue | `const U&` | `const U&` | `const U` | lvalue |
+| `U` rvalue | `U` | `U&&` | `U` | xvalue |
+| `const U` rvalue | `const U` | `const U&&` | `const U` | xvalue |
 
 ### Rules worth memorizing
 
-- `std::forward<T>(arg)` uses the original deduced type; `std::move(arg)` unconditionally casts object arguments to xvalues.
-- Use `std::forward<decltype(arg)>(arg)` for generic lambda parameters and `std::forward<Args>(args)...` for parameter packs.
-- Forwarding preserves cv-qualification and the lvalue/rvalue distinction for object arguments, but does not guarantee a move, a copy-free construction path, or a longer lifetime.
+- For a forwarding parameter `T&& arg`, write `std::forward<T>(arg)`.
+- For a generic lambda parameter `auto&& arg`, write `std::forward<decltype(arg)>(arg)`.
+- For a parameter pack `Args&&... args`, write `std::forward<Args>(args)...`.
+
+In the opening example, `T` records how the caller passed the string. The name `arg` identifies the string inside the wrapper. Forwarding combines those two pieces of information so `consume` can select the intended overload.
 
 ## Further reading
 
-Forwarding references and `std::forward` date to C++11. Generic lambdas were introduced in C++14, `std::invoke` in C++17, and abbreviated function templates in C++20.
-
-- [Forwarding references](https://en.cppreference.com/w/cpp/language/reference.html#Forwarding_references) — Check the language rules and qualifying declarations.
-- [`std::forward`](https://en.cppreference.com/w/cpp/utility/forward.html) — Review both overloads and forwarding of transformed arguments.
-- [`std::invoke`](https://en.cppreference.com/w/cpp/utility/functional/invoke.html) — Explore generic callable invocation.
+- [Forward/move helpers (`[forward]`)](https://timsong-cpp.github.io/cppwp/n4861/forward) — Compare the overloads and return expressions of `std::forward` and `std::move`.
+- [Deducing template arguments from a function call (`[temp.deduct.call]`)](https://timsong-cpp.github.io/cppwp/n4861/temp.deduct.call) — Review the special deduction rule for lvalue arguments.
+- [References (`[dcl.ref]`)](https://timsong-cpp.github.io/cppwp/n4861/dcl.ref) — Check how reference collapsing determines the cast target.
+- [Forwarding references](https://en.cppreference.com/cpp/language/reference#Forwarding_references) — Check the language rules and qualifying declarations.
+- [`std::forward`](https://en.cppreference.com/cpp/utility/forward) — Review both overloads and forwarding of transformed arguments.
+- [`std::invoke`](https://en.cppreference.com/cpp/utility/functional/invoke) — Explore generic callable invocation.
