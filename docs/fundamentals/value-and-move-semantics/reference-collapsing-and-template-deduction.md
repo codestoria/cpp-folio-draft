@@ -404,7 +404,7 @@ The declaration `auto&& list = {1, 2, 3};` follows a separate rule for copy-list
 
 ### Overloaded functions and bit-fields
 
-An overloaded function name can leave the compiler without a unique type for deduction. A bit-field can cause a different problem even when the compiler can determine the parameter type.
+An overloaded function name can leave the compiler without a unique type for deduction.
 
 ??? info "Why does an overloaded function name need a target type here?"
 
@@ -422,6 +422,8 @@ An overloaded function name can leave the compiler without a unique type for ded
     ```
 
     The cast selects the overload that takes an `int`. The resulting function pointer has a single type from which `inspect` can deduce `T`.
+
+A bit-field can cause a different problem even when the compiler can determine the parameter type.
 
 ??? info "Why can't the reference bind to a bit-field?"
 
