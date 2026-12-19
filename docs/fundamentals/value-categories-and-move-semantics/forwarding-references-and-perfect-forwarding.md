@@ -131,8 +131,7 @@ Notice three properties of the declaration.
 - The referred-to type is the template type parameter `T` itself.
 - The parameter pattern adds neither `const` nor `volatile` to `T`.
 
-Changing any of these properties can change how deduction works.
-Let's examine two common cases.
+Changing any of these properties can change how deduction works. Let's examine two common cases.
 
 #### Why doesn't `const T&&` qualify?
 
@@ -146,12 +145,9 @@ template <typename T>
 void g(const T&& arg);
 ```
 
-Both functions deduce `T` from their arguments. However, only
-`f` has a forwarding reference.
+Both functions deduce `T` from their arguments. However, only `f` has a forwarding reference.
 
-In `g`, the parameter pattern explicitly adds `const` to `T`.
-The referred-to type is therefore `const T`, so the special
-deduction rule for forwarding references does not apply.
+In `g`, the parameter pattern explicitly adds `const` to `T`. The referred-to type is therefore `const T`, so the special deduction rule for forwarding references does not apply.
 
 Suppose we have the following variables.
 
@@ -166,8 +162,7 @@ For `f(cx)`:
 
 1. `cx` is an lvalue of type `const int`.
 2. The special deduction rule gives `T = const int&`.
-3. Substituting `T` into `T&&` produces `const int&` after
-   reference collapsing.
+3. Substituting `T` into `T&&` produces `const int&` after reference collapsing.
 4. The resulting reference binds directly to `cx`.
 
 For `g(cx)`:
@@ -188,22 +183,17 @@ For `g(cx)`:
 
 !!! note "The cv-unqualified requirement applies to the pattern"
 
-    The declaration `T&&` can be a forwarding reference even when
-    the argument refers to a const object.
+    The declaration `T&&` can be a forwarding reference even when the argument refers to a const object.
 
-    In `f(cx)`, the `const` qualification comes from the argument
-    and is preserved during deduction.
+    In `f(cx)`, the `const` qualification comes from the argument and is preserved during deduction.
 
-    In `g(cx)`, the parameter pattern itself contains `const`,
-    which prevents the special deduction rule from applying.
+    In `g(cx)`, the parameter pattern itself contains `const`, which prevents the special deduction rule from applying.
 
-    The same restriction applies to `volatile T&&` and
-    `const volatile T&&`.
+    The same restriction applies to `volatile T&&` and `const volatile T&&`.
 
 #### Why doesn't `std::vector<T>&&` qualify?
 
-A parameter can contain a deduced template parameter without
-being a forwarding reference.
+A parameter can contain a deduced template parameter without being a forwarding reference.
 
 ```cpp
 #include <utility>
@@ -226,17 +216,11 @@ int main() {
 }
 ```
 
-In `accept`, the reference is formed directly from `T`. The
-compiler deduces `T` from the entire argument, and the special
-deduction rule applies when the argument is an lvalue.
+In `accept`, the reference is formed directly from `T`. The compiler deduces `T` from the entire argument, and the special deduction rule applies when the argument is an lvalue.
 
-In `accept_vector`, the reference is formed from
-`std::vector<T>`. The compiler deduces `T` as the vector's
-element type. The surrounding `std::vector<...>&&` remains
-part of the parameter pattern.
+In `accept_vector`, the reference is formed from `std::vector<T>`. The compiler deduces `T` as the vector's element type. The surrounding `std::vector<...>&&` remains part of the parameter pattern.
 
-For an argument of type `std::vector<int>`, deduction gives the
-following results.
+For an argument of type `std::vector<int>`, deduction gives the following results.
 
 | Call | Deduced `T` | Parameter type |
 | --- | --- | --- |
@@ -247,19 +231,14 @@ following results.
 
 The key difference is **what the compiler is deducing**.
 
-- In `T&&`, `T` can represent the entire object type or an
-  lvalue reference to it.
-- In `std::vector<T>&&`, `T` represents the element type.
-  Deducing that element type does not change the outer rvalue
-  reference.
+- In `T&&`, `T` can represent the entire object type or an lvalue reference to it.
+- In `std::vector<T>&&`, `T` represents the element type. Deducing that element type does not change the outer rvalue reference.
 
-The same reasoning applies to parameter types such as
-`std::unique_ptr<T>&&` and `std::pair<T, U>&&`.
+The same reasoning applies to parameter types such as `std::unique_ptr<T>&&` and `std::pair<T, U>&&`.
 
 #### What if the caller specifies `T` explicitly?
 
-A forwarding reference supports a special deduction rule, but
-the caller can also supply the template argument explicitly.
+A forwarding reference supports a special deduction rule, but the caller can also supply the template argument explicitly.
 
 ```cpp
 template <typename T>
@@ -268,14 +247,13 @@ void f(T&&) {}
 int main() {
     int x = 10;
 
-    f(x);         // OK
-    // f<int>(x); // Error
-    f<int&>(x);   // OK
+    f(x);          // OK
+    // f<int>(x);  // Error
+    f<int&>(x);    // OK
 }
 ```
 
-Why do these calls behave differently even though they use the
-same function template and the same argument?
+Why do these calls behave differently even though they use the same function template and the same argument?
 
 | Call | How `T` is determined | Parameter type | Well-formed? |
 | --- | --- | --- | --- |
@@ -285,29 +263,21 @@ same function template and the same argument?
 
 In `f(x)`, the compiler deduces `T` from the lvalue argument.
 
-In `f<int>(x)`, the caller has already chosen `int`. Substitution
-produces `int&&`, which cannot bind to `x`.
+In `f<int>(x)`, the caller has already chosen `int`. Substitution produces `int&&`, which cannot bind to `x`.
 
-In `f<int&>(x)`, the caller supplies an lvalue reference type
-directly. Reference collapsing produces `int&`, which can bind
-to `x`.
+In `f<int&>(x)`, the caller supplies an lvalue reference type directly. Reference collapsing produces `int&`, which can bind to `x`.
 
 !!! tip "Distinguish the declaration from the call"
 
-    The declaration determines whether a parameter is a forwarding
-    reference. The call determines whether the compiler needs to
-    deduce its template argument.
+    The declaration determines whether a parameter is a forwarding reference. The call determines whether the compiler needs to deduce its template argument.
 
-    Explicitly specifying a template argument skips deduction for
-    that argument. Substitution, reference collapsing, and reference
-    binding still apply.
+    Explicitly specifying a template argument skips deduction for that argument. Substitution, reference collapsing, and reference binding still apply.
 
 #### What about `auto&&`?
 
 Forwarding references can also arise during `auto` deduction.
 
-For ordinary expression initializers, `auto&&` follows the same
-deduction principle as a forwarding reference parameter.
+For ordinary expression initializers, `auto&&` follows the same deduction principle as a forwarding reference parameter.
 
 ```cpp
 #include <type_traits>
@@ -329,12 +299,9 @@ int main() {
 }
 ```
 
-You can reason about each declaration by replacing `auto` with
-an imaginary template type parameter `T` and applying the
-deduction rules for `T&&`.
+You can reason about each declaration by replacing `auto` with an imaginary template type parameter `T` and applying the deduction rules for `T&&`.
 
-One important exception is copy-list-initialization from a
-braced-init-list.
+One important exception is copy-list-initialization from a braced-init-list.
 
 ```cpp
 #include <initializer_list>
@@ -348,11 +315,9 @@ int main() {
 }
 ```
 
-Here, `auto` follows the special initializer-list deduction
-rule. This use of `auto&&` is not a forwarding reference.
+Here, `auto` follows the special initializer-list deduction rule. This use of `auto&&` is not a forwarding reference.
 
-We will use `auto&&` again when forwarding arguments in
-generic lambdas.
+We will use `auto&&` again when forwarding arguments in generic lambdas.
 
 #### Recognizing forwarding references at a glance
 
@@ -366,9 +331,7 @@ generic lambdas.
 | `auto&& arg = x;` | Yes | The initializer is an ordinary expression. |
 | `auto&& arg = {1, 2, 3};` | No | Copy-list-initialization with `auto` follows a separate deduction rule. |
 
-So far, the function templates in our examples have declared
-their own type parameters. What happens when a member function
-uses a type parameter declared by its enclosing class template?
+So far, the function templates in our examples have declared their own type parameters. What happens when a member function uses a type parameter declared by its enclosing class template?
 
 ### Class template parameters vs. function template parameters
 
